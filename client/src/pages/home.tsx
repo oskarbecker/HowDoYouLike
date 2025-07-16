@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RatingCard } from "@/components/rating-card";
 import { AddItemModal } from "@/components/add-item-modal";
+import { WikipediaSearch } from "@/components/wikipedia-search";
 import type { RatedItem } from "@shared/schema";
 
 export default function Home() {
@@ -86,7 +87,7 @@ export default function Home() {
               <form onSubmit={handleSearch} className="relative">
                 <Input
                   type="text"
-                  placeholder="Search items..."
+                  placeholder="Search items or Wikipedia..."
                   className="w-64 pl-10"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -137,6 +138,11 @@ export default function Home() {
             </Select>
           </div>
         </div>
+
+        {/* Wikipedia Search Results */}
+        {searchQuery && (
+          <WikipediaSearch searchQuery={searchQuery} />
+        )}
 
         {/* Items Grid */}
         {isLoading ? (
