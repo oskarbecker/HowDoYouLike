@@ -45,12 +45,15 @@ Preferred communication style: Simple, everyday language.
 - `POST /api/rated-items` - Create new item
 - `PUT /api/rated-items/:id` - Update existing item
 - `DELETE /api/rated-items/:id` - Delete item
+- `GET /api/wikipedia/search` - Search Wikipedia for items
+- `POST /api/rated-items/from-wikipedia` - Create item from Wikipedia search result
 
 ### UI Components
 - **RatingCard**: Displays individual items with edit/delete functionality
 - **AddItemModal**: Modal form for creating new items
 - **RatingInput**: Custom slider component for 0-10 rating selection
-- **Home**: Main page with search, filtering, and sorting capabilities
+- **WikipediaSearch**: Component for searching Wikipedia and creating items from results
+- **Home**: Main page with search, filtering, sorting, and Wikipedia integration
 
 ### Storage Layer
 - **Interface**: IStorage abstraction for data operations

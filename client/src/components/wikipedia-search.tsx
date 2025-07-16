@@ -24,10 +24,12 @@ export function WikipediaSearch({ searchQuery }: WikipediaSearchProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: wikipediaResults = [], isLoading } = useQuery<WikipediaSearchResult[]>({
-    queryKey: ["/api/wikipedia/search", searchQuery],
+  const { data: wikipediaResults = [], isLoading, error } = useQuery<WikipediaSearchResult[]>({
+    queryKey: ["/api/wikipedia/search", `?query=${searchQuery}`],
     enabled: searchQuery.length > 2,
   });
+
+
 
   const createFromWikipediaMutation = useMutation({
     mutationFn: async (result: WikipediaSearchResult) => {
@@ -82,11 +84,19 @@ export function WikipediaSearch({ searchQuery }: WikipediaSearchProps) {
   };
 
   const formatSnippet = (snippet: string) => {
-    // Truncate snippet if too long
-    if (snippet.length > 150) {
-      return snippet.substring(0, 150) + "...";
+    // Decode HTML entities and truncate snippet if too long
+    const decoded = snippet
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#039;/g, "'")
+      .replace(/&nbsp;/g, ' ');
+    
+    if (decoded.length > 150) {
+      return decoded.substring(0, 150) + "...";
     }
-    return snippet;
+    return decoded;
   };
 
   if (!searchQuery || searchQuery.length <= 2) {
