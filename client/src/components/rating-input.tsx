@@ -1,4 +1,5 @@
-import { Slider } from "@/components/ui/slider";
+import { useState } from "react";
+import { Star } from "lucide-react";
 
 interface RatingInputProps {
   value: number;
@@ -7,26 +8,62 @@ interface RatingInputProps {
 }
 
 export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
-  const handleChange = (values: number[]) => {
-    onChange(values[0]);
+  const [hoverRating, setHoverRating] = useState<number | null>(null);
+  const currentRating = hoverRating !== null ? hoverRating : value;
+
+  const handleStarClick = (rating: number) => {
+    if (!disabled) {
+      onChange(rating);
+    }
+  };
+
+  const handleStarHover = (rating: number) => {
+    if (!disabled) {
+      setHoverRating(rating);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setHoverRating(null);
+  };
+
+  const getStarColor = (starIndex: number) => {
+    if (currentRating === 0 && starIndex === 0) {
+      return "text-red-500 fill-red-500";
+    } else if (currentRating > 0 && starIndex < currentRating) {
+      return "text-yellow-500 fill-yellow-500";
+    } else {
+      return "text-slate-300";
+    }
   };
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center space-x-2">
-        <Slider
-          value={[value]}
-          onValueChange={handleChange}
-          max={10}
-          min={0}
-          step={0.1}
-          className="flex-1"
-          disabled={disabled}
-        />
-        <span className="text-lg font-semibold text-primary w-12 text-center">
-          {value.toFixed(1)}
-        </span>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-slate-700">Rating</span>
+        <span className="text-sm text-slate-500">{currentRating.toFixed(1)}/10</span>
       </div>
+      
+      <div 
+        className="flex items-center space-x-1" 
+        onMouseLeave={handleMouseLeave}
+      >
+        {Array.from({ length: 11 }, (_, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => handleStarClick(i)}
+            onMouseEnter={() => handleStarHover(i)}
+            disabled={disabled}
+            className={`transition-colors ${disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:scale-110'}`}
+          >
+            <Star 
+              className={`h-5 w-5 ${getStarColor(i)}`}
+            />
+          </button>
+        ))}
+      </div>
+      
       <div className="flex justify-between text-xs text-slate-500">
         <span>0</span>
         <span>5</span>

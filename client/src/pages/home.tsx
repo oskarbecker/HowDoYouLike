@@ -144,7 +144,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-slate-900">RateIt</h1>
+              <h1 className="text-2xl font-bold text-slate-900">HowDoYouLike</h1>
               <div className="hidden sm:block">
                 <div className="flex items-center space-x-2 text-sm text-slate-600">
                   <Heart className="h-4 w-4 text-red-500" />

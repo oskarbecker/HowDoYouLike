@@ -105,20 +105,23 @@ export function RatingCard({ item }: RatingCardProps) {
       </CardHeader>
       
       <CardContent className="pt-0">
-        {/* Rating Display - Only show if user has rated */}
-        {item.hasRated && item.userRating && (
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <span className="text-2xl font-bold text-primary">
-                {item.userRating.rating.toFixed(1)}
-              </span>
-              <span className="text-slate-600">/10</span>
-            </div>
+        {/* Rating Display */}
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <span className="text-2xl font-bold text-primary">
+              {item.hasRated && item.userRating 
+                ? item.userRating.rating.toFixed(1)
+                : "-"
+              }
+            </span>
+            <span className="text-slate-600">/10</span>
+          </div>
+          {item.hasRated && item.userRating && (
             <span className="text-sm text-slate-500">
               Rated {formatDate(item.userRating.updatedAt)}
             </span>
-          </div>
-        )}
+          )}
+        </div>
         
         {/* Interactive Rating */}
         <div className="mb-2">
