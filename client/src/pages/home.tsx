@@ -1,68 +1,140 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
+import { Search, RefreshCw, Heart, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RatingCard } from "@/components/rating-card";
-import { AddItemModal } from "@/components/add-item-modal";
 import { WikipediaSearch } from "@/components/wikipedia-search";
-import type { RatedItem } from "@shared/schema";
+import type { ItemWithRating } from "@shared/schema";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [activeTab, setActiveTab] = useState("discover");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const { data: items = [], isLoading } = useQuery<RatedItem[]>({
-    queryKey: ["/api/rated-items", searchQuery ? `?search=${searchQuery}` : ""],
+  // Query for discover mode items
+  const { data: discoverItems = [], isLoading: discoverLoading } = useQuery<ItemWithRating[]>({
+    queryKey: ["/api/items", searchQuery ? `?search=${searchQuery}` : `?random=10`, refreshKey],
+    enabled: activeTab === "discover",
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchQuery) {
+        params.append('search', searchQuery);
+      } else {
+        params.append('random', '10');
+      }
+      const response = await fetch(`/api/items?${params}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch items');
+      }
+      return response.json();
+    },
   });
 
-  const filteredAndSortedItems = useMemo(() => {
-    let filtered = items;
+  // Query for user's rated items
+  const { data: ratedItems = [], isLoading: ratedLoading } = useQuery<ItemWithRating[]>({
+    queryKey: ["/api/my-ratings"],
+    enabled: activeTab === "my-ratings",
+  });
 
-    // Filter by rating
+  const currentItems = activeTab === "discover" ? discoverItems : ratedItems;
+  const isLoading = activeTab === "discover" ? discoverLoading : ratedLoading;
+
+  const filteredItems = useMemo(() => {
+    let filtered = currentItems;
+
+    // Apply rating filter
     if (filterRating !== "all") {
-      filtered = filtered.filter(item => {
-        const rating = item.rating;
-        switch (filterRating) {
-          case "excellent": return rating >= 9;
-          case "good": return rating >= 7 && rating < 9;
-          case "average": return rating >= 5 && rating < 7;
-          case "poor": return rating < 5;
-          default: return true;
+      if (activeTab === "my-ratings") {
+        const minRating = parseFloat(filterRating);
+        filtered = filtered.filter(item => item.userRating && item.userRating.rating >= minRating);
+      } else {
+        // For discover mode, filter by rating status
+        if (filterRating === "rated") {
+          filtered = filtered.filter(item => item.hasRated);
+        } else if (filterRating === "unrated") {
+          filtered = filtered.filter(item => !item.hasRated);
         }
-      });
+      }
     }
 
-    // Sort
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "highest":
-          return b.rating - a.rating;
-        case "lowest":
-          return a.rating - b.rating;
-        case "alphabetical":
-          return a.name.localeCompare(b.name);
-        case "recent":
-        default:
-          return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    // Apply search filter
+    if (searchQuery && activeTab === "my-ratings") {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(item =>
+        item.name.toLowerCase().includes(query) ||
+        (item.description && item.description.toLowerCase().includes(query))
+      );
+    }
+
+    // Apply sorting
+    if (sortBy === "recent") {
+      if (activeTab === "my-ratings") {
+        filtered.sort((a, b) => {
+          const aTime = a.userRating ? new Date(a.userRating.updatedAt).getTime() : 0;
+          const bTime = b.userRating ? new Date(b.userRating.updatedAt).getTime() : 0;
+          return bTime - aTime;
+        });
+      } else {
+        filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       }
-    });
+    } else if (sortBy === "oldest") {
+      if (activeTab === "my-ratings") {
+        filtered.sort((a, b) => {
+          const aTime = a.userRating ? new Date(a.userRating.updatedAt).getTime() : 0;
+          const bTime = b.userRating ? new Date(b.userRating.updatedAt).getTime() : 0;
+          return aTime - bTime;
+        });
+      } else {
+        filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      }
+    } else if (sortBy === "rating-high") {
+      filtered.sort((a, b) => {
+        const aRating = a.userRating ? a.userRating.rating : 0;
+        const bRating = b.userRating ? b.userRating.rating : 0;
+        return bRating - aRating;
+      });
+    } else if (sortBy === "rating-low") {
+      filtered.sort((a, b) => {
+        const aRating = a.userRating ? a.userRating.rating : 0;
+        const bRating = b.userRating ? b.userRating.rating : 0;
+        return aRating - bRating;
+      });
+    } else if (sortBy === "name") {
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+    }
 
     return filtered;
-  }, [items, filterRating, sortBy]);
+  }, [currentItems, filterRating, searchQuery, sortBy, activeTab]);
 
-  const averageRating = useMemo(() => {
-    if (items.length === 0) return 0;
-    const sum = items.reduce((acc, item) => acc + item.rating, 0);
-    return (sum / items.length).toFixed(1);
-  }, [items]);
+  const stats = useMemo(() => {
+    const totalRated = ratedItems.length;
+    const avgRating = totalRated > 0 
+      ? (ratedItems.reduce((acc, item) => acc + (item.userRating?.rating || 0), 0) / totalRated).toFixed(1)
+      : "0.0";
+    
+    return { totalRated, avgRating };
+  }, [ratedItems]);
+
+  const getRandomItems = () => {
+    setRefreshKey(prev => prev + 1);
+    setSearchQuery("");
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     // Search is handled by the query dependency
+  };
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    setSearchQuery("");
+    setFilterRating("all");
   };
 
   return (
@@ -75,29 +147,40 @@ export default function Home() {
               <h1 className="text-2xl font-bold text-slate-900">RateIt</h1>
               <div className="hidden sm:block">
                 <div className="flex items-center space-x-2 text-sm text-slate-600">
-                  <span>{items.length}</span>
+                  <Heart className="h-4 w-4 text-red-500" />
+                  <span>{stats.totalRated}</span>
                   <span>items rated</span>
                   <span className="text-slate-400">•</span>
-                  <span>Avg: <span className="font-semibold text-primary">{averageRating}</span></span>
+                  <span>Avg: <span className="font-semibold text-primary">{stats.avgRating}</span></span>
                 </div>
               </div>
             </div>
             
             <div className="flex items-center space-x-4">
-              <form onSubmit={handleSearch} className="relative">
-                <Input
-                  type="text"
-                  placeholder="Search items or Wikipedia..."
-                  className="w-64 pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              </form>
-              <Button onClick={() => setShowAddModal(true)}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Item
-              </Button>
+              {activeTab === "discover" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={getRandomItems}
+                  disabled={isLoading}
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Random
+                </Button>
+              )}
+              
+              {activeTab === "my-ratings" && (
+                <form onSubmit={handleSearch} className="relative">
+                  <Input
+                    type="text"
+                    placeholder="Search your ratings..."
+                    className="w-64 pl-10"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+                </form>
+              )}
             </div>
           </div>
         </div>
@@ -105,100 +188,128 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filter Bar */}
-        <div className="mb-8 flex flex-wrap items-center gap-4">
-          <div className="flex items-center space-x-2">
-            <label className="text-sm font-medium text-slate-700">Filter by rating:</label>
-            <Select value={filterRating} onValueChange={setFilterRating}>
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All ratings</SelectItem>
-                <SelectItem value="excellent">9-10 (Excellent)</SelectItem>
-                <SelectItem value="good">7-8 (Good)</SelectItem>
-                <SelectItem value="average">5-6 (Average)</SelectItem>
-                <SelectItem value="poor">0-4 (Poor)</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <div className="flex items-center space-x-2">
-            <label className="text-sm font-medium text-slate-700">Sort by:</label>
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="recent">Most recent</SelectItem>
-                <SelectItem value="highest">Highest rated</SelectItem>
-                <SelectItem value="lowest">Lowest rated</SelectItem>
-                <SelectItem value="alphabetical">Alphabetical</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="discover" className="flex items-center space-x-2">
+              <Sparkles className="h-4 w-4" />
+              <span>Discover</span>
+            </TabsTrigger>
+            <TabsTrigger value="my-ratings" className="flex items-center space-x-2">
+              <Heart className="h-4 w-4" />
+              <span>My Ratings ({stats.totalRated})</span>
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Wikipedia Search Results */}
-        {searchQuery && (
-          <WikipediaSearch searchQuery={searchQuery} />
-        )}
+          <TabsContent value="discover" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center space-x-4">
+                <Select value={filterRating} onValueChange={setFilterRating}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Items</SelectItem>
+                    <SelectItem value="rated">Rated</SelectItem>
+                    <SelectItem value="unrated">Unrated</SelectItem>
+                  </SelectContent>
+                </Select>
 
-        {/* Items Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-                <div className="animate-pulse">
-                  <div className="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-slate-200 rounded w-1/2 mb-4"></div>
-                  <div className="h-8 bg-slate-200 rounded w-16 mb-4"></div>
-                  <div className="h-2 bg-slate-200 rounded w-full"></div>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recent">Recent</SelectItem>
+                    <SelectItem value="oldest">Oldest</SelectItem>
+                    <SelectItem value="rating-high">Rating (High)</SelectItem>
+                    <SelectItem value="rating-low">Rating (Low)</SelectItem>
+                    <SelectItem value="name">Name</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <WikipediaSearch />
+            </div>
+
+            {isLoading ? (
+              <div className="text-center py-12">
+                <div className="text-slate-500">Loading items...</div>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="text-slate-500">No items found</div>
+                <Button onClick={getRandomItems} variant="outline" className="mt-4">
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Load Random Items
+                </Button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredItems.map((item) => (
+                  <RatingCard key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="my-ratings" className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center space-x-4">
+                <Select value={filterRating} onValueChange={setFilterRating}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Ratings</SelectItem>
+                    <SelectItem value="9">9+ Excellent</SelectItem>
+                    <SelectItem value="7">7+ Good</SelectItem>
+                    <SelectItem value="5">5+ Average</SelectItem>
+                    <SelectItem value="0">All Ratings</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className="w-40">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="recent">Recent</SelectItem>
+                    <SelectItem value="oldest">Oldest</SelectItem>
+                    <SelectItem value="rating-high">Rating (High)</SelectItem>
+                    <SelectItem value="rating-low">Rating (Low)</SelectItem>
+                    <SelectItem value="name">Name</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Badge variant="outline" className="whitespace-nowrap">
+                {filteredItems.length} items
+              </Badge>
+            </div>
+
+            {isLoading ? (
+              <div className="text-center py-12">
+                <div className="text-slate-500">Loading your ratings...</div>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="text-center py-12">
+                <div className="text-slate-500">
+                  {ratedItems.length === 0 
+                    ? "You haven't rated any items yet. Go to Discover to start rating!"
+                    : "No items match your current filters"
+                  }
                 </div>
               </div>
-            ))}
-          </div>
-        ) : filteredAndSortedItems.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
-              <h3 className="text-lg font-semibold text-slate-900 mb-2">
-                {searchQuery || filterRating !== "all" ? "No items found" : "No items yet"}
-              </h3>
-              <p className="text-slate-600 mb-4">
-                {searchQuery || filterRating !== "all" 
-                  ? "Try adjusting your search or filter criteria" 
-                  : "Start rating items by adding your first item"}
-              </p>
-              {!searchQuery && filterRating === "all" && (
-                <Button onClick={() => setShowAddModal(true)}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Your First Item
-                </Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredAndSortedItems.map((item) => (
-              <RatingCard key={item.id} item={item} />
-            ))}
-          </div>
-        )}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredItems.map((item) => (
+                  <RatingCard key={item.id} item={item} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </main>
-
-      {/* Add Item Modal */}
-      <AddItemModal 
-        isOpen={showAddModal} 
-        onClose={() => setShowAddModal(false)} 
-      />
-
-      {/* Floating Action Button for mobile */}
-      <Button
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg md:hidden"
-        onClick={() => setShowAddModal(true)}
-      >
-        <Plus className="h-6 w-6" />
-      </Button>
     </div>
   );
 }

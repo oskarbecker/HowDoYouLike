@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a modern full-stack web application built with React and Express.js for rating and managing items. The application provides a clean, responsive interface for users to create, view, edit, and delete rated items with a 0-10 rating system. It uses TypeScript throughout for type safety and includes a comprehensive UI component library based on shadcn/ui.
+This is a modern full-stack web application built with React and Express.js for rating and discovering items. The application functions as a discovery-based platform where items are automatically created from Wikipedia search results, and users can browse feeds of random items to rate. Users can rate anything on a scale from 0-10 and view both discovery feeds and their personal ratings. The app uses TypeScript throughout for type safety and includes a comprehensive UI component library based on shadcn/ui.
 
 ## User Preferences
 
@@ -36,24 +36,26 @@ Preferred communication style: Simple, everyday language.
 ## Key Components
 
 ### Data Models
-- **RatedItem**: Core entity with id, name, description, rating (0-10), and timestamps
+- **Item**: Core entity with id, name, description, imageUrl, wikipediaUrl, and timestamps
+- **UserRating**: User's rating for an item with id, itemId, rating (0-10), and timestamps
+- **ItemWithRating**: Combined view with item data and user rating information
 - **Validation**: Zod schemas for insert/update operations with proper TypeScript inference
 
 ### API Endpoints
-- `GET /api/rated-items` - List all items with optional search
-- `GET /api/rated-items/:id` - Get single item by ID
-- `POST /api/rated-items` - Create new item
-- `PUT /api/rated-items/:id` - Update existing item
-- `DELETE /api/rated-items/:id` - Delete item
-- `GET /api/wikipedia/search` - Search Wikipedia for items
-- `POST /api/rated-items/from-wikipedia` - Create item from Wikipedia search result
+- `GET /api/items` - List all items with optional search or random selection
+- `GET /api/items/:id` - Get single item by ID with user rating
+- `POST /api/items/:id/rate` - Rate an item (create or update rating)
+- `GET /api/my-ratings` - Get user's rated items only
+- `GET /api/wikipedia/search` - Search Wikipedia for items with images
+- `POST /api/items/from-wikipedia` - Create item from Wikipedia search result with image
 
 ### UI Components
-- **RatingCard**: Displays individual items with edit/delete functionality
-- **AddItemModal**: Modal form for creating new items
+- **RatingCard**: Displays individual items with rating functionality and Wikipedia images
 - **RatingInput**: Custom slider component for 0-10 rating selection
-- **WikipediaSearch**: Component for searching Wikipedia and creating items from results
-- **Home**: Main page with search, filtering, sorting, and Wikipedia integration
+- **WikipediaSearch**: Component for searching Wikipedia and creating items from results with images
+- **Home**: Main page with tabbed interface for Discover and My Ratings views
+- **Discover Tab**: Random item feed with Wikipedia search integration
+- **My Ratings Tab**: Personal ratings view with search and filtering
 
 ### Storage Layer
 - **Interface**: IStorage abstraction for data operations

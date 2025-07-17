@@ -1,7 +1,11 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRatedItemSchema, updateRatedItemSchema } from "@shared/schema";
+import { 
+  insertItemSchema, 
+  insertUserRatingSchema, 
+  updateUserRatingSchema 
+} from "@shared/schema";
 import { z } from "zod";
 
 interface WikipediaSearchResult {
@@ -10,6 +14,7 @@ interface WikipediaSearchResult {
   size: number;
   wordcount: number;
   timestamp: string;
+  imageUrl?: string;
 }
 
 async function searchWikipedia(query: string): Promise<WikipediaSearchResult[]> {
@@ -21,13 +26,20 @@ async function searchWikipedia(query: string): Promise<WikipediaSearchResult[]> 
     const data = await response.json();
     
     if (data.query && data.query.search) {
-      return data.query.search.map((result: any) => ({
-        title: result.title,
-        snippet: result.snippet.replace(/<[^>]*>/g, ''), // Remove HTML tags
-        size: result.size,
-        wordcount: result.wordcount,
-        timestamp: result.timestamp
-      }));
+      const results = await Promise.all(
+        data.query.search.map(async (result: any) => {
+          const imageUrl = await getWikipediaImage(result.title);
+          return {
+            title: result.title,
+            snippet: result.snippet.replace(/<[^>]*>/g, ''), // Remove HTML tags
+            size: result.size,
+            wordcount: result.wordcount,
+            timestamp: result.timestamp,
+            imageUrl
+          };
+        })
+      );
+      return results;
     }
     
     return [];
@@ -37,98 +49,141 @@ async function searchWikipedia(query: string): Promise<WikipediaSearchResult[]> 
   }
 }
 
+async function getWikipediaImage(title: string): Promise<string | null> {
+  try {
+    const encodedTitle = encodeURIComponent(title);
+    const url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodedTitle}&prop=pageimages&format=json&pithumbsize=300&origin=*`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+    
+    if (data.query && data.query.pages) {
+      const pages = Object.values(data.query.pages) as any[];
+      const page = pages[0];
+      if (page && page.thumbnail && page.thumbnail.source) {
+        return page.thumbnail.source;
+      }
+    }
+    
+    return null;
+  } catch (error) {
+    console.error('Wikipedia image fetch failed:', error);
+    return null;
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Get all rated items
-  app.get("/api/rated-items", async (req, res) => {
+  // Get all items with user ratings
+  app.get("/api/items", async (req, res) => {
     try {
-      const { search } = req.query;
+      const { search, random } = req.query;
       let items;
       
-      if (search && typeof search === 'string') {
-        items = await storage.searchRatedItems(search);
+      if (random && typeof random === 'string') {
+        const count = parseInt(random) || 10;
+        const randomItems = await storage.getRandomItems(count);
+        const ratings = await storage.getUserRatings();
+        
+        items = randomItems.map(item => {
+          const userRating = ratings.find(rating => rating.itemId === item.id);
+          return {
+            ...item,
+            userRating,
+            hasRated: !!userRating
+          };
+        });
+      } else if (search && typeof search === 'string') {
+        const searchResults = await storage.searchItems(search);
+        const ratings = await storage.getUserRatings();
+        
+        items = searchResults.map(item => {
+          const userRating = ratings.find(rating => rating.itemId === item.id);
+          return {
+            ...item,
+            userRating,
+            hasRated: !!userRating
+          };
+        });
       } else {
-        items = await storage.getRatedItems();
+        items = await storage.getItemsWithRatings();
       }
       
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch items" });
+    }
+  });
+
+  // Get user's rated items only
+  app.get("/api/my-ratings", async (req, res) => {
+    try {
+      const items = await storage.getRatedItems();
       res.json(items);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch rated items" });
     }
   });
 
-  // Get single rated item
-  app.get("/api/rated-items/:id", async (req, res) => {
+  // Get single item
+  app.get("/api/items/:id", async (req, res) => {
     try {
       const id = parseInt(req.params.id);
       if (isNaN(id)) {
         return res.status(400).json({ message: "Invalid item ID" });
       }
 
-      const item = await storage.getRatedItem(id);
+      const item = await storage.getItem(id);
       if (!item) {
         return res.status(404).json({ message: "Item not found" });
       }
 
-      res.json(item);
+      const userRating = await storage.getUserRating(id);
+      const itemWithRating = {
+        ...item,
+        userRating,
+        hasRated: !!userRating
+      };
+
+      res.json(itemWithRating);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch rated item" });
+      res.status(500).json({ message: "Failed to fetch item" });
     }
   });
 
-  // Create new rated item
-  app.post("/api/rated-items", async (req, res) => {
+  // Rate an item (create or update rating)
+  app.post("/api/items/:id/rate", async (req, res) => {
     try {
-      const validatedData = insertRatedItemSchema.parse(req.body);
-      const item = await storage.createRatedItem(validatedData);
-      res.status(201).json(item);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to create rated item" });
-    }
-  });
-
-  // Update rated item
-  app.put("/api/rated-items/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
+      const itemId = parseInt(req.params.id);
+      if (isNaN(itemId)) {
         return res.status(400).json({ message: "Invalid item ID" });
       }
 
-      const validatedData = updateRatedItemSchema.parse(req.body);
-      const item = await storage.updateRatedItem(id, validatedData);
+      const { rating } = req.body;
+      if (typeof rating !== 'number' || rating < 0 || rating > 10) {
+        return res.status(400).json({ message: "Rating must be a number between 0 and 10" });
+      }
+
+      // Check if item exists
+      const item = await storage.getItem(itemId);
+      if (!item) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+
+      // Check if user has already rated this item
+      const existingRating = await storage.getUserRating(itemId);
       
-      if (!item) {
-        return res.status(404).json({ message: "Item not found" });
+      let userRating;
+      if (existingRating) {
+        // Update existing rating
+        userRating = await storage.updateUserRating(itemId, { rating });
+      } else {
+        // Create new rating
+        userRating = await storage.createUserRating({ itemId, rating });
       }
 
-      res.json(item);
+      res.json(userRating);
     } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid data", errors: error.errors });
-      }
-      res.status(500).json({ message: "Failed to update rated item" });
-    }
-  });
-
-  // Delete rated item
-  app.delete("/api/rated-items/:id", async (req, res) => {
-    try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid item ID" });
-      }
-
-      const success = await storage.deleteRatedItem(id);
-      if (!success) {
-        return res.status(404).json({ message: "Item not found" });
-      }
-
-      res.status(204).send();
-    } catch (error) {
-      res.status(500).json({ message: "Failed to delete rated item" });
+      res.status(500).json({ message: "Failed to rate item" });
     }
   });
 
@@ -149,16 +204,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create item from Wikipedia
-  app.post("/api/rated-items/from-wikipedia", async (req, res) => {
+  app.post("/api/items/from-wikipedia", async (req, res) => {
     try {
-      const { title, snippet } = req.body;
+      const { title, snippet, imageUrl } = req.body;
       
       if (!title || !snippet) {
         return res.status(400).json({ message: "Title and snippet are required" });
       }
 
       // Check if item already exists
-      const existingItems = await storage.searchRatedItems(title);
+      const existingItems = await storage.searchItems(title);
       const existingItem = existingItems.find(item => 
         item.name.toLowerCase() === title.toLowerCase()
       );
@@ -170,16 +225,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      // Create new item with default rating
+      // Create new item
       const newItem = {
         name: title,
         description: snippet,
-        rating: 5 // Default rating
+        imageUrl: imageUrl || null,
+        wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`
       };
 
-      const validatedData = insertRatedItemSchema.parse(newItem);
-      const item = await storage.createRatedItem(validatedData);
-      res.status(201).json(item);
+      const validatedData = insertItemSchema.parse(newItem);
+      const item = await storage.createItem(validatedData);
+      
+      // Return item with rating info
+      const itemWithRating = {
+        ...item,
+        userRating: undefined,
+        hasRated: false
+      };
+      
+      res.status(201).json(itemWithRating);
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid data", errors: error.errors });

@@ -1,75 +1,188 @@
-import { ratedItems, type RatedItem, type InsertRatedItem, type UpdateRatedItem } from "@shared/schema";
+import { 
+  items, 
+  userRatings, 
+  type Item, 
+  type UserRating, 
+  type InsertItem, 
+  type InsertUserRating, 
+  type UpdateUserRating,
+  type ItemWithRating 
+} from "@shared/schema";
 
 export interface IStorage {
-  getRatedItems(): Promise<RatedItem[]>;
-  getRatedItem(id: number): Promise<RatedItem | undefined>;
-  createRatedItem(item: InsertRatedItem): Promise<RatedItem>;
-  updateRatedItem(id: number, item: UpdateRatedItem): Promise<RatedItem | undefined>;
-  deleteRatedItem(id: number): Promise<boolean>;
-  searchRatedItems(query: string): Promise<RatedItem[]>;
+  // Items management
+  getItems(): Promise<Item[]>;
+  getItem(id: number): Promise<Item | undefined>;
+  createItem(item: InsertItem): Promise<Item>;
+  searchItems(query: string): Promise<Item[]>;
+  getRandomItems(count: number): Promise<Item[]>;
+  
+  // User ratings management
+  getUserRatings(): Promise<UserRating[]>;
+  getUserRating(itemId: number): Promise<UserRating | undefined>;
+  createUserRating(rating: InsertUserRating): Promise<UserRating>;
+  updateUserRating(itemId: number, rating: UpdateUserRating): Promise<UserRating | undefined>;
+  
+  // Combined operations
+  getItemsWithRatings(): Promise<ItemWithRating[]>;
+  getRatedItems(): Promise<ItemWithRating[]>;
 }
 
 export class MemStorage implements IStorage {
-  private ratedItems: Map<number, RatedItem>;
-  private currentId: number;
+  private items: Map<number, Item>;
+  private userRatings: Map<number, UserRating>;
+  private currentItemId: number;
+  private currentRatingId: number;
 
   constructor() {
-    this.ratedItems = new Map();
-    this.currentId = 1;
+    this.items = new Map();
+    this.userRatings = new Map();
+    this.currentItemId = 1;
+    this.currentRatingId = 1;
+    this.initializeDefaultItems();
   }
 
-  async getRatedItems(): Promise<RatedItem[]> {
-    return Array.from(this.ratedItems.values()).sort((a, b) => 
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  private initializeDefaultItems() {
+    const defaultItems: InsertItem[] = [
+      {
+        name: "Pizza",
+        description: "Italian dish with dough, cheese, and toppings",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Pizza"
+      },
+      {
+        name: "Artificial Intelligence",
+        description: "Technology that enables machines to simulate human intelligence",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence"
+      },
+      {
+        name: "The Beatles",
+        description: "Legendary British rock band from Liverpool",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles"
+      },
+      {
+        name: "Tokyo",
+        description: "Capital city of Japan and largest metropolitan area",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo"
+      },
+      {
+        name: "Coffee",
+        description: "Popular caffeinated beverage made from roasted beans",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Coffee"
+      },
+      {
+        name: "Leonardo da Vinci",
+        description: "Renaissance polymath, artist, and inventor",
+        imageUrl: null,
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci"
+      }
+    ];
+
+    defaultItems.forEach(item => this.createItem(item));
+  }
+
+  // Items management
+  async getItems(): Promise<Item[]> {
+    return Array.from(this.items.values()).sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }
 
-  async getRatedItem(id: number): Promise<RatedItem | undefined> {
-    return this.ratedItems.get(id);
+  async getItem(id: number): Promise<Item | undefined> {
+    return this.items.get(id);
   }
 
-  async createRatedItem(insertItem: InsertRatedItem): Promise<RatedItem> {
+  async createItem(insertItem: InsertItem): Promise<Item> {
     const now = new Date();
-    const id = this.currentId++;
-    const item: RatedItem = {
+    const id = this.currentItemId++;
+    const item: Item = {
       ...insertItem,
       id,
       createdAt: now,
-      updatedAt: now,
     };
-    this.ratedItems.set(id, item);
+    this.items.set(id, item);
     return item;
   }
 
-  async updateRatedItem(id: number, updateItem: UpdateRatedItem): Promise<RatedItem | undefined> {
-    const existingItem = this.ratedItems.get(id);
-    if (!existingItem) {
-      return undefined;
-    }
-
-    const updatedItem: RatedItem = {
-      ...existingItem,
-      ...updateItem,
-      updatedAt: new Date(),
-    };
-    this.ratedItems.set(id, updatedItem);
-    return updatedItem;
-  }
-
-  async deleteRatedItem(id: number): Promise<boolean> {
-    return this.ratedItems.delete(id);
-  }
-
-  async searchRatedItems(query: string): Promise<RatedItem[]> {
+  async searchItems(query: string): Promise<Item[]> {
     const lowerQuery = query.toLowerCase();
-    return Array.from(this.ratedItems.values())
+    return Array.from(this.items.values())
       .filter(item => 
         item.name.toLowerCase().includes(lowerQuery) ||
         (item.description && item.description.toLowerCase().includes(lowerQuery))
       )
       .sort((a, b) => 
-        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );
+  }
+
+  async getRandomItems(count: number): Promise<Item[]> {
+    const allItems = Array.from(this.items.values());
+    const shuffled = [...allItems].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count);
+  }
+
+  // User ratings management
+  async getUserRatings(): Promise<UserRating[]> {
+    return Array.from(this.userRatings.values()).sort((a, b) => 
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+  }
+
+  async getUserRating(itemId: number): Promise<UserRating | undefined> {
+    return Array.from(this.userRatings.values()).find(rating => rating.itemId === itemId);
+  }
+
+  async createUserRating(insertRating: InsertUserRating): Promise<UserRating> {
+    const now = new Date();
+    const id = this.currentRatingId++;
+    const rating: UserRating = {
+      ...insertRating,
+      id,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.userRatings.set(id, rating);
+    return rating;
+  }
+
+  async updateUserRating(itemId: number, updateRating: UpdateUserRating): Promise<UserRating | undefined> {
+    const existingRating = await this.getUserRating(itemId);
+    if (!existingRating) {
+      return undefined;
+    }
+
+    const updatedRating: UserRating = {
+      ...existingRating,
+      ...updateRating,
+      updatedAt: new Date(),
+    };
+    this.userRatings.set(existingRating.id, updatedRating);
+    return updatedRating;
+  }
+
+  // Combined operations
+  async getItemsWithRatings(): Promise<ItemWithRating[]> {
+    const allItems = await this.getItems();
+    const allRatings = await this.getUserRatings();
+    
+    return allItems.map(item => {
+      const userRating = allRatings.find(rating => rating.itemId === item.id);
+      return {
+        ...item,
+        userRating,
+        hasRated: !!userRating
+      };
+    });
+  }
+
+  async getRatedItems(): Promise<ItemWithRating[]> {
+    const itemsWithRatings = await this.getItemsWithRatings();
+    return itemsWithRatings.filter(item => item.hasRated);
   }
 }
 
