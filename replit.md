@@ -26,6 +26,9 @@ Preferred communication style: Simple, everyday language.
 ✓ **Clean Chevron Interface**: Simplified search bar with visible chevron icon on right side for accessing filter/sort dropdown
 ✓ **Fixed Wikipedia Search**: Resolved null rating errors and query issues - search now displays Wikipedia articles correctly
 ✓ **Search Mode Enhancement**: Disabled all filters during search to show complete results from existing items and Wikipedia
+✓ **Dynamic Search Icons**: Added X icon that appears when typing to clear search, automatically switches back to chevron dropdown when empty
+✓ **Image Preservation Fix**: Fixed Wikipedia item creation to preserve images by correcting API parameter mapping (thumbnail → imageUrl)
+✓ **Existing Items Image Restoration**: Updated Frankfurt, Los Angeles, and Brad Pitt with proper Wikipedia images via API calls
 
 ## System Architecture
 
