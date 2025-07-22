@@ -155,13 +155,9 @@ export default function Home() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 cursor-pointer">
-              <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
-            </div>
-            
             <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-              <SelectTrigger className="absolute inset-0 w-full opacity-0 cursor-pointer">
-                <SelectValue />
+              <SelectTrigger className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 [&>svg]:hidden">
+                <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
               </SelectTrigger>
               <SelectContent align="end" className="w-48">
                 <SelectItem value="all-recent">All Items - Recent</SelectItem>
