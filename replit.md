@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 ✓ **Enhanced Data Model**: Extended ItemWithRating type to include averageRating and totalRatings fields
 ✓ **Real-time Updates**: Implemented immediate rating feedback with client-side cache updates, maintaining item positions
 ✓ **Optimized Performance**: Modified mutation handling to update local cache without server refetching or item reordering
-✓ **Visual Enhancement**: Added high-quality images to all items from Wikipedia Commons with broken image URL detection and replacement
+✓ **Visual Enhancement**: Added placeholder system with "No picture available" text for items without working images
 
 ## System Architecture
 

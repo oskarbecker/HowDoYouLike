@@ -105,18 +105,29 @@ export function RatingCard({ item }: RatingCardProps) {
 
   return (
     <Card className="hover:shadow-md transition-shadow">
-      {item.imageUrl && (
-        <div className="aspect-video overflow-hidden rounded-t-lg">
+      <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center">
+        {item.imageUrl ? (
           <img
             src={item.imageUrl}
             alt={item.name}
             className="w-full h-full object-cover"
             onError={(e) => {
-              e.currentTarget.style.display = 'none';
+              const placeholder = e.currentTarget.parentElement;
+              if (placeholder) {
+                e.currentTarget.style.display = 'none';
+                const placeholderText = document.createElement('div');
+                placeholderText.className = 'text-gray-500 text-sm font-medium text-center px-4';
+                placeholderText.textContent = 'No picture available';
+                placeholder.appendChild(placeholderText);
+              }
             }}
           />
-        </div>
-      )}
+        ) : (
+          <div className="text-gray-500 text-sm font-medium">
+            No picture available
+          </div>
+        )}
+      </div>
       
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
