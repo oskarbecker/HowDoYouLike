@@ -184,28 +184,30 @@ export default function Home() {
               </Button>
             ) : (
               // Show chevron dropdown when search bar is empty
-              <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-                <SelectTrigger className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 [&>svg]:hidden">
-                  <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
-                </SelectTrigger>
-                <SelectContent align="end" className="w-48">
-                  <SelectItem value="all-recent">All Items - Recent</SelectItem>
-                  <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
-                  <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
-                  <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
-                  <SelectItem value="all-name">All Items - Name</SelectItem>
-                  <SelectItem value="rated-recent">Rated - Recent</SelectItem>
-                  <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
-                  <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
-                  <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
-                  <SelectItem value="rated-name">Rated - Name</SelectItem>
-                  <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
-                  <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
-                  <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
-                  <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
-                  <SelectItem value="unrated-name">Unrated - Name</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
+                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 [&>svg]:hidden pointer-events-auto">
+                    <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
+                  </SelectTrigger>
+                  <SelectContent align="end" className="w-48">
+                    <SelectItem value="all-recent">All Items - Recent</SelectItem>
+                    <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
+                    <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
+                    <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
+                    <SelectItem value="all-name">All Items - Name</SelectItem>
+                    <SelectItem value="rated-recent">Rated - Recent</SelectItem>
+                    <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
+                    <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
+                    <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
+                    <SelectItem value="rated-name">Rated - Name</SelectItem>
+                    <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
+                    <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
+                    <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
+                    <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
+                    <SelectItem value="unrated-name">Unrated - Name</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             )}
           </div>
 
