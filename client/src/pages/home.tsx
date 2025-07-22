@@ -187,7 +187,6 @@ export default function Home() {
               <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
                 <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
                   <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 pointer-events-auto bg-transparent">
-                    <ChevronDown className="h-4 w-4 text-slate-500 hover:text-slate-700" />
                   </SelectTrigger>
                   <SelectContent align="end" className="w-48">
                     <SelectItem value="all-recent">All Items - Recent</SelectItem>
