@@ -25,18 +25,56 @@ export function RatingCard({ item }: RatingCardProps) {
       // Update my-ratings cache
       queryClient.invalidateQueries({ queryKey: ["/api/my-ratings"] });
       
-      // Invalidate all item-related queries to ensure proper updates
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/items"],
-        refetchType: 'active'
+      // Helper function to calculate new average ratings
+      const updateItemWithNewRating = (oldItem: any) => {
+        if (oldItem.id !== item.id) return oldItem;
+        
+        // Calculate new average rating
+        const currentRatings = oldItem.totalRatings || 0;
+        const currentAverage = oldItem.averageRating || 0;
+        const oldUserRating = oldItem.userRating?.rating || 0;
+        const hadRating = oldItem.hasRated;
+        
+        let newAverage;
+        let newTotalRatings;
+        
+        if (hadRating) {
+          // User is updating their existing rating
+          const totalSum = currentAverage * currentRatings;
+          const newSum = totalSum - oldUserRating + newRating.rating;
+          newAverage = newSum / currentRatings;
+          newTotalRatings = currentRatings;
+        } else {
+          // User is adding a new rating
+          const totalSum = (currentAverage * currentRatings) + newRating.rating;
+          newTotalRatings = currentRatings + 1;
+          newAverage = totalSum / newTotalRatings;
+        }
+        
+        return {
+          ...oldItem,
+          userRating: newRating,
+          hasRated: true,
+          averageRating: newAverage,
+          totalRatings: newTotalRatings
+        };
+      };
+      
+      // Update item data in place without changing order
+      queryClient.setQueryData(["/api/items"], (oldData: any) => {
+        if (!oldData || !Array.isArray(oldData)) return oldData;
+        return oldData.map(updateItemWithNewRating);
       });
       
-      // Also invalidate queries with search/random parameters
-      queryClient.invalidateQueries({
-        predicate: (query) => {
-          return query.queryKey[0] === "/api/items";
-        },
-        refetchType: 'active'
+      // Also update queries with search/random parameters
+      const allQueries = queryClient.getQueryCache().getAll();
+      allQueries.forEach((query) => {
+        if (query.queryKey[0] === "/api/items" && query.state.data) {
+          queryClient.setQueryData(query.queryKey, (oldData: any) => {
+            if (!oldData || !Array.isArray(oldData)) return oldData;
+            return oldData.map(updateItemWithNewRating);
+          });
+        }
       });
     },
     onError: (error) => {
