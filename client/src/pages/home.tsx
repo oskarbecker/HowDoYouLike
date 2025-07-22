@@ -64,10 +64,6 @@ export default function Home() {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-slate-900">HowDoYouLike</h1>
-              <div className="flex items-center space-x-2 text-slate-600">
-                <Sparkles className="h-5 w-5" />
-                <span className="text-lg font-medium">Discover</span>
-              </div>
             </div>
             
             <div className="flex items-center space-x-4">
