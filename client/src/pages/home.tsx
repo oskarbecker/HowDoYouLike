@@ -149,7 +149,7 @@ export default function Home() {
                 <div className="flex items-center space-x-2 text-sm text-slate-600">
                   <Heart className="h-4 w-4 text-red-500" />
                   <span>{stats.totalRated}</span>
-                  <span>items rated</span>
+                  
                   <span className="text-slate-400">•</span>
                   <span>Avg: <span className="font-semibold text-primary">{stats.avgRating}</span></span>
                 </div>
