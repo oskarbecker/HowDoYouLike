@@ -89,11 +89,13 @@ export default function Home() {
       filtered = [...filtered, ...newWikipediaItems];
     }
 
-    // Apply rating filter AFTER adding Wikipedia items
-    if (filterRating === "rated") {
-      filtered = filtered.filter(item => item.userRating);
-    } else if (filterRating === "unrated") {
-      filtered = filtered.filter(item => !item.userRating);
+    // Apply rating filter AFTER adding Wikipedia items (but not when searching)
+    if (!searchQuery) {
+      if (filterRating === "rated") {
+        filtered = filtered.filter(item => item.userRating);
+      } else if (filterRating === "unrated") {
+        filtered = filtered.filter(item => !item.userRating);
+      }
     }
 
     // Apply sorting
