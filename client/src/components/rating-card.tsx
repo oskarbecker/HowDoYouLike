@@ -20,7 +20,7 @@ export function RatingCard({ item }: RatingCardProps) {
     mutationFn: async (rating: number) => {
       // If this is a Wikipedia item (id > 9999000000), create it first
       if (item.id > 9999000000 && (item as any)._isWikipediaItem) {
-        const createResponse = await apiRequest(`/api/items/from-wikipedia`, "POST", {
+        const createResponse = await apiRequest("POST", `/api/items/from-wikipedia`, {
           title: item.name,
           snippet: item.description,
           thumbnail: item.imageUrl,
@@ -29,11 +29,11 @@ export function RatingCard({ item }: RatingCardProps) {
         const newItem = await createResponse.json();
         
         // Now rate the newly created item
-        const rateResponse = await apiRequest(`/api/items/${newItem.id}/rate`, "POST", { rating });
+        const rateResponse = await apiRequest("POST", `/api/items/${newItem.id}/rate`, { rating });
         return await rateResponse.json();
       } else {
         // Regular item rating
-        const response = await apiRequest(`/api/items/${item.id}/rate`, "POST", { rating });
+        const response = await apiRequest("POST", `/api/items/${item.id}/rate`, { rating });
         return await response.json();
       }
     },
