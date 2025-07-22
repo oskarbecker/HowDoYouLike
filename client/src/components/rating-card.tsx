@@ -22,11 +22,8 @@ export function RatingCard({ item }: RatingCardProps) {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
-      toast({
-        title: "Success",
-        description: "Item rated successfully",
-      });
+      // Only invalidate my-ratings to prevent item movement in discover feed
+      queryClient.invalidateQueries({ queryKey: ["/api/my-ratings"] });
     },
     onError: (error) => {
       toast({
@@ -148,11 +145,6 @@ export function RatingCard({ item }: RatingCardProps) {
         
         {/* Interactive Rating */}
         <div className="mb-2">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-slate-700">
-              {item.hasRated ? "Update your rating:" : "Rate this item:"}
-            </span>
-          </div>
           <RatingInput
             value={item.userRating?.rating || 0}
             onChange={handleRatingChange}

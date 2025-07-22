@@ -34,7 +34,7 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
       return "text-slate-300"; // Empty stars when no rating
     } else if (currentRating === 0 && starIndex === 0) {
       return "text-red-500 fill-red-500";
-    } else if (currentRating > 0 && starIndex < currentRating) {
+    } else if (currentRating > 0 && starIndex <= currentRating) {
       return "text-yellow-500 fill-yellow-500";
     } else {
       return "text-slate-300";
@@ -44,9 +44,9 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-slate-700">Rating</span>
+        <span className="text-sm font-medium text-slate-700">Your rating</span>
         <span className="text-sm text-slate-500">
-          {currentRating !== null ? `${currentRating.toFixed(1)}/10` : "Not rated"}
+          {currentRating !== null ? `${currentRating}/10` : "-/10"}
         </span>
       </div>
       
