@@ -152,17 +152,33 @@ export function RatingCard({ item }: RatingCardProps) {
       <CardContent className="pt-0">
         {/* Average Rating Display */}
         <div className="flex items-center justify-end mb-4">
-          <div className="flex items-center space-x-2">
-            <span className="text-lg font-semibold text-slate-700">Ø</span>
-            <span className="text-xl font-bold text-primary">
+          <div className="flex items-center space-x-1">
+            <span className={`text-lg font-semibold ${
+              item.averageRating !== undefined && item.averageRating < 1 
+                ? 'text-red-500' 
+                : 'text-yellow-500'
+            }`}>
+              Ø
+            </span>
+            <span className={`text-xl font-bold ${
+              item.averageRating !== undefined && item.averageRating < 1 
+                ? 'text-red-500' 
+                : 'text-yellow-500'
+            }`}>
               {item.averageRating !== undefined 
                 ? item.averageRating.toFixed(1)
                 : "-"
               }
             </span>
-            <span className="text-slate-600">/10</span>
+            <span className={`text-lg font-semibold ${
+              item.averageRating !== undefined && item.averageRating < 1 
+                ? 'text-red-500' 
+                : 'text-yellow-500'
+            }`}>
+              /10
+            </span>
             {item.totalRatings !== undefined && item.totalRatings > 0 && (
-              <span className="text-sm text-slate-500">
+              <span className="text-sm text-slate-500 ml-2">
                 ({item.totalRatings} {item.totalRatings === 1 ? 'rating' : 'ratings'})
               </span>
             )}
