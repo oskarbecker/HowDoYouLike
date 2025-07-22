@@ -166,7 +166,7 @@ export function RatingCard({ item }: RatingCardProps) {
                 : 'text-yellow-500'
             }`}>
               {item.averageRating !== undefined 
-                ? item.averageRating.toFixed(1)
+                ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
                 : "-"
               }
             </span>
