@@ -96,10 +96,7 @@ export default function Home() {
       // When searching, only sort by relevance/name, no filtering
       filtered.sort((a, b) => a.name.localeCompare(b.name));
       
-      // Debug logging
-      console.log('Search query:', searchQuery);
-      console.log('Wikipedia data:', wikipediaSearchQuery.data);
-      console.log('Filtered results:', filtered);
+
       
       return filtered;
     }
