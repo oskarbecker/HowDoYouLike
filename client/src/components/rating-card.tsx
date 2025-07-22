@@ -21,9 +21,49 @@ export function RatingCard({ item }: RatingCardProps) {
       const response = await apiRequest("POST", `/api/items/${item.id}/rate`, { rating });
       return response.json();
     },
-    onSuccess: () => {
-      // Only invalidate my-ratings to prevent item movement in discover feed
+    onSuccess: (newRating) => {
+      // Update my-ratings cache
       queryClient.invalidateQueries({ queryKey: ["/api/my-ratings"] });
+      
+      // Update the current item's data in the items cache without refetching
+      queryClient.setQueryData(["/api/items"], (oldData: any) => {
+        if (!oldData || !Array.isArray(oldData)) return oldData;
+        
+        return oldData.map((oldItem: any) => {
+          if (oldItem.id === item.id) {
+            // Calculate new average rating
+            const currentRatings = oldItem.totalRatings || 0;
+            const currentAverage = oldItem.averageRating || 0;
+            const oldUserRating = oldItem.userRating?.rating || 0;
+            const hadRating = oldItem.hasRated;
+            
+            let newAverage;
+            let newTotalRatings;
+            
+            if (hadRating) {
+              // User is updating their existing rating
+              const totalSum = currentAverage * currentRatings;
+              const newSum = totalSum - oldUserRating + newRating.rating;
+              newAverage = newSum / currentRatings;
+              newTotalRatings = currentRatings;
+            } else {
+              // User is adding a new rating
+              const totalSum = (currentAverage * currentRatings) + newRating.rating;
+              newTotalRatings = currentRatings + 1;
+              newAverage = totalSum / newTotalRatings;
+            }
+            
+            return {
+              ...oldItem,
+              userRating: newRating,
+              hasRated: true,
+              averageRating: newAverage,
+              totalRatings: newTotalRatings
+            };
+          }
+          return oldItem;
+        });
+      });
     },
     onError: (error) => {
       toast({
