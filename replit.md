@@ -19,6 +19,10 @@ Preferred communication style: Simple, everyday language.
 ✓ **Optimized Performance**: Modified mutation handling to update local cache without server refetching or item reordering
 ✓ **Visual Enhancement**: Added placeholder system with "No picture available" text for items without working images
 ✓ **Streamlined Interface**: Removed tab navigation and focused on Discover-only experience with rating functionality
+✓ **Unified Search System**: Combined filtering and search into single bar with chevron dropdown for filter/sort options
+✓ **Integrated Wikipedia Search**: Search results show both existing items and new Wikipedia items automatically
+✓ **Auto-Item Creation**: Wikipedia items are automatically created in database when users rate them
+✓ **Smart Duplicate Prevention**: System prevents duplicate items by checking existing names before showing Wikipedia results
 
 ## System Architecture
 
@@ -65,8 +69,16 @@ Preferred communication style: Simple, everyday language.
 - **RatingCard**: Displays individual items with multi-user rating functionality, Wikipedia images, and average ratings
 - **RatingInput**: Interactive 11-star rating component (0-10 scale) with red star for 0, golden stars for 1-10
 - **WikipediaSearch**: Component for searching Wikipedia and creating items from results with images
-- **Home**: Main page focused on Discover experience with item rating functionality
-- **Discover Interface**: Random item feed with Wikipedia search integration, filtering, sorting, and average rating display
+- **Home**: Main page with unified search and discovery experience for rating items
+- **Unified Search Interface**: Single search bar with integrated Wikipedia search, filtering, and sorting via chevron dropdown
+- **Auto-Creation System**: Wikipedia search results become rateable items that are automatically added to database when rated
+
+### Search & Discovery Features
+- **Unified Search Bar**: Single interface with "Search..." placeholder for finding existing and new items
+- **Integrated Wikipedia**: Search automatically includes Wikipedia results for items not yet in database
+- **Smart Filtering**: Chevron dropdown with 15 combined filter/sort options (All/Rated/Unrated × Recent/Oldest/Rating/Name)
+- **Auto-Item Creation**: Wikipedia results become rateable items, automatically added to database when rated
+- **Duplicate Prevention**: System checks existing items to prevent duplicates in search results
 
 ### Rating System Features
 - **11-Star Interface**: Click 1st star = 0/10 (red), click 2nd-11th stars = 1-10/10 (golden)

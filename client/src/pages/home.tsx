@@ -1,12 +1,12 @@
-import { useState, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, ChevronDown, Search } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { RefreshCw, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RatingCard } from "@/components/rating-card";
-import { WikipediaSearch } from "@/components/wikipedia-search";
 import type { ItemWithRating } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -14,9 +14,28 @@ export default function Home() {
   const [sortBy, setSortBy] = useState("recent");
   const [combinedFilter, setCombinedFilter] = useState("all-recent");
 
+
+  const queryClient = useQueryClient();
+
   // Query for all items
   const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
     queryKey: ["/api/items"],
+  });
+
+  // Wikipedia search query
+  const wikipediaSearchQuery = useQuery({
+    queryKey: ["/api/wikipedia/search", searchQuery],
+    enabled: searchQuery.length > 2,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+
+  // Mutation to create item from Wikipedia
+  const createItemMutation = useMutation({
+    mutationFn: (wikipediaItem: any) =>
+      apiRequest("/api/items/from-wikipedia", "POST", wikipediaItem),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+    },
   });
 
   const getRandomItems = async () => {
@@ -31,10 +50,11 @@ export default function Home() {
     setSortBy(sort);
   };
 
-  const filteredItems = useMemo(() => {
+  // Combined results from existing items and Wikipedia
+  const displayItems = useMemo(() => {
     let filtered = allItems;
 
-    // Apply search filter
+    // Apply search filter to existing items
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(item =>
@@ -71,8 +91,36 @@ export default function Home() {
       filtered.sort((a, b) => a.name.localeCompare(b.name));
     }
 
+    // If searching and we have Wikipedia results, add new Wikipedia items that don't exist
+    if (searchQuery && wikipediaSearchQuery.data && Array.isArray(wikipediaSearchQuery.data)) {
+      const existingNames = new Set(filtered.map(item => item.name.toLowerCase()));
+      const newWikipediaItems = wikipediaSearchQuery.data
+        .filter((wikiItem: any) => !existingNames.has(wikiItem.title?.toLowerCase()))
+        .map((wikiItem: any) => ({
+          id: parseInt(`9999${wikiItem.pageid}`), // Use large number prefix to avoid conflicts
+          name: wikiItem.title || "",
+          description: wikiItem.snippet?.replace(/<[^>]*>/g, '') || "Wikipedia article",
+          imageUrl: wikiItem.thumbnail?.source || null,
+          wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiItem.title)}`,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          userRating: null,
+          hasRated: false,
+          averageRating: null,
+          totalRatings: 0,
+          // Add flag to identify this as a Wikipedia item
+          _isWikipediaItem: true,
+          _wikipediaPageId: wikiItem.pageid,
+        } as any));
+
+      // Add Wikipedia items to the results
+      filtered = [...filtered, ...newWikipediaItems];
+    }
+
     return filtered;
-  }, [allItems, searchQuery, filterRating, sortBy]);
+  }, [allItems, searchQuery, filterRating, sortBy, wikipediaSearchQuery.data]);
+
+
 
 
 
@@ -104,63 +152,77 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center space-x-4 flex-1">
-            <div className="relative flex-1 max-w-md">
-              <Input
-                type="text"
-                placeholder="Search items..."
-                className="pl-10 pr-12"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-              
-              <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
-                <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100">
-                    <ChevronDown className="h-4 w-4 text-slate-400" />
-                  </SelectTrigger>
-                  <SelectContent align="end" className="w-48">
-                    <SelectItem value="all-recent">All Items - Recent</SelectItem>
-                    <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
-                    <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
-                    <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
-                    <SelectItem value="all-name">All Items - Name</SelectItem>
-                    <SelectItem value="rated-recent">Rated - Recent</SelectItem>
-                    <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
-                    <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
-                    <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
-                    <SelectItem value="rated-name">Rated - Name</SelectItem>
-                    <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
-                    <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
-                    <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
-                    <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
-                    <SelectItem value="unrated-name">Unrated - Name</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+          <div className="relative flex-1 max-w-2xl">
+            <Input
+              type="text"
+              placeholder="Search..."
+              className="pr-12"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            
+            <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+              <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
+                <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100">
+                  <ChevronDown className="h-4 w-4 text-slate-400" />
+                </SelectTrigger>
+                <SelectContent align="end" className="w-48">
+                  <SelectItem value="all-recent">All Items - Recent</SelectItem>
+                  <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
+                  <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
+                  <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
+                  <SelectItem value="all-name">All Items - Name</SelectItem>
+                  <SelectItem value="rated-recent">Rated - Recent</SelectItem>
+                  <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
+                  <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
+                  <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
+                  <SelectItem value="rated-name">Rated - Name</SelectItem>
+                  <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
+                  <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
+                  <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
+                  <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
+                  <SelectItem value="unrated-name">Unrated - Name</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
-          <WikipediaSearch />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={getRandomItems}
+            disabled={isLoading}
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Random
+          </Button>
         </div>
 
-        {isLoading ? (
+        {isLoading || (searchQuery.length > 2 && wikipediaSearchQuery.isLoading) ? (
           <div className="text-center py-12">
-            <div className="text-slate-500">Loading items...</div>
+            <div className="text-slate-500">
+              {searchQuery.length > 2 ? "Searching..." : "Loading items..."}
+            </div>
           </div>
-        ) : filteredItems.length === 0 ? (
+        ) : displayItems.length === 0 ? (
           <div className="text-center py-12">
-            <div className="text-slate-500">No items found</div>
-            <Button onClick={getRandomItems} variant="outline" className="mt-4">
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Load Random Items
-            </Button>
+            <div className="text-slate-500">
+              {searchQuery ? "No items found for your search" : "No items found"}
+            </div>
+            {!searchQuery && (
+              <Button onClick={getRandomItems} variant="outline" className="mt-4">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Load Random Items
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map((item) => (
-              <RatingCard key={item.id} item={item} />
+            {displayItems.map((item) => (
+              <RatingCard 
+                key={item.id} 
+                item={item}
+              />
             ))}
           </div>
         )}
