@@ -30,7 +30,7 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
   const getStarColor = (starIndex: number) => {
     if (currentRating === 0 && starIndex === 0) {
       return "text-red-500 fill-red-500";
-    } else if (currentRating > 0 && starIndex < currentRating) {
+    } else if (currentRating > 0 && starIndex <= currentRating) {
       return "text-yellow-500 fill-yellow-500";
     } else {
       return "text-slate-300";
