@@ -1,63 +1,50 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Heart } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { RefreshCw, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { RatingCard } from "@/components/rating-card";
+import { WikipediaSearch } from "@/components/wikipedia-search";
 import type { ItemWithRating } from "@shared/schema";
 
 export default function Home() {
-  const [searchQuery, setSearchQuery] = useState("");
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
 
-  // Query for user's rated items
-  const { data: ratedItems = [], isLoading } = useQuery<ItemWithRating[]>({
-    queryKey: ["/api/my-ratings"],
+  // Query for all items
+  const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
+    queryKey: ["/api/items"],
   });
 
+  const getRandomItems = async () => {
+    await refetch();
+  };
+
   const filteredItems = useMemo(() => {
-    let filtered = ratedItems;
+    let filtered = allItems;
 
     // Apply rating filter
-    if (filterRating !== "all") {
-      const minRating = parseFloat(filterRating);
-      filtered = filtered.filter(item => item.userRating && item.userRating.rating >= minRating);
-    }
-
-    // Apply search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(item =>
-        item.name.toLowerCase().includes(query) ||
-        (item.description && item.description.toLowerCase().includes(query))
-      );
+    if (filterRating === "rated") {
+      filtered = filtered.filter(item => item.userRating);
+    } else if (filterRating === "unrated") {
+      filtered = filtered.filter(item => !item.userRating);
     }
 
     // Apply sorting
     if (sortBy === "recent") {
-      filtered.sort((a, b) => {
-        const aTime = a.userRating ? new Date(a.userRating.updatedAt).getTime() : 0;
-        const bTime = b.userRating ? new Date(b.userRating.updatedAt).getTime() : 0;
-        return bTime - aTime;
-      });
+      filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } else if (sortBy === "oldest") {
-      filtered.sort((a, b) => {
-        const aTime = a.userRating ? new Date(a.userRating.updatedAt).getTime() : 0;
-        const bTime = b.userRating ? new Date(b.userRating.updatedAt).getTime() : 0;
-        return aTime - bTime;
-      });
+      filtered.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
     } else if (sortBy === "rating-high") {
       filtered.sort((a, b) => {
-        const aRating = a.userRating ? a.userRating.rating : 0;
-        const bRating = b.userRating ? b.userRating.rating : 0;
+        const aRating = a.averageRating || 0;
+        const bRating = b.averageRating || 0;
         return bRating - aRating;
       });
     } else if (sortBy === "rating-low") {
       filtered.sort((a, b) => {
-        const aRating = a.userRating ? a.userRating.rating : 0;
-        const bRating = b.userRating ? b.userRating.rating : 0;
+        const aRating = a.averageRating || 0;
+        const bRating = b.averageRating || 0;
         return aRating - bRating;
       });
     } else if (sortBy === "name") {
@@ -65,21 +52,9 @@ export default function Home() {
     }
 
     return filtered;
-  }, [ratedItems, filterRating, searchQuery, sortBy]);
+  }, [allItems, filterRating, sortBy]);
 
-  const stats = useMemo(() => {
-    const totalRated = ratedItems.length;
-    const avgRating = totalRated > 0 
-      ? (ratedItems.reduce((acc, item) => acc + (item.userRating?.rating || 0), 0) / totalRated).toFixed(1)
-      : "0.0";
-    
-    return { totalRated, avgRating };
-  }, [ratedItems]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Search is handled by the query dependency
-  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -90,22 +65,21 @@ export default function Home() {
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-slate-900">HowDoYouLike</h1>
               <div className="flex items-center space-x-2 text-slate-600">
-                <Heart className="h-5 w-5" />
-                <span className="text-lg font-medium">My Ratings ({stats.totalRated})</span>
+                <Sparkles className="h-5 w-5" />
+                <span className="text-lg font-medium">Discover</span>
               </div>
             </div>
             
             <div className="flex items-center space-x-4">
-              <form onSubmit={handleSearch} className="relative">
-                <Input
-                  type="text"
-                  placeholder="Search your ratings..."
-                  className="w-64 pl-10"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
-              </form>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={getRandomItems}
+                disabled={isLoading}
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Random
+              </Button>
             </div>
           </div>
         </div>
@@ -120,11 +94,9 @@ export default function Home() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Ratings</SelectItem>
-                <SelectItem value="9">9+ Excellent</SelectItem>
-                <SelectItem value="7">7+ Good</SelectItem>
-                <SelectItem value="5">5+ Average</SelectItem>
-                <SelectItem value="0">All Ratings</SelectItem>
+                <SelectItem value="all">All Items</SelectItem>
+                <SelectItem value="rated">Rated</SelectItem>
+                <SelectItem value="unrated">Unrated</SelectItem>
               </SelectContent>
             </Select>
 
@@ -142,23 +114,20 @@ export default function Home() {
             </Select>
           </div>
 
-          <Badge variant="outline" className="whitespace-nowrap">
-            {filteredItems.length} items
-          </Badge>
+          <WikipediaSearch />
         </div>
 
         {isLoading ? (
           <div className="text-center py-12">
-            <div className="text-slate-500">Loading your ratings...</div>
+            <div className="text-slate-500">Loading items...</div>
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="text-center py-12">
-            <div className="text-slate-500">
-              {ratedItems.length === 0 
-                ? "You haven't rated any items yet."
-                : "No items match your current filters"
-              }
-            </div>
+            <div className="text-slate-500">No items found</div>
+            <Button onClick={getRandomItems} variant="outline" className="mt-4">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Load Random Items
+            </Button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

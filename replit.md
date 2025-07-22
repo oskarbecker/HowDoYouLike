@@ -18,6 +18,7 @@ Preferred communication style: Simple, everyday language.
 ✓ **Real-time Updates**: Implemented immediate rating feedback with client-side cache updates, maintaining item positions
 ✓ **Optimized Performance**: Modified mutation handling to update local cache without server refetching or item reordering
 ✓ **Visual Enhancement**: Added placeholder system with "No picture available" text for items without working images
+✓ **Streamlined Interface**: Removed tab navigation and focused on Discover-only experience with rating functionality
 
 ## System Architecture
 
@@ -64,9 +65,8 @@ Preferred communication style: Simple, everyday language.
 - **RatingCard**: Displays individual items with multi-user rating functionality, Wikipedia images, and average ratings
 - **RatingInput**: Interactive 11-star rating component (0-10 scale) with red star for 0, golden stars for 1-10
 - **WikipediaSearch**: Component for searching Wikipedia and creating items from results with images
-- **Home**: Main page with tabbed interface for Discover and My Ratings views
-- **Discover Tab**: Random item feed with Wikipedia search integration and average rating display
-- **My Ratings Tab**: Personal ratings view with search and filtering
+- **Home**: Main page focused on Discover experience with item rating functionality
+- **Discover Interface**: Random item feed with Wikipedia search integration, filtering, sorting, and average rating display
 
 ### Rating System Features
 - **11-Star Interface**: Click 1st star = 0/10 (red), click 2nd-11th stars = 1-10/10 (golden)
