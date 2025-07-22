@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -53,6 +53,11 @@ export default function Home() {
     const [filter, sort] = value.split('-');
     setFilterRating(filter);
     setSortBy(sort);
+  };
+
+  // Handle clearing search
+  const clearSearch = () => {
+    setSearchQuery("");
   };
 
   // Combined results from existing items and Wikipedia
@@ -167,28 +172,41 @@ export default function Home() {
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             
-            <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-              <SelectTrigger className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 [&>svg]:hidden">
-                <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
-              </SelectTrigger>
-              <SelectContent align="end" className="w-48">
-                <SelectItem value="all-recent">All Items - Recent</SelectItem>
-                <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
-                <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
-                <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
-                <SelectItem value="all-name">All Items - Name</SelectItem>
-                <SelectItem value="rated-recent">Rated - Recent</SelectItem>
-                <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
-                <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
-                <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
-                <SelectItem value="rated-name">Rated - Name</SelectItem>
-                <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
-                <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
-                <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
-                <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
-                <SelectItem value="unrated-name">Unrated - Name</SelectItem>
-              </SelectContent>
-            </Select>
+            {searchQuery ? (
+              // Show X icon when there's text in search bar
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 hover:bg-slate-100"
+                onClick={clearSearch}
+              >
+                <X className="h-4 w-4 text-slate-400 hover:text-slate-600" />
+              </Button>
+            ) : (
+              // Show chevron dropdown when search bar is empty
+              <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
+                <SelectTrigger className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 [&>svg]:hidden">
+                  <ChevronDown className="h-4 w-4 text-slate-400 hover:text-slate-600" />
+                </SelectTrigger>
+                <SelectContent align="end" className="w-48">
+                  <SelectItem value="all-recent">All Items - Recent</SelectItem>
+                  <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
+                  <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
+                  <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
+                  <SelectItem value="all-name">All Items - Name</SelectItem>
+                  <SelectItem value="rated-recent">Rated - Recent</SelectItem>
+                  <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
+                  <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
+                  <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
+                  <SelectItem value="rated-name">Rated - Name</SelectItem>
+                  <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
+                  <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
+                  <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
+                  <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
+                  <SelectItem value="unrated-name">Unrated - Name</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
 
