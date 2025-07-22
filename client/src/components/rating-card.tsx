@@ -23,7 +23,7 @@ export function RatingCard({ item }: RatingCardProps) {
         const createResponse = await apiRequest("POST", `/api/items/from-wikipedia`, {
           title: item.name,
           snippet: item.description,
-          thumbnail: item.imageUrl,
+          imageUrl: item.imageUrl,
           pageid: (item as any)._wikipediaPageId,
         });
         const newItem = await createResponse.json();
