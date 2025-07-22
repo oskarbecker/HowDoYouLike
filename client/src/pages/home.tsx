@@ -186,7 +186,7 @@ export default function Home() {
               // Show chevron dropdown when search bar is empty
               <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
                 <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 pointer-events-auto bg-transparent">
+                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 pointer-events-auto bg-transparent flex items-center justify-center">
                   </SelectTrigger>
                   <SelectContent align="end" className="w-48">
                     <SelectItem value="all-recent">All Items - Recent</SelectItem>
