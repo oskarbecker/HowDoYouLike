@@ -181,11 +181,7 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="discover" className="flex items-center space-x-2">
-              <Sparkles className="h-4 w-4" />
-              <span>Discover</span>
-            </TabsTrigger>
+          <TabsList className="grid w-full grid-cols-1">
             <TabsTrigger value="my-ratings" className="flex items-center space-x-2">
               <Heart className="h-4 w-4" />
               <span>My Ratings ({stats.totalRated})</span>
