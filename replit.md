@@ -2,11 +2,20 @@
 
 ## Overview
 
-This is a modern full-stack web application built with React and Express.js for rating and discovering items. The application functions as a discovery-based platform where items are automatically created from Wikipedia search results, and users can browse feeds of random items to rate. Users can rate anything on a scale from 0-10 and view both discovery feeds and their personal ratings. The app uses TypeScript throughout for type safety and includes a comprehensive UI component library based on shadcn/ui.
+This is a modern full-stack web application built with React and Express.js for rating and discovering items. The application functions as a multi-user discovery platform where items are automatically created from Wikipedia search results, and users can browse feeds of random items to rate. Users can rate anything on a scale from 0-10 using an intuitive 11-star rating system, view average ratings across all users, and maintain their personal rating collections. The app uses TypeScript throughout for type safety and includes a comprehensive UI component library based on shadcn/ui.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+## Recent Changes (January 2025)
+
+✓ **Multi-User Rating System**: Implemented average ratings across all users with total rating counts
+✓ **11-Star Rating Interface**: Replaced slider with intuitive star system (1st star = 0/10 red, 2nd-11th stars = 1-10/10 golden)
+✓ **Improved User Experience**: Removed success popups, prevented item movement after rating for smoother interaction
+✓ **Clean Interface Design**: Updated to show average ratings with Ø symbol positioned right, removed redundant labels
+✓ **Enhanced Data Model**: Extended ItemWithRating type to include averageRating and totalRatings fields
+✓ **Optimized Performance**: Modified mutation handling to update local cache without full list refetching
 
 ## System Architecture
 
@@ -50,12 +59,18 @@ Preferred communication style: Simple, everyday language.
 - `POST /api/items/from-wikipedia` - Create item from Wikipedia search result with image
 
 ### UI Components
-- **RatingCard**: Displays individual items with rating functionality and Wikipedia images
-- **RatingInput**: Custom slider component for 0-10 rating selection
+- **RatingCard**: Displays individual items with multi-user rating functionality, Wikipedia images, and average ratings
+- **RatingInput**: Interactive 11-star rating component (0-10 scale) with red star for 0, golden stars for 1-10
 - **WikipediaSearch**: Component for searching Wikipedia and creating items from results with images
 - **Home**: Main page with tabbed interface for Discover and My Ratings views
-- **Discover Tab**: Random item feed with Wikipedia search integration
+- **Discover Tab**: Random item feed with Wikipedia search integration and average rating display
 - **My Ratings Tab**: Personal ratings view with search and filtering
+
+### Rating System Features
+- **11-Star Interface**: Click 1st star = 0/10 (red), click 2nd-11th stars = 1-10/10 (golden)
+- **Multi-User Support**: Average ratings calculated across all users with rating count display
+- **Seamless Experience**: No popups after rating, items don't move until page reload
+- **Clean Display**: Average ratings shown with Ø symbol, positioned on the right
 
 ### Storage Layer
 - **Interface**: IStorage abstraction for data operations
