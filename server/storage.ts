@@ -14,6 +14,7 @@ export interface IStorage {
   getItems(): Promise<Item[]>;
   getItem(id: number): Promise<Item | undefined>;
   createItem(item: InsertItem): Promise<Item>;
+  updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined>;
   searchItems(query: string): Promise<Item[]>;
   getRandomItems(count: number): Promise<Item[]>;
   
@@ -47,37 +48,37 @@ export class MemStorage implements IStorage {
       {
         name: "Pizza",
         description: "Italian dish with dough, cheese, and toppings",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg/1200px-Eq_it-na_pizza-margherita_sep2005_sml.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Pizza"
       },
       {
         name: "Artificial Intelligence",
         description: "Technology that enables machines to simulate human intelligence",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Artificial_Intelligence_%26_AI_%26_Machine_Learning_-_30212411048.jpg/1200px-Artificial_Intelligence_%26_AI_%26_Machine_Learning_-_30212411048.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence"
       },
       {
         name: "The Beatles",
         description: "Legendary British rock band from Liverpool",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/The_Fabs.JPG/1200px-The_Fabs.JPG",
         wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles"
       },
       {
         name: "Tokyo",
         description: "Capital city of Japan and largest metropolitan area",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Tokyo_Skyline_2019-03-20.jpg/1200px-Tokyo_Skyline_2019-03-20.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo"
       },
       {
         name: "Coffee",
         description: "Popular caffeinated beverage made from roasted beans",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.JPG/1200px-A_small_cup_of_coffee.JPG",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Coffee"
       },
       {
         name: "Leonardo da Vinci",
         description: "Renaissance polymath, artist, and inventor",
-        imageUrl: null,
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Francesco_Melzi_-_Portrait_of_Leonardo_-_WGA14795.jpg/800px-Francesco_Melzi_-_Portrait_of_Leonardo_-_WGA14795.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci"
       }
     ];
@@ -109,6 +110,21 @@ export class MemStorage implements IStorage {
     };
     this.items.set(id, item);
     return item;
+  }
+
+  async updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined> {
+    const existingItem = this.items.get(id);
+    if (!existingItem) return undefined;
+    
+    const updatedItem: Item = {
+      ...existingItem,
+      ...updates,
+      id: existingItem.id,  // Preserve ID
+      createdAt: existingItem.createdAt  // Preserve creation date
+    };
+    
+    this.items.set(id, updatedItem);
+    return updatedItem;
   }
 
   async searchItems(query: string): Promise<Item[]> {

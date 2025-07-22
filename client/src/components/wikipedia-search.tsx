@@ -44,7 +44,7 @@ export function WikipediaSearch({}: WikipediaSearchProps) {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
       setCreatingItems(prev => {
-        const newSet = new Set(prev);
+        const newSet = new Set([...Array.from(prev)]);
         newSet.delete(variables.title);
         return newSet;
       });
@@ -55,7 +55,7 @@ export function WikipediaSearch({}: WikipediaSearchProps) {
     },
     onError: (error: any, variables) => {
       setCreatingItems(prev => {
-        const newSet = new Set(prev);
+        const newSet = new Set([...Array.from(prev)]);
         newSet.delete(variables.title);
         return newSet;
       });
@@ -77,7 +77,7 @@ export function WikipediaSearch({}: WikipediaSearchProps) {
   });
 
   const handleCreateFromWikipedia = (result: WikipediaSearchResult) => {
-    setCreatingItems(prev => new Set([...prev, result.title]));
+    setCreatingItems(prev => new Set([...Array.from(prev), result.title]));
     createFromWikipediaMutation.mutate(result);
   };
 

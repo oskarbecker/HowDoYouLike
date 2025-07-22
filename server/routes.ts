@@ -187,6 +187,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update an item with new images or data
+  app.patch("/api/items/:id", async (req, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      if (isNaN(itemId)) {
+        return res.status(400).json({ message: "Invalid item ID" });
+      }
+
+      const updates = req.body;
+      const updatedItem = await storage.updateItem(itemId, updates);
+      
+      if (!updatedItem) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+
+      res.json(updatedItem);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update item" });
+    }
+  });
+
   // Search Wikipedia
   app.get("/api/wikipedia/search", async (req, res) => {
     try {
