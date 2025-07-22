@@ -160,7 +160,7 @@ export function RatingCard({ item }: RatingCardProps) {
             }`}>
               Ø
             </span>
-            <span className={`text-xl font-bold ${
+            <span className={`text-lg font-semibold ${
               item.averageRating !== undefined && item.averageRating < 1 
                 ? 'text-red-500' 
                 : 'text-yellow-500'
@@ -177,11 +177,6 @@ export function RatingCard({ item }: RatingCardProps) {
             }`}>
               /10
             </span>
-            {item.totalRatings !== undefined && item.totalRatings > 0 && (
-              <span className="text-sm text-slate-500 ml-2">
-                ({item.totalRatings} {item.totalRatings === 1 ? 'rating' : 'ratings'})
-              </span>
-            )}
           </div>
         </div>
         
