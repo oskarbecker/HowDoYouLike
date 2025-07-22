@@ -1,15 +1,18 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { RefreshCw, Sparkles } from "lucide-react";
+import { RefreshCw, ChevronDown, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RatingCard } from "@/components/rating-card";
 import { WikipediaSearch } from "@/components/wikipedia-search";
 import type { ItemWithRating } from "@shared/schema";
 
 export default function Home() {
+  const [searchQuery, setSearchQuery] = useState("");
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
+  const [combinedFilter, setCombinedFilter] = useState("all-recent");
 
   // Query for all items
   const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
@@ -20,8 +23,25 @@ export default function Home() {
     await refetch();
   };
 
+  // Handle combined filter changes
+  const handleCombinedFilterChange = (value: string) => {
+    setCombinedFilter(value);
+    const [filter, sort] = value.split('-');
+    setFilterRating(filter);
+    setSortBy(sort);
+  };
+
   const filteredItems = useMemo(() => {
     let filtered = allItems;
+
+    // Apply search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(item =>
+        item.name.toLowerCase().includes(query) ||
+        (item.description && item.description.toLowerCase().includes(query))
+      );
+    }
 
     // Apply rating filter
     if (filterRating === "rated") {
@@ -52,7 +72,7 @@ export default function Home() {
     }
 
     return filtered;
-  }, [allItems, filterRating, sortBy]);
+  }, [allItems, searchQuery, filterRating, sortBy]);
 
 
 
@@ -84,30 +104,42 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center space-x-4">
-            <Select value={filterRating} onValueChange={setFilterRating}>
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Items</SelectItem>
-                <SelectItem value="rated">Rated</SelectItem>
-                <SelectItem value="unrated">Unrated</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="recent">Recent</SelectItem>
-                <SelectItem value="oldest">Oldest</SelectItem>
-                <SelectItem value="rating-high">Rating (High)</SelectItem>
-                <SelectItem value="rating-low">Rating (Low)</SelectItem>
-                <SelectItem value="name">Name</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="flex items-center space-x-4 flex-1">
+            <div className="relative flex-1 max-w-md">
+              <Input
+                type="text"
+                placeholder="Search items..."
+                className="pl-10 pr-12"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
+              
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
+                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100">
+                    <ChevronDown className="h-4 w-4 text-slate-400" />
+                  </SelectTrigger>
+                  <SelectContent align="end" className="w-48">
+                    <SelectItem value="all-recent">All Items - Recent</SelectItem>
+                    <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
+                    <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
+                    <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
+                    <SelectItem value="all-name">All Items - Name</SelectItem>
+                    <SelectItem value="rated-recent">Rated - Recent</SelectItem>
+                    <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
+                    <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
+                    <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
+                    <SelectItem value="rated-name">Rated - Name</SelectItem>
+                    <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
+                    <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
+                    <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
+                    <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
+                    <SelectItem value="unrated-name">Unrated - Name</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
 
           <WikipediaSearch />
