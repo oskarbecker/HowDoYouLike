@@ -100,8 +100,11 @@ export class MemStorage implements IStorage {
     const now = new Date();
     const id = this.currentItemId++;
     const item: Item = {
-      ...insertItem,
       id,
+      name: insertItem.name,
+      description: insertItem.description || null,
+      imageUrl: insertItem.imageUrl || null,
+      wikipediaUrl: insertItem.wikipediaUrl || null,
       createdAt: now,
     };
     this.items.set(id, item);
@@ -141,8 +144,9 @@ export class MemStorage implements IStorage {
     const now = new Date();
     const id = this.currentRatingId++;
     const rating: UserRating = {
-      ...insertRating,
       id,
+      itemId: insertRating.itemId,
+      rating: insertRating.rating,
       createdAt: now,
       updatedAt: now,
     };
@@ -172,10 +176,19 @@ export class MemStorage implements IStorage {
     
     return allItems.map(item => {
       const userRating = allRatings.find(rating => rating.itemId === item.id);
+      
+      // Calculate average rating for this item across all users
+      const itemRatings = allRatings.filter(rating => rating.itemId === item.id);
+      const averageRating = itemRatings.length > 0 
+        ? itemRatings.reduce((sum, rating) => sum + rating.rating, 0) / itemRatings.length
+        : undefined;
+      
       return {
         ...item,
         userRating,
-        hasRated: !!userRating
+        hasRated: !!userRating,
+        averageRating,
+        totalRatings: itemRatings.length
       };
     });
   }

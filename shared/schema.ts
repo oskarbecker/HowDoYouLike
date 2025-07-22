@@ -1,4 +1,4 @@
-import { pgTable, text, serial, real, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, real, timestamp, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -15,7 +15,7 @@ export const items = pgTable("items", {
 // User ratings table
 export const userRatings = pgTable("user_ratings", {
   id: serial("id").primaryKey(),
-  itemId: serial("item_id").notNull(),
+  itemId: integer("item_id").notNull(),
   rating: real("rating").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -45,8 +45,10 @@ export type InsertItem = z.infer<typeof insertItemSchema>;
 export type InsertUserRating = z.infer<typeof insertUserRatingSchema>;
 export type UpdateUserRating = z.infer<typeof updateUserRatingSchema>;
 
-// Combined type for items with user ratings
+// Combined type for items with user ratings and average rating
 export type ItemWithRating = Item & {
   userRating?: UserRating;
   hasRated: boolean;
+  averageRating?: number;
+  totalRatings?: number;
 };

@@ -106,21 +106,44 @@ export function RatingCard({ item }: RatingCardProps) {
       
       <CardContent className="pt-0">
         {/* Rating Display */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <span className="text-2xl font-bold text-primary">
-              {item.hasRated && item.userRating 
-                ? item.userRating.rating.toFixed(1)
-                : "-"
-              }
-            </span>
-            <span className="text-slate-600">/10</span>
+        <div className="space-y-2 mb-4">
+          {/* Average Rating */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <span className="text-lg font-semibold text-slate-700">Average:</span>
+              <span className="text-xl font-bold text-primary">
+                {item.averageRating !== undefined 
+                  ? item.averageRating.toFixed(1)
+                  : "-"
+                }
+              </span>
+              <span className="text-slate-600">/10</span>
+              {item.totalRatings !== undefined && item.totalRatings > 0 && (
+                <span className="text-sm text-slate-500">
+                  ({item.totalRatings} {item.totalRatings === 1 ? 'rating' : 'ratings'})
+                </span>
+              )}
+            </div>
           </div>
-          {item.hasRated && item.userRating && (
-            <span className="text-sm text-slate-500">
-              Rated {formatDate(item.userRating.updatedAt)}
-            </span>
-          )}
+          
+          {/* User's Rating */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium text-slate-600">Your rating:</span>
+              <span className="text-lg font-semibold text-secondary-foreground">
+                {item.hasRated && item.userRating 
+                  ? item.userRating.rating.toFixed(1)
+                  : "-"
+                }
+              </span>
+              <span className="text-slate-500">/10</span>
+            </div>
+            {item.hasRated && item.userRating && (
+              <span className="text-xs text-slate-500">
+                Rated {formatDate(item.userRating.updatedAt)}
+              </span>
+            )}
+          </div>
         </div>
         
         {/* Interactive Rating */}
@@ -131,7 +154,7 @@ export function RatingCard({ item }: RatingCardProps) {
             </span>
           </div>
           <RatingInput
-            value={item.userRating?.rating || 5}
+            value={item.userRating?.rating || 0}
             onChange={handleRatingChange}
             disabled={ratingMutation.isPending}
           />

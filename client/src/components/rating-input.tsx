@@ -9,10 +9,12 @@ interface RatingInputProps {
 
 export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
   const [hoverRating, setHoverRating] = useState<number | null>(null);
-  const currentRating = hoverRating !== null ? hoverRating : value;
+  const [hasInteracted, setHasInteracted] = useState(value > 0);
+  const currentRating = hoverRating !== null ? hoverRating : (hasInteracted ? value : null);
 
   const handleStarClick = (rating: number) => {
     if (!disabled) {
+      setHasInteracted(true);
       onChange(rating);
     }
   };
@@ -28,7 +30,9 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
   };
 
   const getStarColor = (starIndex: number) => {
-    if (currentRating === 0 && starIndex === 0) {
+    if (currentRating === null) {
+      return "text-slate-300"; // Empty stars when no rating
+    } else if (currentRating === 0 && starIndex === 0) {
       return "text-red-500 fill-red-500";
     } else if (currentRating > 0 && starIndex < currentRating) {
       return "text-yellow-500 fill-yellow-500";
@@ -41,7 +45,9 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-slate-700">Rating</span>
-        <span className="text-sm text-slate-500">{currentRating.toFixed(1)}/10</span>
+        <span className="text-sm text-slate-500">
+          {currentRating !== null ? `${currentRating.toFixed(1)}/10` : "Not rated"}
+        </span>
       </div>
       
       <div 
@@ -64,11 +70,7 @@ export function RatingInput({ value, onChange, disabled }: RatingInputProps) {
         ))}
       </div>
       
-      <div className="flex justify-between text-xs text-slate-500">
-        <span>0</span>
-        <span>5</span>
-        <span>10</span>
-      </div>
+
     </div>
   );
 }
