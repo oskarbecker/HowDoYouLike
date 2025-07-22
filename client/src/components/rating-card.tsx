@@ -128,11 +128,7 @@ export function RatingCard({ item }: RatingCardProps) {
           </div>
           
           <div className="flex items-center space-x-2">
-            {item.hasRated && (
-              <Badge variant="secondary" className="ml-2">
-                Rated {item.userRating?.rating?.toFixed(1)}
-              </Badge>
-            )}
+            
             
             {item.wikipediaUrl && (
               <Button
