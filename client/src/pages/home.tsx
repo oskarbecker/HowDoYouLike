@@ -25,6 +25,11 @@ export default function Home() {
   // Wikipedia search query
   const wikipediaSearchQuery = useQuery({
     queryKey: ["/api/wikipedia/search", searchQuery],
+    queryFn: async () => {
+      const response = await fetch(`/api/wikipedia/search?query=${encodeURIComponent(searchQuery)}`);
+      if (!response.ok) throw new Error('Wikipedia search failed');
+      return response.json();
+    },
     enabled: searchQuery.length > 2,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
@@ -90,6 +95,11 @@ export default function Home() {
 
       // When searching, only sort by relevance/name, no filtering
       filtered.sort((a, b) => a.name.localeCompare(b.name));
+      
+      // Debug logging
+      console.log('Search query:', searchQuery);
+      console.log('Wikipedia data:', wikipediaSearchQuery.data);
+      console.log('Filtered results:', filtered);
       
       return filtered;
     }
