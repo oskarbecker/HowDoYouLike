@@ -23,6 +23,7 @@ Preferred communication style: Simple, everyday language.
 ✓ **Integrated Wikipedia Search**: Search results show both existing items and new Wikipedia items automatically
 ✓ **Auto-Item Creation**: Wikipedia items are automatically created in database when users rate them
 ✓ **Smart Duplicate Prevention**: System prevents duplicate items by checking existing names before showing Wikipedia results
+✓ **Clean Chevron Interface**: Simplified search bar with visible chevron icon on right side for accessing filter/sort dropdown
 
 ## System Architecture
 
