@@ -63,7 +63,33 @@ export default function Home() {
       );
     }
 
-    // Apply rating filter
+    // If searching and we have Wikipedia results, add new Wikipedia items that don't exist
+    if (searchQuery && wikipediaSearchQuery.data && Array.isArray(wikipediaSearchQuery.data)) {
+      const existingNames = new Set(filtered.map(item => item.name.toLowerCase()));
+      const newWikipediaItems = wikipediaSearchQuery.data
+        .filter((wikiItem: any) => !existingNames.has(wikiItem.title?.toLowerCase()))
+        .map((wikiItem: any) => ({
+          id: parseInt(`9999${wikiItem.pageid || Math.random() * 1000000}`), // Use large number prefix to avoid conflicts
+          name: wikiItem.title || "",
+          description: wikiItem.snippet?.replace(/<[^>]*>/g, '').replace(/&#039;/g, "'") || "Wikipedia article",
+          imageUrl: wikiItem.imageUrl || wikiItem.thumbnail?.source || null,
+          wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiItem.title)}`,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          userRating: null,
+          hasRated: false,
+          averageRating: null,
+          totalRatings: 0,
+          // Add flag to identify this as a Wikipedia item
+          _isWikipediaItem: true,
+          _wikipediaPageId: wikiItem.pageid,
+        } as any));
+
+      // Add Wikipedia items to the results
+      filtered = [...filtered, ...newWikipediaItems];
+    }
+
+    // Apply rating filter AFTER adding Wikipedia items
     if (filterRating === "rated") {
       filtered = filtered.filter(item => item.userRating);
     } else if (filterRating === "unrated") {
@@ -89,32 +115,6 @@ export default function Home() {
       });
     } else if (sortBy === "name") {
       filtered.sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    // If searching and we have Wikipedia results, add new Wikipedia items that don't exist
-    if (searchQuery && wikipediaSearchQuery.data && Array.isArray(wikipediaSearchQuery.data)) {
-      const existingNames = new Set(filtered.map(item => item.name.toLowerCase()));
-      const newWikipediaItems = wikipediaSearchQuery.data
-        .filter((wikiItem: any) => !existingNames.has(wikiItem.title?.toLowerCase()))
-        .map((wikiItem: any) => ({
-          id: parseInt(`9999${wikiItem.pageid}`), // Use large number prefix to avoid conflicts
-          name: wikiItem.title || "",
-          description: wikiItem.snippet?.replace(/<[^>]*>/g, '') || "Wikipedia article",
-          imageUrl: wikiItem.thumbnail?.source || null,
-          wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiItem.title)}`,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          userRating: null,
-          hasRated: false,
-          averageRating: null,
-          totalRatings: 0,
-          // Add flag to identify this as a Wikipedia item
-          _isWikipediaItem: true,
-          _wikipediaPageId: wikiItem.pageid,
-        } as any));
-
-      // Add Wikipedia items to the results
-      filtered = [...filtered, ...newWikipediaItems];
     }
 
     return filtered;
