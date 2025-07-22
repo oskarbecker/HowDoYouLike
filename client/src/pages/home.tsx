@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -131,19 +131,13 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-slate-900">HowDoYouLike</h1>
-            </div>
-            
-            <div className="flex items-center space-x-4">
-              <Button
-                variant="outline"
-                size="sm"
+              <h1 
+                className="text-2xl font-bold text-slate-900 cursor-pointer hover:text-slate-700 transition-colors" 
                 onClick={getRandomItems}
-                disabled={isLoading}
+                title="Click to refresh items"
               >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Random
-              </Button>
+                HowDoYouLike
+              </h1>
             </div>
           </div>
         </div>
@@ -187,15 +181,7 @@ export default function Home() {
             </div>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={getRandomItems}
-            disabled={isLoading}
-          >
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Random
-          </Button>
+
         </div>
 
         {isLoading || (searchQuery.length > 2 && wikipediaSearchQuery.isLoading) ? (
@@ -210,10 +196,9 @@ export default function Home() {
               {searchQuery ? "No items found for your search" : "No items found"}
             </div>
             {!searchQuery && (
-              <Button onClick={getRandomItems} variant="outline" className="mt-4">
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Load Random Items
-              </Button>
+              <div className="mt-4 text-sm text-slate-400">
+                Click "HowDoYouLike" above to load random items
+              </div>
             )}
           </div>
         ) : (
