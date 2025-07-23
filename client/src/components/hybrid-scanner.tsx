@@ -380,29 +380,16 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
                     Manual
                   </Button>
                 </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      stopScanner();
-                      startScanner();
-                    }}
-                    className="flex-1"
-                  >
-                    Retry Scanner
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      onScanResult("123456789012");
-                      stopScanner();
-                      onClose();
-                    }}
-                    className="flex-1"
-                  >
-                    Test Sample
-                  </Button>
-                </div>
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    stopScanner();
+                    startScanner();
+                  }}
+                  className="w-full"
+                >
+                  Retry Scanner
+                </Button>
                 <Button 
                   variant="outline" 
                   onClick={() => { 
