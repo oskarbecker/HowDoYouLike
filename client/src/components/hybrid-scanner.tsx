@@ -11,7 +11,7 @@ interface HybridScannerProps {
 }
 
 export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
-  const [isScanning, setIsScanning] = useState(false);
+  const [isScanning, setIsScanning] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [debugInfo, setDebugInfo] = useState<string>("Ready to scan");
   const [showManualInput, setShowManualInput] = useState(false);
@@ -97,10 +97,7 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
           facingMode: { ideal: "environment" },
           width: { ideal: 1920, max: 1920, min: 640 },
           height: { ideal: 1080, max: 1080, min: 480 },
-          frameRate: { ideal: 30, min: 15 },
-          focusMode: { ideal: "continuous" },
-          exposureMode: { ideal: "continuous" },
-          whiteBalanceMode: { ideal: "continuous" }
+          frameRate: { ideal: 30, min: 15 }
         }
       });
 
@@ -124,9 +121,9 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
           
           // Try multiple scanning approaches for better detection
           const scanOptions = [
-            { inversionAttempts: "attemptBoth" },
-            { inversionAttempts: "invertFirst" },
-            { inversionAttempts: "dontInvert" }
+            { inversionAttempts: "attemptBoth" as const },
+            { inversionAttempts: "invertFirst" as const },
+            { inversionAttempts: "dontInvert" as const }
           ];
 
           for (const options of scanOptions) {
@@ -253,6 +250,9 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
   };
 
   useEffect(() => {
+    // Automatically start scanning when component mounts
+    startScanner();
+    
     return () => stopScanner();
   }, []);
 
@@ -272,14 +272,6 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
               <Button onClick={startScanner} className="w-full">
                 <Camera className="w-4 h-4 mr-2" />
                 Try Again
-              </Button>
-            </div>
-          ) : !isScanning && !showManualInput ? (
-            <div className="text-center space-y-4">
-              
-              <Button onClick={startScanner} className="w-full">
-                <Camera className="w-4 h-4 mr-2" />
-                Start Smart Scanner
               </Button>
               <Button 
                 variant="outline"
