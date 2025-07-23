@@ -1,12 +1,20 @@
 import { 
   items, 
   userRatings, 
+  users,
+  userToUserRatings,
   type Item, 
   type UserRating, 
+  type User,
+  type UserToUserRating,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
-  type ItemWithRating 
+  type InsertUser,
+  type InsertUserToUserRating,
+  type UpdateUserToUserRating,
+  type ItemWithRating,
+  type UserWithRating
 } from "@shared/schema";
 
 export interface IStorage {
@@ -24,6 +32,18 @@ export interface IStorage {
   createUserRating(rating: InsertUserRating): Promise<UserRating>;
   updateUserRating(itemId: number, rating: UpdateUserRating): Promise<UserRating | undefined>;
   
+  // User management
+  getUsers(): Promise<User[]>;
+  getUser(id: number): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  getCurrentUser(): Promise<UserWithRating>;
+  
+  // User-to-user ratings
+  getUserToUserRating(raterId: number, ratedUserId: number): Promise<UserToUserRating | undefined>;
+  createUserToUserRating(rating: InsertUserToUserRating): Promise<UserToUserRating>;
+  updateUserToUserRating(raterId: number, ratedUserId: number, rating: UpdateUserToUserRating): Promise<UserToUserRating | undefined>;
+  getUserRatingsReceived(userId: number): Promise<UserToUserRating[]>;
+  
   // Combined operations
   getItemsWithRatings(): Promise<ItemWithRating[]>;
   getRatedItems(): Promise<ItemWithRating[]>;
@@ -32,18 +52,37 @@ export interface IStorage {
 export class MemStorage implements IStorage {
   private items: Map<number, Item>;
   private userRatings: Map<number, UserRating>;
+  private users: Map<number, User>;
+  private userToUserRatings: Map<number, UserToUserRating>;
   private currentItemId: number;
   private currentRatingId: number;
+  private currentUserId: number;
+  private currentUserToUserRatingId: number;
+  private currentUserIndex: number = 1; // Simulates current logged-in user
 
   constructor() {
     this.items = new Map();
     this.userRatings = new Map();
+    this.users = new Map();
+    this.userToUserRatings = new Map();
     this.currentItemId = 1;
     this.currentRatingId = 1;
-    this.initializeDefaultItems();
+    this.currentUserId = 1;
+    this.currentUserToUserRatingId = 1;
+    this.initializeDefaultData();
   }
 
-  private initializeDefaultItems() {
+  private initializeDefaultData() {
+    // Initialize default users
+    const defaultUsers: InsertUser[] = [
+      { name: "You" },
+      { name: "Alice" },
+      { name: "Bob" },
+      { name: "Carol" }
+    ];
+    defaultUsers.forEach(user => this.createUser(user));
+
+    // Initialize default items
     const defaultItems: InsertItem[] = [
       {
         name: "Pizza",
@@ -82,8 +121,12 @@ export class MemStorage implements IStorage {
         wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci"
       }
     ];
-
     defaultItems.forEach(item => this.createItem(item));
+
+    // Add some sample user ratings to demonstrate the system
+    this.createUserToUserRating({ raterId: 2, ratedUserId: 1, rating: 8.5 });
+    this.createUserToUserRating({ raterId: 3, ratedUserId: 1, rating: 7.2 });
+    this.createUserToUserRating({ raterId: 4, ratedUserId: 1, rating: 9.1 });
   }
 
   // Items management
@@ -212,6 +255,92 @@ export class MemStorage implements IStorage {
   async getRatedItems(): Promise<ItemWithRating[]> {
     const itemsWithRatings = await this.getItemsWithRatings();
     return itemsWithRatings.filter(item => item.hasRated);
+  }
+
+  // User management
+  async getUsers(): Promise<User[]> {
+    return Array.from(this.users.values()).sort((a, b) => 
+      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
+  }
+
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const now = new Date();
+    const id = this.currentUserId++;
+    const user: User = {
+      id,
+      name: insertUser.name,
+      createdAt: now,
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async getCurrentUser(): Promise<UserWithRating> {
+    const currentUser = this.users.get(this.currentUserIndex);
+    if (!currentUser) {
+      throw new Error("Current user not found");
+    }
+
+    // Calculate average rating for the current user
+    const ratings = Array.from(this.userToUserRatings.values())
+      .filter(rating => rating.ratedUserId === this.currentUserIndex);
+    
+    const averageRating = ratings.length > 0 
+      ? ratings.reduce((sum, rating) => sum + rating.rating, 0) / ratings.length
+      : undefined;
+
+    return {
+      ...currentUser,
+      averageRating,
+      totalRatings: ratings.length
+    };
+  }
+
+  // User-to-user ratings
+  async getUserToUserRating(raterId: number, ratedUserId: number): Promise<UserToUserRating | undefined> {
+    return Array.from(this.userToUserRatings.values())
+      .find(rating => rating.raterId === raterId && rating.ratedUserId === ratedUserId);
+  }
+
+  async createUserToUserRating(insertRating: InsertUserToUserRating): Promise<UserToUserRating> {
+    const now = new Date();
+    const id = this.currentUserToUserRatingId++;
+    const rating: UserToUserRating = {
+      id,
+      raterId: insertRating.raterId,
+      ratedUserId: insertRating.ratedUserId,
+      rating: insertRating.rating,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.userToUserRatings.set(id, rating);
+    return rating;
+  }
+
+  async updateUserToUserRating(raterId: number, ratedUserId: number, updateRating: UpdateUserToUserRating): Promise<UserToUserRating | undefined> {
+    const existingRating = await this.getUserToUserRating(raterId, ratedUserId);
+    if (!existingRating) {
+      return undefined;
+    }
+
+    const updatedRating: UserToUserRating = {
+      ...existingRating,
+      ...updateRating,
+      updatedAt: new Date(),
+    };
+    this.userToUserRatings.set(existingRating.id, updatedRating);
+    return updatedRating;
+  }
+
+  async getUserRatingsReceived(userId: number): Promise<UserToUserRating[]> {
+    return Array.from(this.userToUserRatings.values())
+      .filter(rating => rating.ratedUserId === userId)
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }
 }
 

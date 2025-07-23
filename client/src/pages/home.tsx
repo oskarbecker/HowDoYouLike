@@ -8,6 +8,7 @@ import { RatingCard } from "@/components/rating-card";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/freigestellt_1753263735519.png";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,8 +16,8 @@ export default function Home() {
   const [sortBy, setSortBy] = useState("recent");
   const [combinedFilter, setCombinedFilter] = useState("all-recent");
 
-
   const queryClient = useQueryClient();
+  const { user: currentUser, isLoading: userLoading } = useCurrentUser();
 
   // Query for all items
   const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
@@ -147,7 +148,48 @@ export default function Home() {
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-center h-16">
+          <div className="flex items-center justify-between h-16">
+            {/* Current User Rating - Left Side */}
+            <div className="flex items-center space-x-2">
+              {userLoading ? (
+                <div className="text-sm text-slate-400">Loading...</div>
+              ) : currentUser ? (
+                <div className="flex flex-col items-start">
+                  <div className="text-sm font-medium text-slate-700">{currentUser.name}</div>
+                  <div className="flex items-center space-x-1">
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      Ø
+                    </span>
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      {currentUser.averageRating !== null && currentUser.averageRating !== undefined 
+                        ? (currentUser.averageRating % 1 === 0 ? currentUser.averageRating.toString() : currentUser.averageRating.toFixed(1))
+                        : "-"
+                      }
+                    </span>
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      /10
+                    </span>
+                    <span className="text-xs text-slate-500 ml-1">
+                      (#{currentUser.totalRatings || 0})
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Logo - Center */}
             <img 
               src={logoImage}
               alt="HowDoYouLike"
@@ -155,6 +197,9 @@ export default function Home() {
               onClick={getRandomItems}
               title="Click to refresh items"
             />
+
+            {/* Empty space for balance - Right Side */}
+            <div className="w-32"></div>
           </div>
         </div>
       </header>

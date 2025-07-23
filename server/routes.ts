@@ -273,6 +273,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get current user with their average rating
+  app.get("/api/user", async (req, res) => {
+    try {
+      const currentUser = await storage.getCurrentUser();
+      res.json(currentUser);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get current user" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
