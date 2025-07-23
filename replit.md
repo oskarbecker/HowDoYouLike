@@ -33,6 +33,7 @@ Preferred communication style: Simple, everyday language.
 ✓ **User-to-User Rating System**: Implemented separate rating system for user items with proper database schema and API routing
 ✓ **All Users Filter**: Added dropdown filter option to show only user items, replacing separate Users page navigation
 ✓ **Unified Item System**: Extended items table with isUser and userId fields to distinguish user items from regular items
+✓ **Streamlined Filter Menu**: Simplified dropdown to essential options - All Items (Recent/Oldest/Rating High-Low), All Users
 
 ## System Architecture
 
