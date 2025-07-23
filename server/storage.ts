@@ -128,12 +128,14 @@ export class MemStorage implements IStorage {
   }
 
   private createUserItems() {
-    // Create items for users (excluding current user) to make them discoverable
-    const users = Array.from(this.users.values()).filter(user => user.id !== 1);
+    // Create items for all users to make them discoverable
+    const users = Array.from(this.users.values());
     users.forEach(user => {
       const userItem: InsertItem = {
         name: user.name,
-        description: `Rate this user on their overall quality and contribution`,
+        description: user.id === 1 
+          ? `Rate yourself on your overall quality and contribution`
+          : `Rate this user on their overall quality and contribution`,
         imageUrl: null,
         wikipediaUrl: null,
         isUser: true,
@@ -345,6 +347,12 @@ export class MemStorage implements IStorage {
   }
 
   // User-to-user ratings
+  async getUserToUserRatings(): Promise<UserToUserRating[]> {
+    return Array.from(this.userToUserRatings.values()).sort((a, b) => 
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+  }
+
   async getUserToUserRating(raterId: number, ratedUserId: number): Promise<UserToUserRating | undefined> {
     return Array.from(this.userToUserRatings.values())
       .find(rating => rating.raterId === raterId && rating.ratedUserId === ratedUserId);
