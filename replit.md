@@ -7,6 +7,7 @@ This is a modern full-stack web application built with React and Express.js for 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+User interface preferences: No success popups or notifications - actions should complete silently with immediate visual feedback only. Error notifications are acceptable when things go wrong.
 
 ## Recent Changes (January 2025)
 
