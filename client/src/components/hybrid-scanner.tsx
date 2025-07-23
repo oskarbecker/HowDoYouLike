@@ -289,16 +289,6 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
                 <Keyboard className="w-4 h-4 mr-2" />
                 Enter Barcode Manually
               </Button>
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  onScanResult("123456789012");
-                  onClose();
-                }}
-                className="w-full"
-              >
-                Test with Sample Barcode
-              </Button>
             </div>
           ) : showManualInput ? (
             <div className="space-y-4">
