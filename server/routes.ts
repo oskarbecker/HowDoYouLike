@@ -465,6 +465,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fix unknown products by re-looking them up
+  app.post("/api/fix-unknown-products", async (req, res) => {
+    try {
+      const allItems = await storage.getItems();
+      const unknownItems = allItems.filter(item => item.name === "Unknown Product");
+      const fixedItems = [];
+
+      for (const item of unknownItems) {
+        // Extract barcode from description
+        const barcodeMatch = item.description?.match(/Barcode: (\d+)/);
+        if (barcodeMatch) {
+          const barcode = barcodeMatch[1];
+          console.log(`Attempting to fix item ${item.id} with barcode ${barcode}`);
+          
+          // Lookup product info again
+          const productInfo = await BarcodeService.lookupProduct(barcode);
+          
+          if (productInfo && productInfo.category !== "Unknown Product") {
+            // Update the item with correct information
+            const description = productInfo.category === "Unknown Product" 
+              ? productInfo.description 
+              : `${productInfo.description} (Barcode: ${barcode})`;
+
+            const updatedItem = await storage.updateItem(item.id, {
+              name: productInfo.name,
+              description: description,
+              imageUrl: productInfo.imageUrl,
+            });
+            
+            if (updatedItem) {
+              fixedItems.push(updatedItem);
+              console.log(`Fixed item ${item.id}: ${productInfo.name}`);
+            }
+          }
+        }
+      }
+
+      res.json({ 
+        message: `Fixed ${fixedItems.length} unknown products`,
+        fixedItems 
+      });
+    } catch (error) {
+      console.error("Fix unknown products error:", error);
+      res.status(500).json({ message: "Failed to fix unknown products" });
+    }
+  });
+
   // Test endpoint for barcode scanning
   app.post("/api/test-barcode", async (req, res) => {
     try {
