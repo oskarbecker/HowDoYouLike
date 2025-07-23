@@ -29,6 +29,10 @@ Preferred communication style: Simple, everyday language.
 ✓ **Dynamic Search Icons**: Added X icon that appears when typing to clear search, automatically switches back to chevron dropdown when empty
 ✓ **Image Preservation Fix**: Fixed Wikipedia item creation to preserve images by correcting API parameter mapping (thumbnail → imageUrl)
 ✓ **Existing Items Image Restoration**: Updated Frankfurt, Los Angeles, and Brad Pitt with proper Wikipedia images via API calls
+✓ **User Integration into Discovery System**: Users now appear as searchable items alongside regular Wikipedia items in unified interface
+✓ **User-to-User Rating System**: Implemented separate rating system for user items with proper database schema and API routing
+✓ **All Users Filter**: Added dropdown filter option to show only user items, replacing separate Users page navigation
+✓ **Unified Item System**: Extended items table with isUser and userId fields to distinguish user items from regular items
 
 ## System Architecture
 
