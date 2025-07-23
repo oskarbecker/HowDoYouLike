@@ -36,12 +36,13 @@ Preferred communication style: Simple, everyday language.
 ✓ **Streamlined Filter Menu**: Simplified dropdown to essential options - All Items (Recent/Oldest/Rating High-Low), All Users
 ✓ **Self-Rating System**: Added "You" user item with full self-rating capability and real-time header display updates
 ✓ **Barcode Scanning Feature**: Implemented mobile-friendly barcode scanner using jsQR library with camera access
-✓ **Product Lookup Integration**: Added UPCitemdb API integration for automatic product information retrieval from barcodes
+✓ **Product Lookup Integration**: Added dual database system with UPCitemdb and OpenGTINDB APIs for comprehensive product coverage
 ✓ **Auto-Product Creation**: Scanned products automatically become rateable items in the discovery system
 ✓ **Scanner UI Component**: Clean modal interface with camera preview and scanning guides for mobile devices
 ✓ **Duplicate Prevention**: Enhanced barcode system to prevent duplicate items from being created for the same barcode
 ✓ **Description Truncation**: Implemented smart text truncation limiting product descriptions to 3 lines maximum
 ✓ **Fallback System**: Added robust fallback for unknown barcodes with appropriate messaging
+✓ **Enhanced Product Coverage**: Integrated OpenGTINDB alongside UPCitemdb for improved barcode recognition accuracy
 
 ## System Architecture
 

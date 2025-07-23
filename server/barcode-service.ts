@@ -9,6 +9,7 @@ interface ProductInfo {
 
 export class BarcodeService {
   private static readonly UPC_DATABASE_URL = "https://api.upcitemdb.com/prod/trial/lookup";
+  private static readonly OPENGTIN_DATABASE_URL = "https://opengtindb.org/api/v1/product";
   
   private static truncateDescription(text: string, maxLines: number = 3): string {
     // Remove excessive whitespace and normalize
@@ -34,11 +35,15 @@ export class BarcodeService {
   
   static async lookupProduct(barcode: string): Promise<ProductInfo | null> {
     try {
-      // First try UPCItemDB (has free tier)
+      // Try UPCItemDB first (has free tier)
       const upcResult = await this.tryUPCItemDB(barcode);
       if (upcResult) return upcResult;
       
-      // If no result, return a more helpful fallback
+      // Try OpenGTINDB as backup
+      const gtinResult = await this.tryOpenGTINDB(barcode);
+      if (gtinResult) return gtinResult;
+      
+      // If no result from any database, return a helpful fallback
       return {
         name: `Unknown Product`,
         description: `Product scanned but not found in database. Barcode: ${barcode}. You can still rate this item based on your experience with the product.`,
@@ -83,6 +88,44 @@ export class BarcodeService {
       return null;
     } catch (error) {
       console.error("UPCItemDB lookup failed:", error);
+      return null;
+    }
+  }
+
+  private static async tryOpenGTINDB(barcode: string): Promise<ProductInfo | null> {
+    try {
+      const response = await fetch(`${this.OPENGTIN_DATABASE_URL}/${barcode}`, {
+        headers: {
+          'Accept': 'application/json',
+          'User-Agent': 'HowDoYouLike/1.0'
+        }
+      });
+      
+      if (!response.ok) {
+        console.log(`OpenGTINDB returned ${response.status}: ${response.statusText}`);
+        return null;
+      }
+      
+      const data = await response.json();
+      
+      if (data && data.name) {
+        // OpenGTINDB has a different structure
+        const description = data.description || 
+                          `${data.brand || 'Product'} - ${data.name}`;
+        
+        return {
+          name: data.name,
+          description: this.truncateDescription(description),
+          imageUrl: data.image_url || undefined,
+          brand: data.brand,
+          category: data.category,
+          barcode
+        };
+      }
+      
+      return null;
+    } catch (error) {
+      console.error("OpenGTINDB lookup failed:", error);
       return null;
     }
   }
