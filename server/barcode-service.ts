@@ -9,7 +9,8 @@ interface ProductInfo {
 
 export class BarcodeService {
   private static readonly UPC_DATABASE_URL = "https://api.upcitemdb.com/prod/trial/lookup";
-  private static readonly OPENGTIN_DATABASE_URL = "https://opengtindb.org/api/v1/product";
+  private static readonly OPENGTIN_DATABASE_URL = "http://opengtindb.org";
+  private static readonly OPENGTIN_USERID = "400000000"; // Test user ID for development
   
   private static truncateDescription(text: string, maxLines: number = 3): string {
     // Remove excessive whitespace and normalize
@@ -94,9 +95,8 @@ export class BarcodeService {
 
   private static async tryOpenGTINDB(barcode: string): Promise<ProductInfo | null> {
     try {
-      const response = await fetch(`${this.OPENGTIN_DATABASE_URL}/${barcode}`, {
+      const response = await fetch(`${this.OPENGTIN_DATABASE_URL}/?ean=${barcode}&cmd=query&queryid=${this.OPENGTIN_USERID}`, {
         headers: {
-          'Accept': 'application/json',
           'User-Agent': 'HowDoYouLike/1.0'
         }
       });
@@ -106,21 +106,39 @@ export class BarcodeService {
         return null;
       }
       
-      const data = await response.json();
+      const textData = await response.text();
       
-      if (data && data.name) {
-        // OpenGTINDB has a different structure
-        const description = data.description || 
-                          `${data.brand || 'Product'} - ${data.name}`;
+      // OpenGTINDB returns plain text, not JSON
+      if (textData && !textData.includes("error=1") && textData.trim().length > 0) {
+        // Parse the text response - it contains key=value pairs
+        const lines = textData.split('\n');
+        const productData: any = {};
         
-        return {
-          name: data.name,
-          description: this.truncateDescription(description),
-          imageUrl: data.image_url || undefined,
-          brand: data.brand,
-          category: data.category,
-          barcode
-        };
+        for (const line of lines) {
+          if (line.includes('=')) {
+            const [key, ...valueParts] = line.split('=');
+            const value = valueParts.join('=').trim();
+            if (value) {
+              productData[key.trim()] = value;
+            }
+          }
+        }
+        
+        if (productData.name || productData.detailname) {
+          const name = productData.detailname || productData.name || `Product ${barcode}`;
+          const description = productData.descr || 
+                            productData.detailname ||
+                            `${productData.vendor || 'Unknown vendor'} product`;
+          
+          return {
+            name: this.truncateDescription(name),
+            description: this.truncateDescription(description),
+            imageUrl: undefined, // OpenGTINDB doesn't provide image URLs
+            brand: productData.vendor,
+            category: productData.maincat,
+            barcode
+          };
+        }
       }
       
       return null;
