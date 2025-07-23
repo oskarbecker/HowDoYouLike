@@ -253,11 +253,6 @@ export default function Home() {
                     <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
                     <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
                     <SelectItem value="rated-name">Rated - Name</SelectItem>
-                    <SelectItem value="unrated-recent">Unrated - Recent</SelectItem>
-                    <SelectItem value="unrated-oldest">Unrated - Oldest</SelectItem>
-                    <SelectItem value="unrated-rating-high">Unrated - Rating (High)</SelectItem>
-                    <SelectItem value="unrated-rating-low">Unrated - Rating (Low)</SelectItem>
-                    <SelectItem value="unrated-name">Unrated - Name</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
