@@ -53,6 +53,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Immediate Item Appearance**: Scanned products now appear instantly at top of feed with optimistic cache updates
 ✓ **Complete Success Popup Removal**: Eliminated all success notifications for clean, uninterrupted user experience
 ✓ **Enhanced API Response Format**: Barcode-created items return proper rating structure for seamless integration
+✓ **Wikipedia Image Restoration**: Fixed all broken item images by updating to correct Wikipedia Commons URLs with verified 200 status responses
 
 ## System Architecture
 
