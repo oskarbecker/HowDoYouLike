@@ -103,7 +103,7 @@ export class MemStorage implements IStorage {
       {
         name: "The Beatles",
         description: "Legendary British rock band from Liverpool",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9f/The_Beatles_members_at_New_York_City_in_1964.jpg/800px-The_Beatles_members_at_New_York_City_in_1964.jpg",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/The_Beatles_members_at_New_York_City_in_1964.jpg/800px-The_Beatles_members_at_New_York_City_in_1964.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles"
       },
       {
