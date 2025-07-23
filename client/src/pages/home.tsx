@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RatingCard } from "@/components/rating-card";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
+import logoImage from "@assets/freigestellt_1753263735519.png";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -149,7 +150,7 @@ export default function Home() {
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
               <img 
-                src="/attached_assets/freigestellt_1753263735519.png"
+                src={logoImage}
                 alt="HowDoYouLike"
                 className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
                 onClick={getRandomItems}
@@ -226,7 +227,7 @@ export default function Home() {
             </div>
             {!searchQuery && (
               <div className="mt-4 text-sm text-slate-400">
-                Click "HowDoYouLike" above to load random items
+                Click the logo above to load random items
               </div>
             )}
           </div>
