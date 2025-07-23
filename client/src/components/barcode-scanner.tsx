@@ -51,6 +51,7 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
         // Fallback to any available camera
         constraints = {
           video: {
+            facingMode: { ideal: "user" }, // front camera as fallback
             width: { ideal: 1280, min: 480 },
             height: { ideal: 720, min: 320 }
           }
@@ -137,10 +138,9 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
         }
         
         if (!code) {
-          // Try with more aggressive scanning
+          // Try with more aggressive scanning options
           code = jsQR(imageData.data, imageData.width, imageData.height, {
             inversionAttempts: "attemptBoth",
-            background: true,
           });
         }
         

@@ -438,10 +438,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Product not found for barcode" });
       }
 
+      // Create description that's more user-friendly
+      let description = productInfo.description;
+      if (productInfo.category === "Unknown Product") {
+        // For unknown products, the description already includes helpful info
+        description = productInfo.description;
+      } else {
+        // For known products, append barcode info
+        description = `${productInfo.description} (Barcode: ${barcode})`;
+      }
+
       // Create new item from product info
       const newItem = await storage.createItem({
         name: productInfo.name,
-        description: `${productInfo.description} (Barcode: ${barcode})`,
+        description: description,
         imageUrl: productInfo.imageUrl || null,
         wikipediaUrl: null,
         isUser: false,

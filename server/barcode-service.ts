@@ -38,12 +38,12 @@ export class BarcodeService {
       const upcResult = await this.tryUPCItemDB(barcode);
       if (upcResult) return upcResult;
       
-      // If no result, return a basic product with the barcode
+      // If no result, return a more helpful fallback
       return {
-        name: `Product ${barcode}`,
-        description: `Scanned product with barcode ${barcode}. Product information not available in database.`,
+        name: `Unknown Product`,
+        description: `Product scanned but not found in database. Barcode: ${barcode}. You can still rate this item based on your experience with the product.`,
         barcode,
-        category: "Scanned Product"
+        category: "Unknown Product"
       };
     } catch (error) {
       console.error("Barcode lookup error:", error);
@@ -71,7 +71,7 @@ export class BarcodeService {
         const item = data.items[0];
         const rawDescription = item.description || `${item.brand || 'Unknown brand'} product`;
         return {
-          name: item.title || `Product ${barcode}`,
+          name: item.title || `Unknown Product`,
           description: this.truncateDescription(rawDescription),
           imageUrl: item.images && item.images.length > 0 ? item.images[0] : undefined,
           brand: item.brand,
