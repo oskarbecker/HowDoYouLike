@@ -56,9 +56,20 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
       await reader.decodeFromVideoDevice(selectedDeviceId, videoRef.current, (result, error) => {
         if (result) {
           const code = result.getText();
-          if (code && code.length >= 8) {
+          // Accept wider range of barcode lengths - some products have shorter codes
+          if (code && code.length >= 6 && code.match(/^\d+$/)) {
             handleBarcodeDetected(code, 'ZXing');
+          } else if (code) {
+            setDebugInfo(`Found: ${code} (${code.length} chars) - checking...`);
+            // Still try with non-numeric codes in case they're valid
+            if (code.length >= 8) {
+              handleBarcodeDetected(code, 'ZXing');
+            }
           }
+        }
+        
+        if (error && !(error.name === 'NotFoundException')) {
+          setDebugInfo(`Scanning... (${error.name})`);
         }
       });
 
@@ -80,12 +91,16 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
         throw new Error("Video/canvas elements not ready");
       }
 
-      // Start camera stream manually for jsQR
+      // Start camera stream manually for jsQR with enhanced constraints
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: "environment" },
-          width: { ideal: 1280, min: 640 },
-          height: { ideal: 720, min: 480 }
+          width: { ideal: 1920, max: 1920, min: 640 },
+          height: { ideal: 1080, max: 1080, min: 480 },
+          frameRate: { ideal: 30, min: 15 },
+          focusMode: { ideal: "continuous" },
+          exposureMode: { ideal: "continuous" },
+          whiteBalanceMode: { ideal: "continuous" }
         }
       });
 
@@ -106,14 +121,28 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
           context.drawImage(video, 0, 0, canvas.width, canvas.height);
           
           const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-          const code = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: "attemptBoth",
-          });
+          
+          // Try multiple scanning approaches for better detection
+          const scanOptions = [
+            { inversionAttempts: "attemptBoth" },
+            { inversionAttempts: "invertFirst" },
+            { inversionAttempts: "dontInvert" }
+          ];
 
-          if (code && code.data.length >= 8) {
-            handleBarcodeDetected(code.data, 'jsQR');
-            return;
+          for (const options of scanOptions) {
+            const code = jsQR(imageData.data, imageData.width, imageData.height, options);
+            
+            // Accept numeric codes 6+ chars or any codes 8+ chars
+            if (code && ((code.data.length >= 6 && code.data.match(/^\d+$/)) || code.data.length >= 8)) {
+              handleBarcodeDetected(code.data, 'jsQR');
+              return;
+            } else if (code && code.data.length >= 4) {
+              setDebugInfo(`jsQR found: ${code.data} (${code.data.length} chars) - checking...`);
+            }
           }
+          
+          // Update scanning status
+          setDebugInfo("jsQR scanning...");
         }
 
         animationRef.current = requestAnimationFrame(scanWithJsQR);
@@ -349,6 +378,9 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
                 <div className="text-xs text-slate-500">
                   {debugInfo}
                 </div>
+                <div className="text-xs text-slate-400">
+                  Tips: Hold steady, ensure good lighting, try different angles
+                </div>
               </div>
               <div className="space-y-2">
                 <div className="flex gap-2">
@@ -372,17 +404,29 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
                     Manual
                   </Button>
                 </div>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    onScanResult("123456789012");
-                    stopScanner();
-                    onClose();
-                  }}
-                  className="w-full"
-                >
-                  Test with Sample Barcode
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      stopScanner();
+                      startScanner();
+                    }}
+                    className="flex-1"
+                  >
+                    Retry Scanner
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => {
+                      onScanResult("123456789012");
+                      stopScanner();
+                      onClose();
+                    }}
+                    className="flex-1"
+                  >
+                    Test Sample
+                  </Button>
+                </div>
                 <Button 
                   variant="outline" 
                   onClick={() => { 
