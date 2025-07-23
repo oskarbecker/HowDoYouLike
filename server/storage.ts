@@ -255,7 +255,7 @@ export class MemStorage implements IStorage {
       let ratingsArray: number[] = [];
 
       if (item.isUser && item.userId) {
-        // For user items, get user-to-user ratings
+        // For user items, get user-to-user ratings (including self-rating)
         const userToUserRating = Array.from(this.userToUserRatings.values())
           .find(rating => rating.raterId === 1 && rating.ratedUserId === item.userId);
         

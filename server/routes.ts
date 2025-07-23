@@ -144,18 +144,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let totalRatings = 0;
 
       if (item.isUser && item.userId) {
-        // For user items, get user-to-user rating (but not for self-rating)
-        if (item.userId !== 1) {
-          const userToUserRating = await storage.getUserToUserRating(1, item.userId);
-          if (userToUserRating) {
-            userRating = {
-              id: userToUserRating.id,
-              itemId: item.id,
-              rating: userToUserRating.rating,
-              createdAt: userToUserRating.createdAt,
-              updatedAt: userToUserRating.updatedAt
-            };
-          }
+        // For user items, get user-to-user rating (including self-rating)
+        const userToUserRating = await storage.getUserToUserRating(1, item.userId);
+        if (userToUserRating) {
+          userRating = {
+            id: userToUserRating.id,
+            itemId: item.id,
+            rating: userToUserRating.rating,
+            createdAt: userToUserRating.createdAt,
+            updatedAt: userToUserRating.updatedAt
+          };
         }
 
         // Get all ratings for this user
@@ -220,11 +218,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // If this is a user item, create/update user-to-user rating
       if (item.isUser && item.userId) {
-        // Prevent users from rating themselves
-        if (item.userId === 1) {
-          return res.status(400).json({ message: "You cannot rate yourself" });
-        }
-        
         const existingUserRating = await storage.getUserToUserRating(1, item.userId);
         
         if (existingUserRating) {
