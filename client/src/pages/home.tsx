@@ -248,11 +248,6 @@ export default function Home() {
                     <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
                     <SelectItem value="all-name">All Items - Name</SelectItem>
                     <SelectItem value="all-users">All Users</SelectItem>
-                    <SelectItem value="rated-recent">Rated - Recent</SelectItem>
-                    <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
-                    <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
-                    <SelectItem value="rated-rating-low">Rated - Rating (Low)</SelectItem>
-                    <SelectItem value="rated-name">Rated - Name</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
