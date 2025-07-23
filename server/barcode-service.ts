@@ -10,6 +10,28 @@ interface ProductInfo {
 export class BarcodeService {
   private static readonly UPC_DATABASE_URL = "https://api.upcitemdb.com/prod/trial/lookup";
   
+  private static truncateDescription(text: string, maxLines: number = 3): string {
+    // Remove excessive whitespace and normalize
+    let cleaned = text.replace(/\s+/g, ' ').trim();
+    
+    // If it's an ingredient list, just take the first part
+    if (cleaned.includes('INGREDIENTS:')) {
+      const parts = cleaned.split(/[,\.]\s*(?=[A-Z])/);
+      cleaned = parts.slice(0, 3).join(', ');
+    } else {
+      // For other descriptions, split by sentences
+      const sentences = cleaned.split(/[.!?]+/).filter(s => s.trim().length > 0);
+      cleaned = sentences.slice(0, maxLines).join('. ').trim();
+    }
+    
+    // Limit total length
+    if (cleaned.length > 150) {
+      cleaned = cleaned.substring(0, 150) + '...';
+    }
+    
+    return cleaned;
+  }
+  
   static async lookupProduct(barcode: string): Promise<ProductInfo | null> {
     try {
       // First try UPCItemDB (has free tier)
@@ -19,7 +41,7 @@ export class BarcodeService {
       // If no result, return a basic product with the barcode
       return {
         name: `Product ${barcode}`,
-        description: `Scanned product with barcode ${barcode}`,
+        description: `Scanned product with barcode ${barcode}. Product information not available in database.`,
         barcode,
         category: "Scanned Product"
       };
@@ -47,9 +69,10 @@ export class BarcodeService {
       
       if (data.items && data.items.length > 0) {
         const item = data.items[0];
+        const rawDescription = item.description || `${item.brand || 'Unknown brand'} product`;
         return {
           name: item.title || `Product ${barcode}`,
-          description: item.description || `${item.brand || 'Unknown brand'} product`,
+          description: this.truncateDescription(rawDescription),
           imageUrl: item.images && item.images.length > 0 ? item.images[0] : undefined,
           brand: item.brand,
           category: item.category,

@@ -25,6 +25,7 @@ export interface IStorage {
   updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined>;
   searchItems(query: string): Promise<Item[]>;
   getRandomItems(count: number): Promise<Item[]>;
+  findItemByBarcode(barcode: string): Promise<Item | undefined>;
   
   // User ratings management
   getUserRatings(): Promise<UserRating[]>;
@@ -171,6 +172,14 @@ export class MemStorage implements IStorage {
     };
     this.items.set(id, item);
     return item;
+  }
+
+  async findItemByBarcode(barcode: string): Promise<Item | undefined> {
+    return Array.from(this.items.values()).find(item => 
+      item.description?.includes(`Barcode: ${barcode}`) || 
+      item.description?.includes(`Test Barcode: ${barcode}`) ||
+      item.name.includes(barcode)
+    );
   }
 
   async updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined> {

@@ -426,12 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // First check if item with this barcode already exists
-      const allItems = await storage.getItems();
-      const existingItem = allItems.find(item => 
-        item.description?.includes(`barcode ${barcode}`) || 
-        item.name.includes(barcode)
-      );
-
+      const existingItem = await storage.findItemByBarcode(barcode);
       if (existingItem) {
         return res.json(existingItem);
       }
