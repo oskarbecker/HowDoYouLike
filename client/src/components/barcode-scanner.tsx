@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Camera, X, Scan, Keyboard } from "lucide-react";
+import { Camera, X, Scan, Keyboard, Flashlight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
   const [debugInfo, setDebugInfo] = useState<string>("Ready to scan");
   const [showManualInput, setShowManualInput] = useState(false);
   const [manualBarcode, setManualBarcode] = useState("");
+  const [torchEnabled, setTorchEnabled] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -35,11 +36,11 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
       }
 
       // Try with back camera first, fallback to any camera
-      let constraints = {
+      let constraints: MediaStreamConstraints = {
         video: {
           facingMode: { ideal: "environment" }, // Use back camera on mobile
-          width: { ideal: 1280, min: 480 },
-          height: { ideal: 720, min: 320 }
+          width: { ideal: 1280, min: 640 },
+          height: { ideal: 720, min: 480 }
         }
       };
 
@@ -52,8 +53,8 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
         constraints = {
           video: {
             facingMode: { ideal: "user" }, // front camera as fallback
-            width: { ideal: 1280, min: 480 },
-            height: { ideal: 720, min: 320 }
+            width: { ideal: 1280, min: 640 },
+            height: { ideal: 720, min: 480 }
           }
         };
         stream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -73,6 +74,27 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
     }
   };
 
+  const toggleTorch = async () => {
+    if (streamRef.current) {
+      const videoTrack = streamRef.current.getVideoTracks()[0];
+      if (videoTrack && videoTrack.getCapabilities) {
+        const capabilities = videoTrack.getCapabilities() as any;
+        if (capabilities.torch) {
+          try {
+            await videoTrack.applyConstraints({
+              advanced: [{ torch: !torchEnabled } as any]
+            });
+            setTorchEnabled(!torchEnabled);
+          } catch (err) {
+            console.log("Torch not supported:", err);
+          }
+        } else {
+          console.log("Torch capability not available");
+        }
+      }
+    }
+  };
+
   const stopCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
@@ -83,6 +105,7 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
       animationRef.current = null;
     }
     setIsScanning(false);
+    setTorchEnabled(false);
   };
 
   const startScanning = () => {
@@ -125,8 +148,11 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
           setDebugInfo(`Scanning... (${scanCountRef.current} frames, ${videoWidth}x${videoHeight})`);
         }
         
-        // Try multiple detection approaches with different options
-        let code = jsQR(imageData.data, imageData.width, imageData.height, {
+        // Try multiple detection approaches with different scanning regions
+        let code = null;
+        
+        // First try full image with normal settings
+        code = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: "dontInvert",
         });
         
@@ -138,9 +164,43 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
         }
         
         if (!code) {
-          // Try with more aggressive scanning options
-          code = jsQR(imageData.data, imageData.width, imageData.height, {
+          // Try scanning center region only (more focused)
+          const centerX = Math.floor(imageData.width * 0.25);
+          const centerY = Math.floor(imageData.height * 0.25);
+          const centerWidth = Math.floor(imageData.width * 0.5);
+          const centerHeight = Math.floor(imageData.height * 0.5);
+          
+          const centerImageData = context.getImageData(centerX, centerY, centerWidth, centerHeight);
+          code = jsQR(centerImageData.data, centerImageData.width, centerImageData.height, {
             inversionAttempts: "attemptBoth",
+          });
+        }
+        
+        if (!code && scanCountRef.current % 30 === 0) {
+          // Try multiple scaling approaches for better detection
+          const scaledCanvas = document.createElement('canvas');
+          const scaledContext = scaledCanvas.getContext('2d');
+          
+          if (scaledContext) {
+            // Try 2x scale for small barcodes
+            scaledCanvas.width = imageData.width * 2;
+            scaledCanvas.height = imageData.height * 2;
+            scaledContext.imageSmoothingEnabled = false;
+            scaledContext.drawImage(video, 0, 0, imageData.width * 2, imageData.height * 2);
+            
+            const scaledImageData = scaledContext.getImageData(0, 0, scaledCanvas.width, scaledCanvas.height);
+            code = jsQR(scaledImageData.data, scaledImageData.width, scaledImageData.height, {
+              inversionAttempts: "attemptBoth",
+            });
+          }
+          
+          // Detailed debugging every 30 frames
+          console.log("Scanning debug:", {
+            width: imageData.width,
+            height: imageData.height,
+            dataLength: imageData.data.length,
+            brightness: Math.round(imageData.data.reduce((sum, val, i) => i % 4 < 3 ? sum + val : sum, 0) / (imageData.data.length * 3 / 4)),
+            readyState: video.readyState
           });
         }
         
@@ -281,7 +341,15 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
                   className="hidden"
                 />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-48 h-32 border-2 border-white border-dashed rounded-lg opacity-75"></div>
+                  <div className="w-48 h-24 border-2 border-red-500 border-solid rounded-lg opacity-90 shadow-lg">
+                    <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 text-white text-xs bg-red-500 px-2 py-1 rounded">
+                      Position barcode here
+                    </div>
+                    {/* Scanning line animation */}
+                    <div className="absolute inset-0 overflow-hidden rounded-lg">
+                      <div className="absolute w-full h-0.5 bg-red-400 animate-pulse"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div className="text-center space-y-2">
@@ -293,6 +361,24 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
                 </div>
               </div>
               <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Button 
+                    variant="outline" 
+                    onClick={toggleTorch}
+                    className="flex-1"
+                  >
+                    <Flashlight className={`w-4 h-4 mr-2 ${torchEnabled ? 'text-yellow-500' : ''}`} />
+                    {torchEnabled ? 'Flash Off' : 'Flash On'}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => setShowManualInput(true)}
+                    className="flex-1"
+                  >
+                    <Keyboard className="w-4 h-4 mr-2" />
+                    Manual
+                  </Button>
+                </div>
                 <Button 
                   variant="outline" 
                   onClick={() => {
