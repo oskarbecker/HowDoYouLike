@@ -148,14 +148,14 @@ export default function Home() {
       {/* Header */}
       <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+          <div className="relative flex items-center h-16">
             {/* Current User Rating - Left Side */}
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-2 min-w-0 flex-shrink-0">
               {userLoading ? (
                 <div className="text-sm text-slate-400">Loading...</div>
               ) : currentUser ? (
                 <div className="flex flex-col items-start">
-                  <div className="text-sm font-medium text-slate-700">{currentUser.name}</div>
+                  <div className="text-sm font-medium text-slate-700 truncate">{currentUser.name}</div>
                   <div className="flex items-center space-x-1">
                     <span className={`text-sm font-semibold ${
                       currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
@@ -189,17 +189,19 @@ export default function Home() {
               ) : null}
             </div>
 
-            {/* Logo - Center */}
-            <img 
-              src={logoImage}
-              alt="HowDoYouLike"
-              className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={getRandomItems}
-              title="Click to refresh items"
-            />
+            {/* Logo - Absolutely Centered */}
+            <div className="absolute left-1/2 transform -translate-x-1/2">
+              <img 
+                src={logoImage}
+                alt="HowDoYouLike"
+                className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
+                onClick={getRandomItems}
+                title="Click to refresh items"
+              />
+            </div>
 
-            {/* Empty space for balance - Right Side */}
-            <div className="w-32"></div>
+            {/* Right Side - Empty for balance */}
+            <div className="flex-1"></div>
           </div>
         </div>
       </header>
