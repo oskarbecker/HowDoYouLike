@@ -10,7 +10,6 @@ import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/freigestellt_1753263735519.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Link } from "wouter";
-import { Users } from "lucide-react";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -202,15 +201,7 @@ export default function Home() {
               />
             </div>
 
-            {/* Right Side - Users Navigation */}
-            <div className="flex items-center">
-              <Link href="/users">
-                <button className="flex items-center space-x-2 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
-                  <Users className="w-4 h-4 text-slate-600" />
-                  <span className="text-sm font-medium text-slate-700 hidden sm:inline">Users</span>
-                </button>
-              </Link>
-            </div>
+            
           </div>
         </div>
       </header>
