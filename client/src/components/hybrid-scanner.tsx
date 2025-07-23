@@ -276,9 +276,7 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
             </div>
           ) : !isScanning && !showManualInput ? (
             <div className="text-center space-y-4">
-              <div className="text-slate-600 text-sm">
-                Smart scanner tries ZXing first, falls back to jsQR if needed
-              </div>
+              
               <Button onClick={startScanner} className="w-full">
                 <Camera className="w-4 h-4 mr-2" />
                 Start Smart Scanner
