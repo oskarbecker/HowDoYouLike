@@ -460,6 +460,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Test endpoint for barcode scanning
+  app.post("/api/test-barcode", async (req, res) => {
+    try {
+      // Test with a common Coca-Cola barcode
+      const testBarcode = "049000050096"; // Coca-Cola Classic 12oz can
+      
+      const productInfo = await BarcodeService.lookupProduct(testBarcode);
+      
+      if (productInfo) {
+        // Create the test item
+        const newItem = await storage.createItem({
+          name: productInfo.name,
+          description: `${productInfo.description} (Test Barcode: ${testBarcode})`,
+          imageUrl: productInfo.imageUrl || null,
+          wikipediaUrl: null,
+          isUser: false,
+          userId: null
+        });
+        
+        res.json({ 
+          success: true, 
+          barcode: testBarcode, 
+          productInfo, 
+          createdItem: newItem 
+        });
+      } else {
+        res.json({ 
+          success: false, 
+          barcode: testBarcode, 
+          message: "Product lookup failed, but fallback item would be created" 
+        });
+      }
+    } catch (error) {
+      console.error("Test barcode error:", error);
+      res.status(500).json({ 
+        message: "Test failed", 
+        error: error instanceof Error ? error.message : "Unknown error" 
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
