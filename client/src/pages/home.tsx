@@ -56,10 +56,6 @@ export default function Home() {
       apiRequest("POST", "/api/items/from-barcode", { barcode }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
-      toast({
-        title: "Product Added",
-        description: "Product has been added successfully",
-      });
     },
     onError: () => {
       toast({

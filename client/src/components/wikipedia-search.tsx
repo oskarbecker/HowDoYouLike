@@ -48,10 +48,6 @@ export function WikipediaSearch({}: WikipediaSearchProps) {
         newSet.delete(variables.title);
         return newSet;
       });
-      toast({
-        title: "Success",
-        description: `"${variables.title}" has been added to items`,
-      });
     },
     onError: (error: any, variables) => {
       setCreatingItems(prev => {

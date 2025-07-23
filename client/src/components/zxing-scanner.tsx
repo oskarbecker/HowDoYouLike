@@ -81,10 +81,6 @@ export function ZXingScanner({ onScanResult, onClose }: ZXingScannerProps) {
             // More flexible barcode validation - allow various formats
             if (code && code.length >= 8) {
               setDebugInfo(`Found: ${code}`);
-              toast({
-                title: "Barcode Detected",
-                description: `Found: ${code}`,
-              });
               onScanResult(code);
               stopScanner();
               onClose();

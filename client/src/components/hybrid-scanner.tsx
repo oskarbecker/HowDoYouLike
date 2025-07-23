@@ -159,10 +159,6 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
   const handleBarcodeDetected = (code: string, scanner: string) => {
     console.log(`Barcode detected by ${scanner}:`, code);
     setDebugInfo(`Found: ${code}`);
-    toast({
-      title: "Barcode Detected",
-      description: `Found: ${code} (${scanner})`,
-    });
     onScanResult(code);
     stopScanner();
     onClose();
