@@ -160,6 +160,17 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
                 <Camera className="w-4 h-4 mr-2" />
                 Start Camera
               </Button>
+              <Button 
+                variant="outline" 
+                onClick={() => {
+                  console.log("Testing with sample barcode");
+                  onScanResult("123456789012");
+                  onClose();
+                }}
+                className="w-full"
+              >
+                Test with Sample Barcode
+              </Button>
             </div>
           ) : (
             <div className="space-y-4">
