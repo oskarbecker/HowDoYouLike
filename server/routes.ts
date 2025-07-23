@@ -4,7 +4,9 @@ import { storage } from "./storage";
 import { 
   insertItemSchema, 
   insertUserRatingSchema, 
-  updateUserRatingSchema 
+  updateUserRatingSchema,
+  insertUserToUserRatingSchema,
+  updateUserToUserRatingSchema
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -280,6 +282,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(currentUser);
     } catch (error) {
       res.status(500).json({ message: "Failed to get current user" });
+    }
+  });
+
+  // Get all users
+  app.get("/api/users", async (req, res) => {
+    try {
+      const users = await storage.getUsers();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get users" });
+    }
+  });
+
+  // Rate a user (create or update user-to-user rating)
+  app.post("/api/users/:id/rate", async (req, res) => {
+    try {
+      const ratedUserId = parseInt(req.params.id);
+      if (isNaN(ratedUserId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
+
+      const validatedData = insertUserToUserRatingSchema.parse({
+        ...req.body,
+        ratedUserId,
+        raterId: 1 // Current user is always user 1 in our MemStorage
+      });
+
+      // Check if user exists
+      const user = await storage.getUser(ratedUserId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check if current user has already rated this user
+      const existingRating = await storage.getUserToUserRating(1, ratedUserId);
+      
+      let userRating;
+      if (existingRating) {
+        // Update existing rating
+        userRating = await storage.updateUserToUserRating(1, ratedUserId, { rating: validatedData.rating });
+      } else {
+        // Create new rating
+        userRating = await storage.createUserToUserRating(validatedData);
+      }
+
+      res.json(userRating);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to rate user" });
     }
   });
 
