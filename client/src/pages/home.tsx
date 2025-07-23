@@ -44,7 +44,7 @@ export default function Home() {
   // Mutation to create item from Wikipedia
   const createItemMutation = useMutation({
     mutationFn: (wikipediaItem: any) =>
-      apiRequest("/api/items/from-wikipedia", "POST", wikipediaItem),
+      apiRequest("POST", "/api/items/from-wikipedia", wikipediaItem),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
     },
@@ -53,7 +53,7 @@ export default function Home() {
   // Mutation to create item from barcode
   const createItemFromBarcodeMutation = useMutation({
     mutationFn: (barcode: string) =>
-      apiRequest("/api/items/from-barcode", "POST", { barcode }),
+      apiRequest("POST", "/api/items/from-barcode", { barcode }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
       toast({
