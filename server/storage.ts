@@ -97,7 +97,7 @@ export class MemStorage implements IStorage {
       {
         name: "Artificial Intelligence",
         description: "Technology that enables machines to simulate human intelligence",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/Artificial_Intelligence_%26_AI_%26_Machine_Learning_-_30212411048.jpg/1200px-Artificial_Intelligence_%26_AI_%26_Machine_Learning_-_30212411048.jpg",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Artificial-Intelligence.jpg/800px-Artificial-Intelligence.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence"
       },
       {
@@ -109,7 +109,7 @@ export class MemStorage implements IStorage {
       {
         name: "Tokyo",
         description: "Capital city of Japan and largest metropolitan area",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Tokyo_Skyline_2019-03-20.jpg/1200px-Tokyo_Skyline_2019-03-20.jpg",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/5c/Tokyo-skyline.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo"
       },
       {
@@ -121,7 +121,7 @@ export class MemStorage implements IStorage {
       {
         name: "Leonardo da Vinci",
         description: "Renaissance polymath, artist, and inventor",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Francesco_Melzi_-_Portrait_of_Leonardo_-_WGA14795.jpg/800px-Francesco_Melzi_-_Portrait_of_Leonardo_-_WGA14795.jpg",
+        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg/800px-Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg",
         wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci"
       }
     ];
