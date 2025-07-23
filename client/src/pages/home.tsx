@@ -78,7 +78,18 @@ export default function Home() {
   });
 
   const getRandomItems = async () => {
-    await refetch();
+    // Clear any existing search and filters to show fresh random items
+    setSearchQuery("");
+    setCombinedFilter("all-recent");
+    setFilterRating("all");
+    setSortBy("recent");
+    
+    // Fetch new random items from API
+    const response = await fetch('/api/items?random=10');
+    const randomItems = await response.json();
+    
+    // Update the cache with the new random items
+    queryClient.setQueryData(["/api/items"], randomItems);
   };
 
   // Handle combined filter changes
