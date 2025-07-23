@@ -122,11 +122,6 @@ export class MemStorage implements IStorage {
       }
     ];
     defaultItems.forEach(item => this.createItem(item));
-
-    // Add some sample user ratings to demonstrate the system
-    this.createUserToUserRating({ raterId: 2, ratedUserId: 1, rating: 8.5 });
-    this.createUserToUserRating({ raterId: 3, ratedUserId: 1, rating: 7.2 });
-    this.createUserToUserRating({ raterId: 4, ratedUserId: 1, rating: 9.1 });
   }
 
   // Items management
