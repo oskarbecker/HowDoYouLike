@@ -53,9 +53,14 @@ export default function Home() {
   // Handle combined filter changes
   const handleCombinedFilterChange = (value: string) => {
     setCombinedFilter(value);
-    const [filter, sort] = value.split('-');
-    setFilterRating(filter);
-    setSortBy(sort);
+    if (value === "all-users") {
+      setFilterRating("users");
+      setSortBy("name");
+    } else {
+      const [filter, sort] = value.split('-');
+      setFilterRating(filter);
+      setSortBy(sort);
+    }
   };
 
   // Handle clearing search
@@ -114,6 +119,8 @@ export default function Home() {
       filtered = filtered.filter(item => item.userRating);
     } else if (filterRating === "unrated") {
       filtered = filtered.filter(item => !item.userRating);
+    } else if (filterRating === "users") {
+      filtered = filtered.filter(item => item.isUser);
     }
 
     // Apply sorting
@@ -240,6 +247,7 @@ export default function Home() {
                     <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
                     <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
                     <SelectItem value="all-name">All Items - Name</SelectItem>
+                    <SelectItem value="all-users">All Users</SelectItem>
                     <SelectItem value="rated-recent">Rated - Recent</SelectItem>
                     <SelectItem value="rated-oldest">Rated - Oldest</SelectItem>
                     <SelectItem value="rated-rating-high">Rated - Rating (High)</SelectItem>
