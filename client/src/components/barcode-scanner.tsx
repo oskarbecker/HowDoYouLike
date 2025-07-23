@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
-import { Camera, X, Scan } from "lucide-react";
+import { Camera, X, Scan, Keyboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import jsQR from "jsqr";
 
@@ -14,6 +15,8 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [debugInfo, setDebugInfo] = useState<string>("Ready to scan");
+  const [showManualInput, setShowManualInput] = useState(false);
+  const [manualBarcode, setManualBarcode] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -31,13 +34,29 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
         throw new Error("Camera access is not supported in this browser");
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
+      // Try with back camera first, fallback to any camera
+      let constraints = {
         video: {
-          facingMode: "environment", // Use back camera on mobile
-          width: { ideal: 1280, min: 640 },
-          height: { ideal: 720, min: 480 }
+          facingMode: { ideal: "environment" }, // Use back camera on mobile
+          width: { ideal: 1280, min: 480 },
+          height: { ideal: 720, min: 320 }
         }
-      });
+      };
+
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (backCameraError) {
+        console.log("Back camera failed, trying any camera:", backCameraError);
+        // Fallback to any available camera
+        constraints = {
+          video: {
+            width: { ideal: 1280, min: 480 },
+            height: { ideal: 720, min: 320 }
+          }
+        };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      }
 
       streamRef.current = stream;
       
@@ -69,21 +88,43 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     
-    if (!video || !canvas) return;
+    if (!video || !canvas) {
+      console.error("Video or canvas not found");
+      setDebugInfo("Camera initialization error");
+      return;
+    }
 
     const context = canvas.getContext("2d");
-    if (!context) return;
+    if (!context) {
+      console.error("Canvas context not available");
+      setDebugInfo("Canvas error");
+      return;
+    }
 
     const scanFrame = () => {
       if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const { videoWidth, videoHeight } = video;
         
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+        if (videoWidth === 0 || videoHeight === 0) {
+          setDebugInfo("Waiting for video dimensions...");
+          animationRef.current = requestAnimationFrame(scanFrame);
+          return;
+        }
+
+        canvas.width = videoWidth;
+        canvas.height = videoHeight;
+        context.drawImage(video, 0, 0, videoWidth, videoHeight);
+        
+        const imageData = context.getImageData(0, 0, videoWidth, videoHeight);
         scanCountRef.current++;
         
-        // Try multiple detection approaches
+        // Enhanced debugging
+        if (scanCountRef.current % 60 === 0) {
+          console.log(`Scanning frame ${scanCountRef.current}, dimensions: ${videoWidth}x${videoHeight}`);
+          setDebugInfo(`Scanning... (${scanCountRef.current} frames, ${videoWidth}x${videoHeight})`);
+        }
+        
+        // Try multiple detection approaches with different options
         let code = jsQR(imageData.data, imageData.width, imageData.height, {
           inversionAttempts: "dontInvert",
         });
@@ -95,9 +136,12 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
           });
         }
         
-        // Update debug info every 30 frames
-        if (scanCountRef.current % 30 === 0) {
-          setDebugInfo(`Scanning... (${scanCountRef.current} frames)`);
+        if (!code) {
+          // Try with more aggressive scanning
+          code = jsQR(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: "attemptBoth",
+            background: true,
+          });
         }
         
         if (code) {
@@ -113,14 +157,23 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
           return;
         }
       } else {
-        setDebugInfo("Waiting for camera...");
+        setDebugInfo(`Camera loading... (readyState: ${video.readyState})`);
       }
       
       animationRef.current = requestAnimationFrame(scanFrame);
     };
 
-    // Start scanning with higher frequency
-    scanFrame();
+    // Wait for video to be ready before starting
+    if (video.readyState >= video.HAVE_ENOUGH_DATA) {
+      scanFrame();
+    } else {
+      const onVideoReady = () => {
+        console.log("Video ready, starting scan");
+        scanFrame();
+        video.removeEventListener("loadeddata", onVideoReady);
+      };
+      video.addEventListener("loadeddata", onVideoReady);
+    }
   };
 
   useEffect(() => {
@@ -151,7 +204,7 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
                 Try Again
               </Button>
             </div>
-          ) : !isScanning ? (
+          ) : !isScanning && !showManualInput ? (
             <div className="text-center space-y-4">
               <div className="text-slate-600 text-sm">
                 Position a barcode in front of your camera to scan
@@ -159,6 +212,14 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
               <Button onClick={startCamera} className="w-full">
                 <Camera className="w-4 h-4 mr-2" />
                 Start Camera
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={() => setShowManualInput(true)}
+                className="w-full"
+              >
+                <Keyboard className="w-4 h-4 mr-2" />
+                Enter Barcode Manually
               </Button>
               <Button 
                 variant="outline" 
@@ -171,6 +232,40 @@ export function BarcodeScanner({ onScanResult, onClose }: BarcodeScannerProps) {
               >
                 Test with Sample Barcode
               </Button>
+            </div>
+          ) : showManualInput ? (
+            <div className="space-y-4">
+              <div className="text-center text-slate-600 text-sm">
+                Enter the barcode number manually
+              </div>
+              <Input
+                type="text"
+                placeholder="Enter barcode (e.g., 123456789012)"
+                value={manualBarcode}
+                onChange={(e) => setManualBarcode(e.target.value)}
+                className="text-center font-mono"
+              />
+              <div className="flex gap-2">
+                <Button 
+                  onClick={() => {
+                    if (manualBarcode.trim()) {
+                      onScanResult(manualBarcode.trim());
+                      onClose();
+                    }
+                  }}
+                  disabled={!manualBarcode.trim()}
+                  className="flex-1"
+                >
+                  Submit
+                </Button>
+                <Button 
+                  variant="outline"
+                  onClick={() => setShowManualInput(false)}
+                  className="flex-1"
+                >
+                  Back to Camera
+                </Button>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
