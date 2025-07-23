@@ -29,8 +29,11 @@ export function ZXingScanner({ onScanResult, onClose }: ZXingScannerProps) {
       setIsScanning(true);
       setDebugInfo("Initializing ZXing scanner...");
 
+      // Wait a bit for the video element to be rendered
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       if (!videoRef.current) {
-        throw new Error("Video element not found");
+        throw new Error("Video element not found after initialization");
       }
 
       // Create ZXing reader
@@ -38,11 +41,21 @@ export function ZXingScanner({ onScanResult, onClose }: ZXingScannerProps) {
       readerRef.current = reader;
 
       console.log("Starting ZXing scanner");
-      setDebugInfo("Starting camera...");
+      setDebugInfo("Requesting camera access...");
 
-      // Get camera devices
-      const videoInputDevices = await reader.listVideoInputDevices();
-      console.log("Available cameras:", videoInputDevices.length, "cameras found");
+      // Get camera devices with better error handling
+      let videoInputDevices;
+      try {
+        videoInputDevices = await reader.listVideoInputDevices();
+        console.log("Available cameras:", videoInputDevices.length, "cameras found");
+        
+        if (!videoInputDevices.length) {
+          throw new Error("No camera devices found");
+        }
+      } catch (deviceError) {
+        console.error("Camera device error:", deviceError);
+        throw new Error("Could not access camera devices. Please grant camera permissions.");
+      }
 
       // Try to find back camera, fallback to first available
       let selectedDeviceId = videoInputDevices[0]?.deviceId;
@@ -56,47 +69,55 @@ export function ZXingScanner({ onScanResult, onClose }: ZXingScannerProps) {
         }
       }
 
-      setDebugInfo("Scanner ready - scanning...");
+      setDebugInfo("Starting video stream...");
 
       // Start decoding with improved error handling
-      const controls = await reader.decodeFromVideoDevice(selectedDeviceId, videoRef.current, (result, error) => {
-        if (result) {
-          const code = result.getText();
-          console.log("ZXing barcode detected:", code);
-          
-          // More flexible barcode validation - allow various formats
-          if (code && code.length >= 8) {
-            setDebugInfo(`Found: ${code}`);
-            toast({
-              title: "Barcode Detected",
-              description: `Found: ${code}`,
-            });
-            onScanResult(code);
-            stopScanner();
-            onClose();
-            return;
-          } else {
-            console.log("Short barcode, continuing scan:", code);
-            setDebugInfo(`Scanning... (${code.length} chars)`);
+      try {
+        await reader.decodeFromVideoDevice(selectedDeviceId, videoRef.current, (result, error) => {
+          if (result) {
+            const code = result.getText();
+            console.log("ZXing barcode detected:", code);
+            
+            // More flexible barcode validation - allow various formats
+            if (code && code.length >= 8) {
+              setDebugInfo(`Found: ${code}`);
+              toast({
+                title: "Barcode Detected",
+                description: `Found: ${code}`,
+              });
+              onScanResult(code);
+              stopScanner();
+              onClose();
+              return;
+            } else {
+              console.log("Short barcode, continuing scan:", code);
+              setDebugInfo(`Scanning... (${code.length} chars)`);
+            }
           }
-        }
-        
-        if (error && !(error instanceof NotFoundException)) {
-          console.log("Scan error (will continue):", error.message);
-          setDebugInfo(`Scanning... (${error.name})`);
-        } else {
-          setDebugInfo("Scanning for barcodes...");
-        }
-      });
+          
+          if (error && !(error instanceof NotFoundException)) {
+            console.log("Scan error (will continue):", error.message);
+            setDebugInfo(`Scanning... (${error.name})`);
+          } else {
+            setDebugInfo("Scanning for barcodes...");
+          }
+        });
 
-      // Store stream reference for torch functionality
-      if (videoRef.current.srcObject) {
-        streamRef.current = videoRef.current.srcObject as MediaStream;
+        setDebugInfo("Scanner ready - point at barcode");
+
+        // Store stream reference for torch functionality
+        if (videoRef.current.srcObject) {
+          streamRef.current = videoRef.current.srcObject as MediaStream;
+        }
+
+      } catch (streamError) {
+        console.error("Video stream error:", streamError);
+        throw new Error("Could not start video stream. Check camera permissions and try again.");
       }
 
     } catch (err: any) {
       console.error("ZXing scanner start error:", err);
-      setError(`Unable to start scanner: ${err.message}. Please check camera permissions.`);
+      setError(err.message || "Unable to start scanner. Please check camera permissions.");
       setIsScanning(false);
       setDebugInfo("Scanner failed to start");
     }

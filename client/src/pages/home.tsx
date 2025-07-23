@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RatingCard } from "@/components/rating-card";
-import { ZXingScanner } from "@/components/zxing-scanner";
+import { HybridScanner } from "@/components/hybrid-scanner";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/freigestellt_1753263735519.png";
@@ -326,7 +326,7 @@ export default function Home() {
       
       {/* Barcode Scanner Modal */}
       {showBarcodeScanner && (
-        <ZXingScanner
+        <HybridScanner
           onScanResult={handleBarcodeScan}
           onClose={() => setShowBarcodeScanner(false)}
         />
