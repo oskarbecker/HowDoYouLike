@@ -139,11 +139,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Item not found" });
       }
 
-      const userRating = await storage.getUserRating(id);
+      let userRating: any = undefined;
+      let averageRating: number | undefined = undefined;
+      let totalRatings = 0;
+
+      if (item.isUser && item.userId) {
+        // For user items, get user-to-user rating
+        const userToUserRating = await storage.getUserToUserRating(1, item.userId);
+        if (userToUserRating) {
+          userRating = {
+            id: userToUserRating.id,
+            itemId: item.id,
+            rating: userToUserRating.rating,
+            createdAt: userToUserRating.createdAt,
+            updatedAt: userToUserRating.updatedAt
+          };
+        }
+
+        // Get all ratings for this user
+        const allUserRatings = await storage.getUserToUserRatings();
+        const userRatings = allUserRatings
+          .filter(rating => rating.ratedUserId === item.userId)
+          .map(rating => rating.rating);
+        
+        if (userRatings.length > 0) {
+          averageRating = userRatings.reduce((sum, rating) => sum + rating, 0) / userRatings.length;
+          totalRatings = userRatings.length;
+        }
+      } else {
+        // For regular items, use regular item ratings
+        userRating = await storage.getUserRating(id);
+        
+        const allRatings = await storage.getUserRatings();
+        const itemRatings = allRatings
+          .filter(rating => rating.itemId === id)
+          .map(rating => rating.rating);
+        
+        if (itemRatings.length > 0) {
+          averageRating = itemRatings.reduce((sum, rating) => sum + rating, 0) / itemRatings.length;
+          totalRatings = itemRatings.length;
+        }
+      }
+
       const itemWithRating = {
         ...item,
         userRating,
-        hasRated: !!userRating
+        hasRated: !!userRating,
+        averageRating,
+        totalRatings
       };
 
       res.json(itemWithRating);
@@ -171,16 +214,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Item not found" });
       }
 
-      // Check if user has already rated this item
-      const existingRating = await storage.getUserRating(itemId);
-      
       let userRating;
-      if (existingRating) {
-        // Update existing rating
-        userRating = await storage.updateUserRating(itemId, { rating });
+
+      // If this is a user item, create/update user-to-user rating
+      if (item.isUser && item.userId) {
+        const existingUserRating = await storage.getUserToUserRating(1, item.userId);
+        
+        if (existingUserRating) {
+          userRating = await storage.updateUserToUserRating(1, item.userId, { rating });
+        } else {
+          userRating = await storage.createUserToUserRating({
+            raterId: 1,
+            ratedUserId: item.userId,
+            rating
+          });
+        }
       } else {
-        // Create new rating
-        userRating = await storage.createUserRating({ itemId, rating });
+        // Regular item rating
+        const existingRating = await storage.getUserRating(itemId);
+        
+        if (existingRating) {
+          userRating = await storage.updateUserRating(itemId, { rating });
+        } else {
+          userRating = await storage.createUserRating({ itemId, rating });
+        }
       }
 
       res.json(userRating);

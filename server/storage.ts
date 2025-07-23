@@ -82,6 +82,9 @@ export class MemStorage implements IStorage {
     ];
     defaultUsers.forEach(user => this.createUser(user));
 
+    // Create user items for discovery
+    this.createUserItems();
+
     // Initialize default items
     const defaultItems: InsertItem[] = [
       {
@@ -124,6 +127,22 @@ export class MemStorage implements IStorage {
     defaultItems.forEach(item => this.createItem(item));
   }
 
+  private createUserItems() {
+    // Create items for users (excluding current user) to make them discoverable
+    const users = Array.from(this.users.values()).filter(user => user.id !== 1);
+    users.forEach(user => {
+      const userItem: InsertItem = {
+        name: user.name,
+        description: `Rate this user on their overall quality and contribution`,
+        imageUrl: null,
+        wikipediaUrl: null,
+        isUser: true,
+        userId: user.id
+      };
+      this.createItem(userItem);
+    });
+  }
+
   // Items management
   async getItems(): Promise<Item[]> {
     return Array.from(this.items.values()).sort((a, b) => 
@@ -144,6 +163,8 @@ export class MemStorage implements IStorage {
       description: insertItem.description || null,
       imageUrl: insertItem.imageUrl || null,
       wikipediaUrl: insertItem.wikipediaUrl || null,
+      isUser: insertItem.isUser || false,
+      userId: insertItem.userId || null,
       createdAt: now,
     };
     this.items.set(id, item);
@@ -226,15 +247,42 @@ export class MemStorage implements IStorage {
   // Combined operations
   async getItemsWithRatings(): Promise<ItemWithRating[]> {
     const allItems = await this.getItems();
-    const allRatings = await this.getUserRatings();
     
     return allItems.map(item => {
-      const userRating = allRatings.find(rating => rating.itemId === item.id);
+      let userRating: UserRating | undefined;
+      let ratingsArray: number[] = [];
+
+      if (item.isUser && item.userId) {
+        // For user items, get user-to-user ratings
+        const userToUserRating = Array.from(this.userToUserRatings.values())
+          .find(rating => rating.raterId === 1 && rating.ratedUserId === item.userId);
+        
+        // Create a UserRating-like object for consistency
+        if (userToUserRating) {
+          userRating = {
+            id: userToUserRating.id,
+            itemId: item.id,
+            rating: userToUserRating.rating,
+            createdAt: userToUserRating.createdAt,
+            updatedAt: userToUserRating.updatedAt
+          };
+        }
+
+        // Get all ratings for this user
+        ratingsArray = Array.from(this.userToUserRatings.values())
+          .filter(rating => rating.ratedUserId === item.userId)
+          .map(rating => rating.rating);
+      } else {
+        // For regular items, use regular item ratings
+        const allRatings = Array.from(this.userRatings.values());
+        userRating = allRatings.find(rating => rating.itemId === item.id);
+        ratingsArray = allRatings
+          .filter(rating => rating.itemId === item.id)
+          .map(rating => rating.rating);
+      }
       
-      // Calculate average rating for this item across all users
-      const itemRatings = allRatings.filter(rating => rating.itemId === item.id);
-      const averageRating = itemRatings.length > 0 
-        ? itemRatings.reduce((sum, rating) => sum + rating.rating, 0) / itemRatings.length
+      const averageRating = ratingsArray.length > 0 
+        ? ratingsArray.reduce((sum, rating) => sum + rating, 0) / ratingsArray.length
         : undefined;
       
       return {
@@ -242,7 +290,7 @@ export class MemStorage implements IStorage {
         userRating,
         hasRated: !!userRating,
         averageRating,
-        totalRatings: itemRatings.length
+        totalRatings: ratingsArray.length
       };
     });
   }

@@ -2,13 +2,15 @@ import { pgTable, text, serial, real, timestamp, boolean, integer } from "drizzl
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Items table for discoverable content
+// Items table for discoverable content (includes both regular items and user items)
 export const items = pgTable("items", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   description: text("description"),
   imageUrl: text("image_url"),
   wikipediaUrl: text("wikipedia_url"),
+  isUser: boolean("is_user").default(false), // Flag to identify user items
+  userId: integer("user_id"), // Reference to user ID for user items
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
