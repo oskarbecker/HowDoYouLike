@@ -428,7 +428,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // First check if item with this barcode already exists
       const existingItem = await storage.findItemByBarcode(barcode);
       if (existingItem) {
-        return res.json(existingItem);
+        // Get user rating for existing item
+        const userRating = await storage.getUserRating(existingItem.id);
+        
+        // Get average rating and total ratings for existing item
+        const allRatings = await storage.getUserRatings();
+        const itemRatings = allRatings
+          .filter(rating => rating.itemId === existingItem.id)
+          .map(rating => rating.rating);
+        
+        let averageRating: number | undefined = undefined;
+        if (itemRatings.length > 0) {
+          averageRating = itemRatings.reduce((sum, rating) => sum + rating, 0) / itemRatings.length;
+        }
+
+        const existingItemWithRating = {
+          ...existingItem,
+          userRating,
+          hasRated: !!userRating,
+          averageRating,
+          totalRatings: itemRatings.length
+        };
+
+        return res.json(existingItemWithRating);
       }
 
       // Lookup product information
@@ -458,7 +480,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         userId: null
       });
 
-      res.json(newItem);
+      // Return item with rating info in the expected format
+      const itemWithRating = {
+        ...newItem,
+        userRating: undefined,
+        hasRated: false,
+        averageRating: undefined,
+        totalRatings: 0
+      };
+
+      res.json(itemWithRating);
     } catch (error) {
       console.error("Create item from barcode error:", error);
       res.status(500).json({ message: "Failed to create item from barcode" });

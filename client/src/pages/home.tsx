@@ -54,8 +54,18 @@ export default function Home() {
   const createItemFromBarcodeMutation = useMutation({
     mutationFn: (barcode: string) =>
       apiRequest("POST", "/api/items/from-barcode", { barcode }),
-    onSuccess: () => {
+    onSuccess: (newItem) => {
+      // Optimistically update the cache to show the new item immediately
+      queryClient.setQueryData(["/api/items"], (oldData: ItemWithRating[] | undefined) => {
+        if (!oldData) return [newItem];
+        return [newItem, ...oldData];
+      });
+      
+      // Then invalidate to ensure sync with server
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      
+      // Close scanner
+      setShowBarcodeScanner(false);
     },
     onError: () => {
       toast({
@@ -63,6 +73,7 @@ export default function Home() {
         description: "Failed to add product",
         variant: "destructive",
       });
+      setShowBarcodeScanner(false);
     },
   });
 
@@ -90,6 +101,8 @@ export default function Home() {
 
   // Handle barcode scan result
   const handleBarcodeScan = (barcode: string) => {
+    // Close scanner immediately for better UX
+    setShowBarcodeScanner(false);
     createItemFromBarcodeMutation.mutate(barcode);
   };
 
