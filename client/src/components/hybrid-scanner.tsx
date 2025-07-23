@@ -332,18 +332,9 @@ export function HybridScanner({ onScanResult, onClose }: HybridScannerProps) {
                   className="hidden"
                 />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className={`w-48 h-24 border-2 border-solid rounded-lg opacity-90 shadow-lg ${
-                    scannerType === 'zxing' ? 'border-blue-500' : 'border-green-500'
-                  }`}>
-                    <div className={`absolute -top-6 left-1/2 transform -translate-x-1/2 text-white text-xs px-2 py-1 rounded ${
-                      scannerType === 'zxing' ? 'bg-blue-500' : 'bg-green-500'
-                    }`}>
-                      {scannerType === 'zxing' ? 'ZXing Active' : 'jsQR Active'}
-                    </div>
+                  <div className="w-48 h-24 border-2 border-blue-500 border-solid rounded-lg opacity-90 shadow-lg">
                     <div className="absolute inset-0 overflow-hidden rounded-lg">
-                      <div className={`absolute w-full h-0.5 animate-pulse ${
-                        scannerType === 'zxing' ? 'bg-blue-400' : 'bg-green-400'
-                      }`}></div>
+                      <div className="absolute w-full h-0.5 bg-blue-400 animate-pulse"></div>
                     </div>
                   </div>
                 </div>
