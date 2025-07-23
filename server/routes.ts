@@ -9,6 +9,7 @@ import {
   updateUserToUserRatingSchema
 } from "@shared/schema";
 import { z } from "zod";
+import { BarcodeService } from "./barcode-service";
 
 interface WikipediaSearchResult {
   title: string;
@@ -390,6 +391,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid data", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to rate user" });
+    }
+  });
+
+  // Barcode lookup endpoint
+  app.get("/api/barcode/:code", async (req, res) => {
+    try {
+      const { code } = req.params;
+      
+      if (!code || code.length < 8) {
+        return res.status(400).json({ message: "Invalid barcode format" });
+      }
+
+      const productInfo = await BarcodeService.lookupProduct(code);
+      
+      if (!productInfo) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+
+      res.json(productInfo);
+    } catch (error) {
+      console.error("Barcode lookup error:", error);
+      res.status(500).json({ message: "Failed to lookup barcode" });
+    }
+  });
+
+  // Create item from barcode scan
+  app.post("/api/items/from-barcode", async (req, res) => {
+    try {
+      const { barcode } = req.body;
+      
+      if (!barcode) {
+        return res.status(400).json({ message: "Barcode is required" });
+      }
+
+      // First check if item with this barcode already exists
+      const allItems = await storage.getItems();
+      const existingItem = allItems.find(item => 
+        item.description?.includes(`barcode ${barcode}`) || 
+        item.name.includes(barcode)
+      );
+
+      if (existingItem) {
+        return res.json(existingItem);
+      }
+
+      // Lookup product information
+      const productInfo = await BarcodeService.lookupProduct(barcode);
+      
+      if (!productInfo) {
+        return res.status(404).json({ message: "Product not found for barcode" });
+      }
+
+      // Create new item from product info
+      const newItem = await storage.createItem({
+        name: productInfo.name,
+        description: `${productInfo.description} (Barcode: ${barcode})`,
+        imageUrl: productInfo.imageUrl || null,
+        wikipediaUrl: null,
+        isUser: false,
+        userId: null
+      });
+
+      res.json(newItem);
+    } catch (error) {
+      console.error("Create item from barcode error:", error);
+      res.status(500).json({ message: "Failed to create item from barcode" });
     }
   });
 

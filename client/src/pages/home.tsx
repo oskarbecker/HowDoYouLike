@@ -1,24 +1,28 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, X, Scan } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RatingCard } from "@/components/rating-card";
+import { BarcodeScanner } from "@/components/barcode-scanner";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/freigestellt_1753263735519.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
   const [combinedFilter, setCombinedFilter] = useState("all-recent");
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
 
   const queryClient = useQueryClient();
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
+  const { toast } = useToast();
 
   // Query for all items
   const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
@@ -46,6 +50,26 @@ export default function Home() {
     },
   });
 
+  // Mutation to create item from barcode
+  const createItemFromBarcodeMutation = useMutation({
+    mutationFn: (barcode: string) =>
+      apiRequest("/api/items/from-barcode", "POST", { barcode }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      toast({
+        title: "Product Added",
+        description: "Product has been added successfully",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to add product",
+        variant: "destructive",
+      });
+    },
+  });
+
   const getRandomItems = async () => {
     await refetch();
   };
@@ -66,6 +90,11 @@ export default function Home() {
   // Handle clearing search
   const clearSearch = () => {
     setSearchQuery("");
+  };
+
+  // Handle barcode scan result
+  const handleBarcodeScan = (barcode: string) => {
+    createItemFromBarcodeMutation.mutate(barcode);
   };
 
   // Combined results from existing items and Wikipedia
@@ -216,14 +245,15 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="relative flex-1 max-w-2xl">
-            <Input
-              type="text"
-              placeholder="Search..."
-              className="pr-12"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+          <div className="flex gap-3 flex-1 max-w-2xl">
+            <div className="relative flex-1">
+              <Input
+                type="text"
+                placeholder="Search..."
+                className="pr-12"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             
             {searchQuery ? (
               // Show X icon when there's text in search bar
@@ -251,9 +281,18 @@ export default function Home() {
                 </Select>
               </div>
             )}
+            </div>
+            
+            {/* Barcode Scanner Button */}
+            <Button 
+              onClick={() => setShowBarcodeScanner(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white"
+              disabled={createItemFromBarcodeMutation.isPending}
+            >
+              <Scan className="w-4 h-4" />
+              <span className="hidden sm:inline">Scan</span>
+            </Button>
           </div>
-
-
         </div>
 
         {isLoading || (searchQuery.length > 2 && wikipediaSearchQuery.isLoading) ? (
@@ -284,6 +323,14 @@ export default function Home() {
           </div>
         )}
       </main>
+      
+      {/* Barcode Scanner Modal */}
+      {showBarcodeScanner && (
+        <BarcodeScanner
+          onScanResult={handleBarcodeScan}
+          onClose={() => setShowBarcodeScanner(false)}
+        />
+      )}
     </div>
   );
 }

@@ -35,6 +35,10 @@ Preferred communication style: Simple, everyday language.
 ✓ **Unified Item System**: Extended items table with isUser and userId fields to distinguish user items from regular items
 ✓ **Streamlined Filter Menu**: Simplified dropdown to essential options - All Items (Recent/Oldest/Rating High-Low), All Users
 ✓ **Self-Rating System**: Added "You" user item with full self-rating capability and real-time header display updates
+✓ **Barcode Scanning Feature**: Implemented mobile-friendly barcode scanner using jsQR library with camera access
+✓ **Product Lookup Integration**: Added UPCitemdb API integration for automatic product information retrieval from barcodes
+✓ **Auto-Product Creation**: Scanned products automatically become rateable items in the discovery system
+✓ **Scanner UI Component**: Clean modal interface with camera preview and scanning guides for mobile devices
 
 ## System Architecture
 
@@ -76,6 +80,8 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/my-ratings` - Get user's rated items only
 - `GET /api/wikipedia/search` - Search Wikipedia for items with images
 - `POST /api/items/from-wikipedia` - Create item from Wikipedia search result with image
+- `GET /api/barcode/:code` - Lookup product information from barcode using UPCitemdb API
+- `POST /api/items/from-barcode` - Create item from barcode scan with automatic product lookup
 
 ### UI Components
 - **RatingCard**: Displays individual items with multi-user rating functionality, Wikipedia images, and average ratings
