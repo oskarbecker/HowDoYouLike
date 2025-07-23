@@ -179,7 +179,7 @@ export function RatingCard({ item }: RatingCardProps) {
       
       <CardContent className="pt-0">
         {/* Average Rating Display */}
-        <div className="flex items-center justify-end mb-4">
+        <div className="flex flex-col items-end mb-4">
           <div className="flex items-center space-x-1">
             <span className={`text-lg font-semibold ${
               item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
@@ -205,6 +205,9 @@ export function RatingCard({ item }: RatingCardProps) {
             }`}>
               /10
             </span>
+          </div>
+          <div className="text-sm text-slate-500 mt-1">
+            # {item.totalRatings || 0}
           </div>
         </div>
         
