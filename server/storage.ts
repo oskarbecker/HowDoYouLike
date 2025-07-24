@@ -3,16 +3,19 @@ import {
   userRatings, 
   users,
   userToUserRatings,
+  follows,
   type Item, 
   type UserRating, 
   type User,
   type UserToUserRating,
+  type Follow,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
   type InsertUser,
   type InsertUserToUserRating,
   type UpdateUserToUserRating,
+  type InsertFollow,
   type ItemWithRating,
   type UserWithRating
 } from "@shared/schema";
@@ -45,6 +48,15 @@ export interface IStorage {
   updateUserToUserRating(raterId: number, ratedUserId: number, rating: UpdateUserToUserRating): Promise<UserToUserRating | undefined>;
   getUserRatingsReceived(userId: number): Promise<UserToUserRating[]>;
   
+  // Follow management
+  isUserFollowing(followerId: number, itemId: number): Promise<boolean>;
+  followItem(follow: InsertFollow): Promise<Follow>;
+  unfollowItem(followerId: number, itemId: number): Promise<boolean>;
+  getFollowerCount(itemId: number): Promise<number>;
+  
+  // View tracking
+  incrementItemViews(itemId: number): Promise<void>;
+  
   // Combined operations
   getItemsWithRatings(): Promise<ItemWithRating[]>;
   getRatedItems(): Promise<ItemWithRating[]>;
@@ -55,10 +67,12 @@ export class MemStorage implements IStorage {
   private userRatings: Map<number, UserRating>;
   private users: Map<number, User>;
   private userToUserRatings: Map<number, UserToUserRating>;
+  private follows: Map<number, Follow>;
   private currentItemId: number;
   private currentRatingId: number;
   private currentUserId: number;
   private currentUserToUserRatingId: number;
+  private currentFollowId: number;
   private currentUserIndex: number = 1; // Simulates current logged-in user
 
   constructor() {
@@ -66,10 +80,12 @@ export class MemStorage implements IStorage {
     this.userRatings = new Map();
     this.users = new Map();
     this.userToUserRatings = new Map();
+    this.follows = new Map();
     this.currentItemId = 1;
     this.currentRatingId = 1;
     this.currentUserId = 1;
     this.currentUserToUserRatingId = 1;
+    this.currentFollowId = 1;
     this.initializeDefaultData();
   }
 
@@ -296,12 +312,22 @@ export class MemStorage implements IStorage {
         ? ratingsArray.reduce((sum, rating) => sum + rating, 0) / ratingsArray.length
         : undefined;
       
+      // Check if current user is following this item
+      const isFollowing = Array.from(this.follows.values())
+        .some(follow => follow.followerId === 1 && follow.followedItemId === item.id);
+
+      // Get follower count
+      const followerCount = Array.from(this.follows.values())
+        .filter(follow => follow.followedItemId === item.id).length;
+
       return {
         ...item,
         userRating,
         hasRated: !!userRating,
         averageRating,
-        totalRatings: ratingsArray.length
+        totalRatings: ratingsArray.length,
+        isFollowing,
+        followerCount
       };
     });
   }
@@ -401,6 +427,52 @@ export class MemStorage implements IStorage {
     return Array.from(this.userToUserRatings.values())
       .filter(rating => rating.ratedUserId === userId)
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  }
+
+  // Follow management
+  async isUserFollowing(followerId: number, itemId: number): Promise<boolean> {
+    return Array.from(this.follows.values())
+      .some(follow => follow.followerId === followerId && follow.followedItemId === itemId);
+  }
+
+  async followItem(insertFollow: InsertFollow): Promise<Follow> {
+    const id = this.currentFollowId++;
+    const follow: Follow = {
+      id,
+      followerId: insertFollow.followerId,
+      followedItemId: insertFollow.followedItemId,
+      createdAt: new Date(),
+    };
+    this.follows.set(id, follow);
+    return follow;
+  }
+
+  async unfollowItem(followerId: number, itemId: number): Promise<boolean> {
+    const followToRemove = Array.from(this.follows.values())
+      .find(follow => follow.followerId === followerId && follow.followedItemId === itemId);
+    
+    if (followToRemove) {
+      this.follows.delete(followToRemove.id);
+      return true;
+    }
+    return false;
+  }
+
+  async getFollowerCount(itemId: number): Promise<number> {
+    return Array.from(this.follows.values())
+      .filter(follow => follow.followedItemId === itemId).length;
+  }
+
+  // View tracking
+  async incrementItemViews(itemId: number): Promise<void> {
+    const item = this.items.get(itemId);
+    if (item) {
+      const updatedItem: Item = {
+        ...item,
+        views: (item.views || 0) + 1,
+      };
+      this.items.set(itemId, updatedItem);
+    }
   }
 }
 

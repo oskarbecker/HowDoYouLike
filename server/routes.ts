@@ -6,7 +6,8 @@ import {
   insertUserRatingSchema, 
   updateUserRatingSchema,
   insertUserToUserRatingSchema,
-  updateUserToUserRatingSchema
+  updateUserToUserRatingSchema,
+  insertFollowSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
@@ -135,6 +136,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid item ID" });
       }
 
+      // Increment view count
+      await storage.incrementItemViews(id);
+
       const item = await storage.getItem(id);
       if (!item) {
         return res.status(404).json({ message: "Item not found" });
@@ -182,12 +186,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Get follow information
+      const isFollowing = await storage.isUserFollowing(1, id);
+      const followerCount = await storage.getFollowerCount(id);
+
       const itemWithRating = {
         ...item,
         userRating,
         hasRated: !!userRating,
         averageRating,
-        totalRatings
+        totalRatings,
+        isFollowing,
+        followerCount
       };
 
       res.json(itemWithRating);
@@ -581,6 +591,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: "Test failed", 
         error: error instanceof Error ? error.message : "Unknown error" 
       });
+    }
+  });
+
+  // Follow/unfollow item
+  app.post("/api/items/:id/follow", async (req, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      if (isNaN(itemId)) {
+        return res.status(400).json({ message: "Invalid item ID" });
+      }
+
+      const followerId = 1; // Current user ID in MemStorage
+
+      // Check if item exists
+      const item = await storage.getItem(itemId);
+      if (!item) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+
+      // Check if already following
+      const isAlreadyFollowing = await storage.isUserFollowing(followerId, itemId);
+      if (isAlreadyFollowing) {
+        return res.status(409).json({ message: "Already following this item" });
+      }
+
+      // Create follow relationship
+      const follow = await storage.followItem({
+        followerId,
+        followedItemId: itemId
+      });
+
+      res.json({ success: true, follow });
+    } catch (error) {
+      console.error("Follow item error:", error);
+      res.status(500).json({ message: "Failed to follow item" });
+    }
+  });
+
+  app.delete("/api/items/:id/follow", async (req, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      if (isNaN(itemId)) {
+        return res.status(400).json({ message: "Invalid item ID" });
+      }
+
+      const followerId = 1; // Current user ID in MemStorage
+
+      // Unfollow the item
+      const success = await storage.unfollowItem(followerId, itemId);
+      
+      if (!success) {
+        return res.status(404).json({ message: "Not currently following this item" });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Unfollow item error:", error);
+      res.status(500).json({ message: "Failed to unfollow item" });
     }
   });
 
