@@ -37,15 +37,6 @@ export function RatingCard({ item }: RatingCardProps) {
       }
     },
     onSuccess: (newRating) => {
-      // Update all caches to show the new/updated item
-      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/my-ratings"] });
-      
-      // If this is a user item rating, also invalidate current user data
-      if (item.isUser) {
-        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-      }
-      
       // Helper function to calculate new average ratings
       const updateItemWithNewRating = (oldItem: any) => {
         if (oldItem.id !== item.id) return oldItem;
@@ -97,6 +88,11 @@ export function RatingCard({ item }: RatingCardProps) {
           });
         }
       });
+      
+      // Only invalidate user data for progress tracking, not items data
+      if (item.isUser) {
+        queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      }
     },
     onError: (error) => {
       toast({
