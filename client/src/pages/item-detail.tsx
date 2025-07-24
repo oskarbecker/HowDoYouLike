@@ -178,126 +178,127 @@ export default function ItemDetail() {
 
         {/* Main Item Card */}
         <Card className="mb-6">
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
-                  {item.name}
-                </CardTitle>
-                <p className="text-gray-600 text-lg mb-4">{item.description}</p>
-                
-                {/* Average Rating Display */}
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-1">
-                    <span className={`text-xl font-semibold ${
-                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      Ø
-                    </span>
-                    <span className={`text-xl font-semibold ${
-                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      {item.averageRating !== null && item.averageRating !== undefined 
-                        ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
-                        : "-"
-                      }
-                    </span>
-                    <span className={`text-xl font-semibold ${
-                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      /10
-                    </span>
-                  </div>
-                  <div className="text-lg text-slate-500">
-                    # {item.totalRatings || 0}
-                  </div>
-                </div>
-              </div>
-              {item.isUser && (
-                <Badge variant="secondary" className="ml-4">
-                  User
-                </Badge>
-              )}
-            </div>
-          </CardHeader>
-          
-          <CardContent className="space-y-6">
-            {/* Image */}
+          <CardContent className="p-0">
+            {/* Image at top */}
             {item.imageUrl ? (
               <div className="relative">
                 <img
                   src={item.imageUrl}
                   alt={item.name}
-                  className="w-full max-w-md mx-auto rounded-lg shadow-lg"
-                  style={{ maxHeight: "400px", objectFit: "cover" }}
+                  className="w-full rounded-t-lg"
+                  style={{ maxHeight: "500px", objectFit: "cover" }}
                 />
               </div>
             ) : (
-              <div className="w-full max-w-md mx-auto h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+              <div className="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
                 <span className="text-gray-500">No picture available</span>
               </div>
             )}
-
-            {/* Rating Section */}
-            <div className="bg-gray-50 rounded-lg p-6">
-              <div className="flex flex-col items-center space-y-4">
-                <RatingInput
-                  value={item.userRating?.rating || 0}
-                  onChange={handleRating}
-                  disabled={rateMutation.isPending}
-                />
-                
-                {item.userRating && (
-                  <p className="text-sm text-gray-600">
-                    Your rating: {item.userRating.rating}/10
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Wikipedia Content */}
-            {wikipediaContent && (
-              <div className="bg-white border rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
-                <div className="prose prose-gray max-w-none">
-                  <p className="text-gray-700 leading-relaxed whitespace-pre-line">
-                    {wikipediaContent}
-                  </p>
-                </div>
-                
-                {item.wikipediaUrl && (
-                  <div className="mt-6 pt-4 border-t">
-                    <a
-                      href={item.wikipediaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium"
-                    >
-                      Read more on Wikipedia
-                      <ExternalLink className="w-4 h-4 ml-1" />
-                    </a>
+            
+            {/* Information below image */}
+            <div className="p-6 space-y-6">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
+                    {item.name}
+                  </CardTitle>
+                  <p className="text-gray-600 text-lg mb-4">{item.description}</p>
+                  
+                  {/* Average Rating Display */}
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-1">
+                      <span className={`text-xl font-semibold ${
+                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                          ? 'text-red-500' 
+                          : 'text-yellow-500'
+                      }`}>
+                        Ø
+                      </span>
+                      <span className={`text-xl font-semibold ${
+                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                          ? 'text-red-500' 
+                          : 'text-yellow-500'
+                      }`}>
+                        {item.averageRating !== null && item.averageRating !== undefined 
+                          ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                          : "-"
+                        }
+                      </span>
+                      <span className={`text-xl font-semibold ${
+                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                          ? 'text-red-500' 
+                          : 'text-yellow-500'
+                      }`}>
+                        /10
+                      </span>
+                    </div>
+                    <div className="text-lg text-slate-500">
+                      # {item.totalRatings || 0}
+                    </div>
                   </div>
+                </div>
+                {item.isUser && (
+                  <Badge variant="secondary" className="ml-4">
+                    User
+                  </Badge>
                 )}
               </div>
-            )}
 
-            {/* Item Info */}
-            <div className="bg-white border rounded-lg p-6">
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Item Information</h3>
-              <div className="space-y-2 text-sm text-gray-600">
-                <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
-                {item.isUser && (
-                  <p><span className="font-medium">Type:</span> User Profile</p>
-                )}
-                {!item.isUser && item.wikipediaUrl && (
-                  <p><span className="font-medium">Source:</span> Wikipedia</p>
-                )}
+              {/* Rating Section */}
+              <div className="bg-gray-50 rounded-lg p-6">
+                <div className="flex flex-col items-center space-y-4">
+                  <RatingInput
+                    value={item.userRating?.rating || 0}
+                    onChange={handleRating}
+                    disabled={rateMutation.isPending}
+                  />
+                  
+                  {item.userRating && (
+                    <p className="text-sm text-gray-600">
+                      Your rating: {item.userRating.rating}/10
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Wikipedia Content */}
+              {wikipediaContent && (
+                <div className="bg-white border rounded-lg p-6">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
+                  <div className="prose prose-gray max-w-none">
+                    <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                      {wikipediaContent}
+                    </p>
+                  </div>
+                  
+                  {item.wikipediaUrl && (
+                    <div className="mt-6 pt-4 border-t">
+                      <a
+                        href={item.wikipediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium"
+                      >
+                        Read more on Wikipedia
+                        <ExternalLink className="w-4 h-4 ml-1" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Item Info */}
+              <div className="bg-white border rounded-lg p-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">Item Information</h3>
+                <div className="space-y-2 text-sm text-gray-600">
+                  <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
+                  {item.isUser && (
+                    <p><span className="font-medium">Type:</span> User Profile</p>
+                  )}
+                  {!item.isUser && item.wikipediaUrl && (
+                    <p><span className="font-medium">Source:</span> Wikipedia</p>
+                  )}
+                </div>
               </div>
             </div>
           </CardContent>
