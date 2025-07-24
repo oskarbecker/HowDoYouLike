@@ -261,21 +261,20 @@ export default function ItemDetail() {
                         }
                       </span>
                     </div>
+                    
                     <div className="text-lg text-slate-500 flex items-center space-x-1">
                       <span>#</span>
                       <span>{item.totalRatings || 0}</span>
                     </div>
 
-                    {/* Social Stats */}
-                    <div className="flex flex-col items-end space-y-1 text-sm text-slate-500">
-                      <div className="flex items-center space-x-1">
-                        <Eye className="w-4 h-4" />
-                        <span>{item.views || 0}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Users className="w-4 h-4" />
-                        <span>{item.followerCount || 0}</span>
-                      </div>
+                    <div className="flex items-center space-x-1 text-sm text-slate-500">
+                      <Eye className="w-4 h-4" />
+                      <span>{item.views || 0}</span>
+                    </div>
+                    
+                    <div className="flex items-center space-x-1 text-sm text-slate-500">
+                      <Users className="w-4 h-4" />
+                      <span>{item.followerCount || 0}</span>
                     </div>
                   </div>
                 </div>
