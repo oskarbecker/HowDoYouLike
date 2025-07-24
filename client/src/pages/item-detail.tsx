@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -112,33 +112,40 @@ export default function ItemDetail() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative flex items-center h-16">
             {/* Current User Rating - Left Side */}
-            <div className="flex items-center space-x-2 min-w-0 flex-shrink-0">
+            <div className="flex items-center space-x-3 min-w-0 flex-shrink-0">
               {userLoading ? (
                 <div className="text-sm text-slate-400">Loading...</div>
               ) : currentUser ? (
-                <div className="flex flex-col items-start">
-                  <div className="text-sm font-medium text-slate-700 truncate">{currentUser.name}</div>
-                  <div className="flex items-center space-x-1">
-                    <span className={`text-sm font-semibold ${
-                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      Ø
-                    </span>
-                    <span className={`text-sm font-semibold ${
-                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      {currentUser.averageRating !== null && currentUser.averageRating !== undefined 
-                        ? (currentUser.averageRating % 1 === 0 ? currentUser.averageRating.toString() : currentUser.averageRating.toFixed(1))
-                        : "-"
-                      }
-                    </span>
-                    <span className="text-xs text-slate-500 ml-1">
-                      (#{currentUser.totalRatings || 0})
-                    </span>
+                <div className="flex items-center space-x-3">
+                  {/* User Avatar Placeholder */}
+                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center">
+                    <User className="w-6 h-6 text-slate-500" />
+                  </div>
+                  
+                  {/* Rating Info */}
+                  <div className="flex flex-col items-start">
+                    <div className="flex items-center space-x-1">
+                      <span className={`text-sm font-semibold ${
+                        currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                          ? 'text-red-500' 
+                          : 'text-yellow-500'
+                      }`}>
+                        Ø
+                      </span>
+                      <span className={`text-sm font-semibold ${
+                        currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                          ? 'text-red-500' 
+                          : 'text-yellow-500'
+                      }`}>
+                        {currentUser.averageRating !== null && currentUser.averageRating !== undefined 
+                          ? (currentUser.averageRating % 1 === 0 ? currentUser.averageRating.toString() : currentUser.averageRating.toFixed(1))
+                          : "-"
+                        }
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-500">
+                      #{currentUser.totalRatings || 0}
+                    </div>
                   </div>
                 </div>
               ) : null}
@@ -161,8 +168,6 @@ export default function ItemDetail() {
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto p-4">
-        
-
         {/* Main Item Card */}
         <Card className="mb-6">
           <CardContent className="p-0">
