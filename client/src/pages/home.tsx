@@ -265,12 +265,17 @@ export default function Home() {
                 <div className="relative">
                   <Heart className="w-6 h-6 text-red-500" />
                   <div 
-                    className="absolute inset-0 overflow-hidden"
+                    className="absolute inset-0 overflow-hidden transition-all duration-300"
                     style={{
-                      clipPath: `inset(${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}% 0 0 0)`
+                      height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
+                      top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
                     }}
                   >
-                    <Heart className="w-6 h-6 text-red-500 fill-current" />
+                    <Heart className="w-6 h-6 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%)` }} />
+                  </div>
+                  {/* Debug info - remove later */}
+                  <div className="absolute -bottom-6 -right-2 text-xs text-gray-500 whitespace-nowrap">
+                    {currentUser.ratedItemsCount || 0}/25 ({Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100)}%)
                   </div>
                 </div>
               ) : null}
