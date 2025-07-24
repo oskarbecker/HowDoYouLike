@@ -189,13 +189,17 @@ export default function ItemDetail() {
               {userLoading ? (
                 <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
               ) : currentUser ? (
-                <Heart 
-                  className={`w-6 h-6 ${
-                    (currentUser.ratedItemsCount || 0) >= 25 
-                      ? 'text-red-500 fill-current' 
-                      : 'text-red-500'
-                  }`}
-                />
+                <div className="relative">
+                  <Heart className="w-6 h-6 text-red-500" />
+                  <div 
+                    className="absolute inset-0 overflow-hidden"
+                    style={{
+                      clipPath: `inset(${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}% 0 0 0)`
+                    }}
+                  >
+                    <Heart className="w-6 h-6 text-red-500 fill-current" />
+                  </div>
+                </div>
               ) : null}
             </div>
           </div>
