@@ -1,11 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { RatingInput } from "@/components/rating-input";
+import { Link } from "wouter";
 import type { ItemWithRating } from "@shared/schema";
 
 interface RatingCardProps {
@@ -108,7 +107,11 @@ export function RatingCard({ item }: RatingCardProps) {
     },
   });
 
-  const handleRatingChange = (rating: number) => {
+  const handleRatingChange = (rating: number, e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
     ratingMutation.mutate(rating);
   };
 
@@ -126,8 +129,9 @@ export function RatingCard({ item }: RatingCardProps) {
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
-      <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center">
+    <Link href={`/item/${item.id}`}>
+      <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer group">
+        <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center group-hover:bg-gray-50 transition-colors">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -161,22 +165,8 @@ export function RatingCard({ item }: RatingCardProps) {
           </div>
           
           <div className="flex items-center space-x-2">
-            
-            
-            {item.wikipediaUrl && (
-              <Button
-                variant="ghost"
-                size="sm"
-                asChild
-              >
-                <a
-                  href={item.wikipediaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              </Button>
+            {item.isUser && (
+              <Badge variant="secondary">User</Badge>
             )}
           </div>
         </div>
@@ -217,7 +207,7 @@ export function RatingCard({ item }: RatingCardProps) {
         </div>
         
         {/* Interactive Rating */}
-        <div className="mb-2">
+        <div className="mb-2" onClick={(e) => e.stopPropagation()}>
           <RatingInput
             value={item.userRating?.rating || 0}
             onChange={handleRatingChange}
@@ -225,6 +215,7 @@ export function RatingCard({ item }: RatingCardProps) {
           />
         </div>
       </CardContent>
-    </Card>
+      </Card>
+    </Link>
   );
 }

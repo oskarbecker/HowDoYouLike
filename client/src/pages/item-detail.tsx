@@ -1,0 +1,229 @@
+import { useParams, Link } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { RatingInput } from "@/components/rating-input";
+import type { ItemWithRating } from "@shared/schema";
+import { apiRequest } from "@/lib/queryClient";
+import { useCurrentUser } from "@/hooks/use-current-user";
+
+export default function ItemDetail() {
+  const { id } = useParams();
+  const queryClient = useQueryClient();
+  const { user: currentUser } = useCurrentUser();
+
+  // Query for single item
+  const { data: item, isLoading } = useQuery<ItemWithRating>({
+    queryKey: ["/api/items", id],
+    queryFn: async () => {
+      const response = await fetch(`/api/items/${id}`);
+      if (!response.ok) throw new Error('Item not found');
+      return response.json();
+    },
+  });
+
+  // Query for Wikipedia content if item has Wikipedia URL
+  const { data: wikipediaContent } = useQuery({
+    queryKey: ["/api/wikipedia/content", item?.name],
+    queryFn: async () => {
+      if (!item?.wikipediaUrl) return null;
+      
+      const title = item.wikipediaUrl.split('/wiki/')[1];
+      const response = await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&titles=${encodeURIComponent(title)}&prop=extracts&exintro&explaintext&origin=*`);
+      
+      if (!response.ok) return null;
+      const data = await response.json();
+      
+      if (data.query && data.query.pages) {
+        const pages = Object.values(data.query.pages) as any[];
+        const page = pages[0];
+        if (page && page.extract) {
+          return page.extract;
+        }
+      }
+      return null;
+    },
+    enabled: !!item?.wikipediaUrl,
+    staleTime: 30 * 60 * 1000, // 30 minutes
+  });
+
+  // Rating mutation
+  const rateMutation = useMutation({
+    mutationFn: (rating: number) =>
+      apiRequest("POST", `/api/items/${id}/rate`, { rating }),
+    onSuccess: (updatedItem) => {
+      // Update the item detail cache
+      queryClient.setQueryData(["/api/items", id], updatedItem);
+      
+      // Update the items list cache if it exists
+      queryClient.setQueryData(["/api/items"], (oldData: ItemWithRating[] | undefined) => {
+        if (!oldData) return oldData;
+        return oldData.map(item => 
+          item.id === parseInt(id!) ? updatedItem : item
+        );
+      });
+    },
+  });
+
+  const handleRating = (rating: number) => {
+    rateMutation.mutate(rating);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-4xl mx-auto">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded mb-6"></div>
+            <div className="h-64 bg-gray-200 rounded mb-6"></div>
+            <div className="h-32 bg-gray-200 rounded"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!item) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+        <div className="max-w-4xl mx-auto">
+          <Link href="/">
+            <Button variant="ghost" className="mb-6">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Items
+            </Button>
+          </Link>
+          <Card>
+            <CardContent className="p-8 text-center">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Item Not Found</h2>
+              <p className="text-gray-600">The item you're looking for doesn't exist.</p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
+      <div className="max-w-4xl mx-auto">
+        {/* Back Button */}
+        <Link href="/">
+          <Button variant="ghost" className="mb-6">
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Items
+          </Button>
+        </Link>
+
+        {/* Main Item Card */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
+                  {item.name}
+                </CardTitle>
+                <p className="text-gray-600 text-lg">{item.description}</p>
+              </div>
+              {item.isUser && (
+                <Badge variant="secondary" className="ml-4">
+                  User
+                </Badge>
+              )}
+            </div>
+          </CardHeader>
+          
+          <CardContent className="space-y-6">
+            {/* Image */}
+            {item.imageUrl ? (
+              <div className="relative">
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className="w-full max-w-md mx-auto rounded-lg shadow-lg"
+                  style={{ maxHeight: "400px", objectFit: "cover" }}
+                />
+              </div>
+            ) : (
+              <div className="w-full max-w-md mx-auto h-64 bg-gray-100 rounded-lg flex items-center justify-center">
+                <span className="text-gray-500">No picture available</span>
+              </div>
+            )}
+
+            {/* Rating Section */}
+            <div className="bg-gray-50 rounded-lg p-6">
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">Rate this item</h3>
+              
+              <div className="flex flex-col items-center space-y-4">
+                <RatingInput
+                  value={item.userRating?.rating || 0}
+                  onChange={handleRating}
+                  disabled={rateMutation.isPending}
+                />
+                
+                {item.userRating && (
+                  <p className="text-sm text-gray-600">
+                    Your rating: {item.userRating.rating}/10
+                  </p>
+                )}
+                
+                {item.averageRating !== null && item.averageRating !== undefined && (
+                  <div className="text-center">
+                    <p className="text-lg font-medium text-gray-900">
+                      Average: {item.averageRating.toFixed(1)}/10
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Based on {item.totalRatings} rating{item.totalRatings !== 1 ? 's' : ''}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Wikipedia Content */}
+            {wikipediaContent && (
+              <div className="bg-white border rounded-lg p-6">
+                <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
+                <div className="prose prose-gray max-w-none">
+                  <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                    {wikipediaContent}
+                  </p>
+                </div>
+                
+                {item.wikipediaUrl && (
+                  <div className="mt-6 pt-4 border-t">
+                    <a
+                      href={item.wikipediaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium"
+                    >
+                      Read more on Wikipedia
+                      <ExternalLink className="w-4 h-4 ml-1" />
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Item Info */}
+            <div className="bg-white border rounded-lg p-6">
+              <h3 className="text-xl font-semibold text-gray-900 mb-4">Item Information</h3>
+              <div className="space-y-2 text-sm text-gray-600">
+                <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
+                {item.isUser && (
+                  <p><span className="font-medium">Type:</span> User Profile</p>
+                )}
+                {!item.isUser && item.wikipediaUrl && (
+                  <p><span className="font-medium">Source:</span> Wikipedia</p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
