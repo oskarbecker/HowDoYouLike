@@ -52,12 +52,85 @@ export default function ItemDetail() {
 
   // Rating mutation
   const rateMutation = useMutation({
-    mutationFn: (rating: number) =>
-      apiRequest("POST", `/api/items/${id}/rate`, { rating }),
-    onSuccess: (updatedRating) => {
-      // Refetch item data to get updated averages and ratings
-      queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+    mutationFn: async (rating: number) => {
+      const response = await apiRequest("POST", `/api/items/${id}/rate`, { rating });
+      return await response.json();
+    },
+    onSuccess: (newRating) => {
+      // Update both individual item cache and items list cache with optimistic updates
+      queryClient.setQueryData(["/api/items", id], (oldItem: ItemWithRating | undefined) => {
+        if (!oldItem) return oldItem;
+        
+        // Calculate new average rating
+        const currentRatings = oldItem.totalRatings || 0;
+        const currentAverage = oldItem.averageRating || 0;
+        const oldUserRating = oldItem.userRating?.rating || 0;
+        const hadRating = oldItem.hasRated;
+        
+        let newAverage;
+        let newTotalRatings;
+        
+        if (hadRating) {
+          // User is updating their existing rating
+          const totalSum = currentAverage * currentRatings;
+          const newSum = totalSum - oldUserRating + newRating.rating;
+          newAverage = newSum / currentRatings;
+          newTotalRatings = currentRatings;
+        } else {
+          // User is adding a new rating
+          const totalSum = (currentAverage * currentRatings) + newRating.rating;
+          newTotalRatings = currentRatings + 1;
+          newAverage = totalSum / newTotalRatings;
+        }
+        
+        return {
+          ...oldItem,
+          userRating: newRating,
+          hasRated: true,
+          averageRating: newAverage,
+          totalRatings: newTotalRatings
+        };
+      });
+      
+      // Also update the items list cache
+      queryClient.setQueryData(["/api/items"], (oldItems: ItemWithRating[] | undefined) => {
+        if (!oldItems) return oldItems;
+        
+        return oldItems.map(oldItem => {
+          if (oldItem.id !== parseInt(id!)) return oldItem;
+          
+          // Use the same calculation logic
+          const currentRatings = oldItem.totalRatings || 0;
+          const currentAverage = oldItem.averageRating || 0;
+          const oldUserRating = oldItem.userRating?.rating || 0;
+          const hadRating = oldItem.hasRated;
+          
+          let newAverage;
+          let newTotalRatings;
+          
+          if (hadRating) {
+            const totalSum = currentAverage * currentRatings;
+            const newSum = totalSum - oldUserRating + newRating.rating;
+            newAverage = newSum / currentRatings;
+            newTotalRatings = currentRatings;
+          } else {
+            const totalSum = (currentAverage * currentRatings) + newRating.rating;
+            newTotalRatings = currentRatings + 1;
+            newAverage = totalSum / newTotalRatings;
+          }
+          
+          return {
+            ...oldItem,
+            userRating: newRating,
+            hasRated: true,
+            averageRating: newAverage,
+            totalRatings: newTotalRatings
+          };
+        });
+      });
+      
+      // Also update current user rating count
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
   });
 
