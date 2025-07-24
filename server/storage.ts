@@ -108,37 +108,49 @@ export class MemStorage implements IStorage {
         name: "Pizza",
         description: "Italian dish with dough, cheese, and toppings",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg/1200px-Eq_it-na_pizza-margherita_sep2005_sml.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Pizza"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Pizza",
+        isUser: false,
+        userId: null
       },
       {
         name: "Artificial Intelligence",
         description: "Technology that enables machines to simulate human intelligence",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Artificial-Intelligence.jpg/800px-Artificial-Intelligence.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence",
+        isUser: false,
+        userId: null
       },
       {
         name: "The Beatles",
         description: "Legendary British rock band from Liverpool",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/The_Beatles_members_at_New_York_City_in_1964.jpg/800px-The_Beatles_members_at_New_York_City_in_1964.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles",
+        isUser: false,
+        userId: null
       },
       {
         name: "Tokyo",
         description: "Capital city of Japan and largest metropolitan area",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/5c/Tokyo-skyline.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo",
+        isUser: false,
+        userId: null
       },
       {
         name: "Coffee",
         description: "Popular caffeinated beverage made from roasted beans",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.JPG/1200px-A_small_cup_of_coffee.JPG",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Coffee"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Coffee",
+        isUser: false,
+        userId: null
       },
       {
         name: "Leonardo da Vinci",
         description: "Renaissance polymath, artist, and inventor",
         imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg/800px-Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci"
+        wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci",
+        isUser: false,
+        userId: null
       }
     ];
     defaultItems.forEach(item => this.createItem(item));
@@ -184,6 +196,7 @@ export class MemStorage implements IStorage {
       wikipediaUrl: insertItem.wikipediaUrl || null,
       isUser: insertItem.isUser || false,
       userId: insertItem.userId || null,
+      views: 0,
       createdAt: now,
     };
     this.items.set(id, item);
@@ -379,6 +392,17 @@ export class MemStorage implements IStorage {
       averageRating,
       totalRatings: ratings.length
     };
+  }
+
+  async getUserRatedItemsCount(): Promise<number> {
+    // Count regular item ratings
+    const regularRatings = Array.from(this.userRatings.values()).length;
+    
+    // Count user-to-user ratings made by current user
+    const userToUserRatings = Array.from(this.userToUserRatings.values())
+      .filter(rating => rating.raterId === this.currentUserIndex).length;
+    
+    return regularRatings + userToUserRatings;
   }
 
   // User-to-user ratings

@@ -347,7 +347,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/user", async (req, res) => {
     try {
       const currentUser = await storage.getCurrentUser();
-      res.json(currentUser);
+      const ratedItemsCount = await storage.getUserRatedItemsCount();
+      res.json({ ...currentUser, ratedItemsCount });
     } catch (error) {
       res.status(500).json({ message: "Failed to get current user" });
     }

@@ -118,4 +118,5 @@ export type ItemWithRating = Item & {
 export type UserWithRating = User & {
   averageRating?: number;
   totalRatings?: number;
+  ratedItemsCount?: number;
 };

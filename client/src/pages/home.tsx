@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, X, Scan, User } from "lucide-react";
+import { ChevronDown, X, Scan, User, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -206,6 +206,28 @@ export default function Home() {
       <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative flex items-center h-16">
+            {/* Progress Heart - Far Left */}
+            <div className="flex items-center mr-4">
+              {userLoading ? (
+                <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
+              ) : currentUser ? (
+                <div className="relative">
+                  <Heart 
+                    className={`w-6 h-6 ${
+                      (currentUser.ratedItemsCount || 0) >= 25 
+                        ? 'text-red-500 fill-current' 
+                        : 'text-gray-300'
+                    }`}
+                  />
+                  {(currentUser.ratedItemsCount || 0) < 25 && (
+                    <div className="text-xs text-gray-500 absolute -bottom-2 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
+                      {currentUser.ratedItemsCount || 0}/25
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+
             {/* Current User Rating - Left Side */}
             <div className="flex items-center space-x-3 min-w-0 flex-shrink-0">
               {userLoading ? (
