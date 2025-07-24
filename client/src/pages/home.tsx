@@ -231,13 +231,6 @@ export default function Home() {
                         : "-"
                       }
                     </span>
-                    <span className={`text-sm font-semibold ${
-                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      /10
-                    </span>
                     <span className="text-xs text-slate-500 ml-1">
                       (#{currentUser.totalRatings || 0})
                     </span>

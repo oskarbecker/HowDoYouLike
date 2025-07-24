@@ -136,13 +136,6 @@ export default function ItemDetail() {
                         : "-"
                       }
                     </span>
-                    <span className={`text-sm font-semibold ${
-                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
-                        ? 'text-red-500' 
-                        : 'text-yellow-500'
-                    }`}>
-                      /10
-                    </span>
                     <span className="text-xs text-slate-500 ml-1">
                       (#{currentUser.totalRatings || 0})
                     </span>
@@ -231,13 +224,6 @@ export default function ItemDetail() {
                           ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
                           : "-"
                         }
-                      </span>
-                      <span className={`text-xl font-semibold ${
-                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                          ? 'text-red-500' 
-                          : 'text-yellow-500'
-                      }`}>
-                        /10
                       </span>
                     </div>
                     <div className="text-lg text-slate-500 mt-1">

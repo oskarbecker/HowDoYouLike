@@ -193,13 +193,6 @@ export function RatingCard({ item }: RatingCardProps) {
                 : "-"
               }
             </span>
-            <span className={`text-lg font-semibold ${
-              item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                ? 'text-red-500' 
-                : 'text-yellow-500'
-            }`}>
-              /10
-            </span>
           </div>
           <div className="text-sm text-slate-500 mt-1">
             # {item.totalRatings || 0}
