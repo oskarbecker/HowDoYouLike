@@ -203,9 +203,17 @@ export default function ItemDetail() {
                     {item.name}
                   </CardTitle>
                   <p className="text-gray-600 text-lg mb-4">{item.description}</p>
+                </div>
+                
+                <div className="flex flex-col items-end space-y-2 ml-4">
+                  {item.isUser && (
+                    <Badge variant="secondary">
+                      User
+                    </Badge>
+                  )}
                   
-                  {/* Average Rating Display */}
-                  <div className="flex items-center space-x-4">
+                  {/* Average Rating Display - Right Side */}
+                  <div className="flex flex-col items-end">
                     <div className="flex items-center space-x-1">
                       <span className={`text-xl font-semibold ${
                         item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
@@ -232,16 +240,11 @@ export default function ItemDetail() {
                         /10
                       </span>
                     </div>
-                    <div className="text-lg text-slate-500">
+                    <div className="text-lg text-slate-500 mt-1">
                       # {item.totalRatings || 0}
                     </div>
                   </div>
                 </div>
-                {item.isUser && (
-                  <Badge variant="secondary" className="ml-4">
-                    User
-                  </Badge>
-                )}
               </div>
 
               {/* Rating Section */}
