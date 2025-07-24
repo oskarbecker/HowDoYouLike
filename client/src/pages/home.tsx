@@ -273,9 +273,11 @@ export default function Home() {
                   >
                     <Heart className="w-6 h-6 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%)` }} />
                   </div>
-                  {/* Debug info - remove later */}
-                  <div className="absolute -bottom-6 -right-2 text-xs text-gray-500 whitespace-nowrap">
-                    {currentUser.ratedItemsCount || 0}/25 ({Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100)}%)
+                  {/* Percentage inside heart */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-xs font-bold text-white drop-shadow-sm">
+                      {Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100)}%
+                    </span>
                   </div>
                 </div>
               ) : null}
