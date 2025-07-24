@@ -261,8 +261,9 @@ export default function ItemDetail() {
                         }
                       </span>
                     </div>
-                    <div className="text-lg text-slate-500">
-                      #{item.totalRatings || 0}
+                    <div className="text-lg text-slate-500 flex items-center space-x-1">
+                      <span>#</span>
+                      <span>{item.totalRatings || 0}</span>
                     </div>
 
                     {/* Social Stats */}
