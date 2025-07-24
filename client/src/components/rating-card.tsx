@@ -19,27 +19,42 @@ export function RatingCard({ item }: RatingCardProps) {
     mutationFn: async (rating: number) => {
       // If this is a Wikipedia item (id > 9999000000), create it first
       if (item.id > 9999000000 && (item as any)._isWikipediaItem) {
-        const createResponse = await apiRequest("POST", `/api/items/from-wikipedia`, {
-          title: item.name,
-          snippet: item.description,
-          imageUrl: item.imageUrl,
-          pageid: (item as any)._wikipediaPageId,
-        });
-        const newItem = await createResponse.json();
-        
-        // Now rate the newly created item
-        const rateResponse = await apiRequest("POST", `/api/items/${newItem.id}/rate`, { rating });
-        return await rateResponse.json();
+        try {
+          const createResponse = await apiRequest("POST", `/api/items/from-wikipedia`, {
+            title: item.name,
+            snippet: item.description,
+            imageUrl: item.imageUrl,
+            pageid: (item as any)._wikipediaPageId,
+          });
+          const newItem = await createResponse.json();
+          
+          // Now rate the newly created item
+          const rateResponse = await apiRequest("POST", `/api/items/${newItem.id}/rate`, { rating });
+          return { ...await rateResponse.json(), newItemId: newItem.id };
+        } catch (error: any) {
+          // If item already exists (409 error), get the existing item and rate it
+          if (error.message?.includes('409')) {
+            const errorData = JSON.parse(error.message.split('409: ')[1] || '{}');
+            if (errorData.item) {
+              const rateResponse = await apiRequest("POST", `/api/items/${errorData.item.id}/rate`, { rating });
+              return { ...await rateResponse.json(), newItemId: errorData.item.id };
+            }
+          }
+          throw error;
+        }
       } else {
         // Regular item rating
         const response = await apiRequest("POST", `/api/items/${item.id}/rate`, { rating });
         return await response.json();
       }
     },
-    onSuccess: (newRating) => {
+    onSuccess: (result) => {
+      const newRating = result.rating ? result : result; // Handle both response formats
+      const actualItemId = result.newItemId || item.id; // Use new item ID if available
+      
       // Helper function to calculate new average ratings
       const updateItemWithNewRating = (oldItem: any) => {
-        if (oldItem.id !== item.id) return oldItem;
+        if (oldItem.id !== item.id && oldItem.id !== actualItemId) return oldItem;
         
         // Calculate new average rating
         const currentRatings = oldItem.totalRatings || 0;
@@ -65,6 +80,7 @@ export function RatingCard({ item }: RatingCardProps) {
         
         return {
           ...oldItem,
+          id: actualItemId, // Update to actual item ID
           userRating: newRating,
           hasRated: true,
           averageRating: newAverage,
