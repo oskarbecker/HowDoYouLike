@@ -246,8 +246,6 @@ export default function ItemDetail() {
 
             {/* Rating Section */}
             <div className="bg-gray-50 rounded-lg p-6">
-              <h3 className="text-xl font-semibold text-gray-900 mb-4">Rate this item</h3>
-              
               <div className="flex flex-col items-center space-y-4">
                 <RatingInput
                   value={item.userRating?.rating || 0}
