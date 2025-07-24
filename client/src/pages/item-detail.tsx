@@ -180,11 +180,44 @@ export default function ItemDetail() {
         <Card className="mb-6">
           <CardHeader>
             <div className="flex justify-between items-start">
-              <div>
+              <div className="flex-1">
                 <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
                   {item.name}
                 </CardTitle>
-                <p className="text-gray-600 text-lg">{item.description}</p>
+                <p className="text-gray-600 text-lg mb-4">{item.description}</p>
+                
+                {/* Average Rating Display */}
+                <div className="flex items-center space-x-4">
+                  <div className="flex items-center space-x-1">
+                    <span className={`text-xl font-semibold ${
+                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      Ø
+                    </span>
+                    <span className={`text-xl font-semibold ${
+                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      {item.averageRating !== null && item.averageRating !== undefined 
+                        ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                        : "-"
+                      }
+                    </span>
+                    <span className={`text-xl font-semibold ${
+                      item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      /10
+                    </span>
+                  </div>
+                  <div className="text-lg text-slate-500">
+                    # {item.totalRatings || 0}
+                  </div>
+                </div>
               </div>
               {item.isUser && (
                 <Badge variant="secondary" className="ml-4">
@@ -226,17 +259,6 @@ export default function ItemDetail() {
                   <p className="text-sm text-gray-600">
                     Your rating: {item.userRating.rating}/10
                   </p>
-                )}
-                
-                {item.averageRating !== null && item.averageRating !== undefined && (
-                  <div className="text-center">
-                    <p className="text-lg font-medium text-gray-900">
-                      Average: {item.averageRating.toFixed(1)}/10
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      Based on {item.totalRatings} rating{item.totalRatings !== 1 ? 's' : ''}
-                    </p>
-                  </div>
                 )}
               </div>
             </div>
