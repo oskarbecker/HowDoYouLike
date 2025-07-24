@@ -34,10 +34,18 @@ export function RatingCard({ item }: RatingCardProps) {
         } catch (error: any) {
           // If item already exists (409 error), get the existing item and rate it
           if (error.message?.includes('409')) {
-            const errorData = JSON.parse(error.message.split('409: ')[1] || '{}');
-            if (errorData.item) {
-              const rateResponse = await apiRequest("POST", `/api/items/${errorData.item.id}/rate`, { rating });
-              return { ...await rateResponse.json(), newItemId: errorData.item.id };
+            try {
+              const errorData = JSON.parse(error.message.split('409: ')[1] || '{}');
+              if (errorData.item) {
+                const rateResponse = await apiRequest("POST", `/api/items/${errorData.item.id}/rate`, { rating });
+                const ratingResult = await rateResponse.json();
+                return { ...ratingResult, newItemId: errorData.item.id };
+              }
+            } catch (parseError) {
+              // If we can't parse the error, try to find the item by name
+              console.log('Error parsing 409 response, trying to find item by name:', item.name);
+              // For now, we'll throw the original error and let the user try again
+              throw error;
             }
           }
           throw error;
