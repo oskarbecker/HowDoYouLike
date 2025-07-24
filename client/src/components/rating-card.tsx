@@ -125,9 +125,8 @@ export function RatingCard({ item }: RatingCardProps) {
   };
 
   return (
-    <Link href={`/item/${item.id}`}>
-      <Card className="hover:shadow-lg transition-all duration-200 cursor-pointer group">
-        <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center group-hover:bg-gray-50 transition-colors">
+    <Card className="hover:shadow-lg transition-all duration-200 group">
+      <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center group-hover:bg-gray-50 transition-colors">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -154,7 +153,11 @@ export function RatingCard({ item }: RatingCardProps) {
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h3 className="text-lg font-semibold text-slate-900 mb-2">{item.name}</h3>
+            <Link href={`/item/${item.id}`}>
+              <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors">
+                {item.name}
+              </h3>
+            </Link>
             {item.description && (
               <p className="text-sm text-slate-600 mb-3">{item.description}</p>
             )}
@@ -196,7 +199,7 @@ export function RatingCard({ item }: RatingCardProps) {
         </div>
         
         {/* Interactive Rating */}
-        <div className="mb-2" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-2">
           <RatingInput
             value={item.userRating?.rating || 0}
             onChange={handleRatingChange}
@@ -204,7 +207,6 @@ export function RatingCard({ item }: RatingCardProps) {
           />
         </div>
       </CardContent>
-      </Card>
-    </Link>
+    </Card>
   );
 }
