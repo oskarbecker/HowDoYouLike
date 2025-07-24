@@ -263,7 +263,7 @@ export default function ItemDetail() {
                 <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
               ) : currentUser ? (
                 <div className="relative">
-                  <Heart className="w-8 h-8 text-red-500" />
+                  <Heart className="w-10 h-10 text-red-500" />
                   <div 
                     className="absolute inset-0 overflow-hidden transition-all duration-300"
                     style={{
@@ -271,7 +271,7 @@ export default function ItemDetail() {
                       top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
                     }}
                   >
-                    <Heart className="w-8 h-8 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%)` }} />
+                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%)` }} />
                   </div>
                   {/* Percentage inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center">
