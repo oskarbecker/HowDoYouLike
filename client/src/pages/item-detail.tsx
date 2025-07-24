@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, User } from "lucide-react";
+import { ArrowLeft, ExternalLink, User, Heart, Eye, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -54,22 +54,43 @@ export default function ItemDetail() {
   const rateMutation = useMutation({
     mutationFn: (rating: number) =>
       apiRequest("POST", `/api/items/${id}/rate`, { rating }),
-    onSuccess: (updatedItem) => {
-      // Update the item detail cache
-      queryClient.setQueryData(["/api/items", id], updatedItem);
-      
-      // Update the items list cache if it exists
-      queryClient.setQueryData(["/api/items"], (oldData: ItemWithRating[] | undefined) => {
-        if (!oldData) return oldData;
-        return oldData.map(item => 
-          item.id === parseInt(id!) ? updatedItem : item
-        );
-      });
+    onSuccess: (updatedRating) => {
+      // Refetch item data to get updated averages and ratings
+      queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+    },
+  });
+
+  // Follow mutation
+  const followMutation = useMutation({
+    mutationFn: () =>
+      apiRequest("POST", `/api/items/${id}/follow`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+    },
+  });
+
+  // Unfollow mutation
+  const unfollowMutation = useMutation({
+    mutationFn: () =>
+      apiRequest("DELETE", `/api/items/${id}/follow`, {}),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
     },
   });
 
   const handleRating = (rating: number) => {
     rateMutation.mutate(rating);
+  };
+
+  const handleFollowToggle = () => {
+    if (item?.isFollowing) {
+      unfollowMutation.mutate();
+    } else {
+      followMutation.mutate();
+    }
   };
 
   if (isLoading) {
@@ -205,7 +226,7 @@ export default function ItemDetail() {
                   )}
                   
                   {/* Average Rating Display - Right Side */}
-                  <div className="flex flex-col items-end">
+                  <div className="flex flex-col items-end space-y-2">
                     <div className="flex items-center space-x-1">
                       <span className={`text-xl font-semibold ${
                         item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
@@ -225,14 +246,26 @@ export default function ItemDetail() {
                         }
                       </span>
                     </div>
-                    <div className="text-lg text-slate-500 mt-1">
-                      # {item.totalRatings || 0}
+                    <div className="text-lg text-slate-500">
+                      #{item.totalRatings || 0}
+                    </div>
+
+                    {/* Social Stats */}
+                    <div className="flex flex-col items-end space-y-1 text-sm text-slate-500">
+                      <div className="flex items-center space-x-1">
+                        <Eye className="w-4 h-4" />
+                        <span>{item.views || 0}</span>
+                      </div>
+                      <div className="flex items-center space-x-1">
+                        <Users className="w-4 h-4" />
+                        <span>{item.followerCount || 0}</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Rating Section */}
+              {/* Rating and Follow Section */}
               <div className="bg-gray-50 rounded-lg p-6">
                 <div className="flex flex-col items-center space-y-4">
                   <RatingInput
@@ -246,6 +279,17 @@ export default function ItemDetail() {
                       Your rating: {item.userRating.rating}/10
                     </p>
                   )}
+
+                  {/* Follow Button */}
+                  <Button
+                    onClick={handleFollowToggle}
+                    disabled={followMutation.isPending || unfollowMutation.isPending}
+                    variant={item.isFollowing ? "default" : "outline"}
+                    className="flex items-center space-x-2"
+                  >
+                    <Heart className={`w-4 h-4 ${item.isFollowing ? 'fill-current' : ''}`} />
+                    <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
+                  </Button>
                 </div>
               </div>
 
