@@ -262,7 +262,13 @@ export default function Home() {
               {userLoading ? (
                 <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
               ) : currentUser ? (
-                <Heart className="w-6 h-6 text-red-500 fill-current" />
+                <Heart 
+                  className={`w-6 h-6 ${
+                    (currentUser.ratedItemsCount || 0) >= 25 
+                      ? 'text-red-500 fill-current' 
+                      : 'text-red-500'
+                  }`}
+                />
               ) : null}
             </div>
           </div>
