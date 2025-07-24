@@ -8,11 +8,12 @@ import { RatingInput } from "@/components/rating-input";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import logoImage from "@assets/freigestellt_1753263735519.png";
 
 export default function ItemDetail() {
   const { id } = useParams();
   const queryClient = useQueryClient();
-  const { user: currentUser } = useCurrentUser();
+  const { user: currentUser, isLoading: userLoading } = useCurrentUser();
 
   // Query for single item
   const { data: item, isLoading } = useQuery<ItemWithRating>({
@@ -73,13 +74,11 @@ export default function ItemDetail() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="animate-pulse">
-            <div className="h-8 bg-gray-200 rounded mb-6"></div>
-            <div className="h-64 bg-gray-200 rounded mb-6"></div>
-            <div className="h-32 bg-gray-200 rounded"></div>
-          </div>
+      <div className="min-h-screen bg-slate-50">
+        <div className="animate-pulse">
+          <div className="h-8 bg-gray-200 rounded mb-6"></div>
+          <div className="h-64 bg-gray-200 rounded mb-6"></div>
+          <div className="h-32 bg-gray-200 rounded"></div>
         </div>
       </div>
     );
@@ -87,8 +86,8 @@ export default function ItemDetail() {
 
   if (!item) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-        <div className="max-w-4xl mx-auto">
+      <div className="min-h-screen bg-slate-50">
+        <div className="max-w-4xl mx-auto p-4">
           <Link href="/">
             <Button variant="ghost" className="mb-6">
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -107,8 +106,68 @@ export default function ItemDetail() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative flex items-center h-16">
+            {/* Current User Rating - Left Side */}
+            <div className="flex items-center space-x-2 min-w-0 flex-shrink-0">
+              {userLoading ? (
+                <div className="text-sm text-slate-400">Loading...</div>
+              ) : currentUser ? (
+                <div className="flex flex-col items-start">
+                  <div className="text-sm font-medium text-slate-700 truncate">{currentUser.name}</div>
+                  <div className="flex items-center space-x-1">
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      Ø
+                    </span>
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      {currentUser.averageRating !== null && currentUser.averageRating !== undefined 
+                        ? (currentUser.averageRating % 1 === 0 ? currentUser.averageRating.toString() : currentUser.averageRating.toFixed(1))
+                        : "-"
+                      }
+                    </span>
+                    <span className={`text-sm font-semibold ${
+                      currentUser.averageRating !== null && currentUser.averageRating !== undefined && currentUser.averageRating < 1 
+                        ? 'text-red-500' 
+                        : 'text-yellow-500'
+                    }`}>
+                      /10
+                    </span>
+                    <span className="text-xs text-slate-500 ml-1">
+                      (#{currentUser.totalRatings || 0})
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Logo - Absolutely Centered */}
+            <div className="absolute left-1/2 transform -translate-x-1/2">
+              <Link href="/">
+                <img 
+                  src={logoImage}
+                  alt="HowDoYouLike"
+                  className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
+                  title="Back to discovery"
+                />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto p-4">
         {/* Back Button */}
         <Link href="/">
           <Button variant="ghost" className="mb-6">
