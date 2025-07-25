@@ -28,32 +28,7 @@ export default function Landing() {
             </Button>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-                Rate Everything
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Use our intuitive 11-star system to rate items from 0-10. See how your ratings compare with others.
-              </p>
-            </div>
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-                Scan Products
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Use your camera to scan barcodes and instantly add products to rate and discover.
-              </p>
-            </div>
-            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-3">
-                Discover New Items
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Explore items from Wikipedia, rate users, and build your personal collection of ratings.
-              </p>
-            </div>
-          </div>
+          
         </div>
       </div>
     </div>
