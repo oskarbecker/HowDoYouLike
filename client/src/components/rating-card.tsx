@@ -277,43 +277,43 @@ export function RatingCard({ item }: RatingCardProps) {
           <div className="flex items-start justify-between gap-3">
             {/* Left side - content */}
             <div className="flex-1 min-w-0">
-              <Link href={`/item/${item.id}`}>
-                <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors line-clamp-2">
-                  {item.name}
-                </h3>
-              </Link>
+              <div className="flex items-start justify-between mb-2">
+                <Link href={`/item/${item.id}`} className="flex-1">
+                  <h3 className="text-lg font-semibold text-slate-900 hover:text-blue-600 cursor-pointer transition-colors line-clamp-2">
+                    {item.name}
+                  </h3>
+                </Link>
+                {item.isUser && (
+                  <Badge variant="secondary" className="ml-2 flex-shrink-0">User</Badge>
+                )}
+              </div>
+              
               {item.description && (
                 <p className="text-sm text-slate-600 mb-3 line-clamp-3">{item.description}</p>
               )}
               
               {/* Average Rating Display - Mobile */}
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center space-x-1">
-                  <span className={`text-lg font-semibold ${
-                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                      ? 'text-red-500' 
-                      : 'text-yellow-500'
-                  }`}>
-                    Ø
-                  </span>
-                  <span className={`text-lg font-semibold ${
-                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                      ? 'text-red-500' 
-                      : 'text-yellow-500'
-                  }`}>
-                    {item.averageRating !== null && item.averageRating !== undefined 
-                      ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
-                      : "-"
-                    }
-                  </span>
-                  <span className="text-sm text-slate-500">
-                    # {item.totalRatings || 0}
-                  </span>
-                </div>
-                
-                {item.isUser && (
-                  <Badge variant="secondary" className="ml-2">User</Badge>
-                )}
+              <div className="flex items-center space-x-1 mb-2">
+                <span className={`text-lg font-semibold ${
+                  item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                    ? 'text-red-500' 
+                    : 'text-yellow-500'
+                }`}>
+                  Ø
+                </span>
+                <span className={`text-lg font-semibold ${
+                  item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                    ? 'text-red-500' 
+                    : 'text-yellow-500'
+                }`}>
+                  {item.averageRating !== null && item.averageRating !== undefined 
+                    ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                    : "-"
+                  }
+                </span>
+                <span className="text-sm text-slate-500">
+                  # {item.totalRatings || 0}
+                </span>
               </div>
             </div>
             
