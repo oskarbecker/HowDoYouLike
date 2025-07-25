@@ -275,7 +275,7 @@ export default function ItemDetail() {
                   </div>
                   {/* Percentage inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-sm font-bold text-black">
+                    <span className="text-sm font-bold text-black leading-none" style={{ marginTop: '2px' }}>
                       {Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100)}%
                     </span>
                   </div>
