@@ -60,6 +60,9 @@ export interface IStorage {
   // Combined operations
   getItemsWithRatings(): Promise<ItemWithRating[]>;
   getRatedItems(): Promise<ItemWithRating[]>;
+  
+  // Progress management
+  resetUserProgress(userId: number): Promise<UserWithRating>;
 }
 
 export class MemStorage implements IStorage {
@@ -497,6 +500,24 @@ export class MemStorage implements IStorage {
       };
       this.items.set(itemId, updatedItem);
     }
+  }
+
+  // Progress management
+  async resetUserProgress(userId: number): Promise<UserWithRating> {
+    // Clear all ratings for the user (simulating a fresh start)
+    // In our single-user system, clear all user ratings
+    this.userRatings.clear();
+
+    // Clear user-to-user ratings where this user is the rater
+    const userToUserRatingsToRemove = Array.from(this.userToUserRatings.values())
+      .filter(rating => rating.raterId === userId);
+    
+    userToUserRatingsToRemove.forEach(rating => {
+      this.userToUserRatings.delete(rating.id);
+    });
+
+    // Return updated user data
+    return await this.getCurrentUser();
   }
 }
 

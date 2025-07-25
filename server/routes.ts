@@ -354,6 +354,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reset user progress
+  app.post("/api/user/reset-progress", async (req, res) => {
+    try {
+      const currentUser = await storage.resetUserProgress(1); // Current user is always user 1
+      const ratedItemsCount = await storage.getUserRatedItemsCount();
+      res.json({ ...currentUser, ratedItemsCount });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to reset user progress" });
+    }
+  });
+
   // Get all users
   app.get("/api/users", async (req, res) => {
     try {
