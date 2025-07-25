@@ -5,6 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { RatingInput } from "@/components/rating-input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -396,18 +402,41 @@ export default function ItemDetail() {
                         <span>Share</span>
                       </Button>
                       
-                      {/* More Options Button */}
-                      <Button
-                        onClick={() => {
-                          // TODO: Implement more options menu
-                          alert('More options coming soon');
-                        }}
-                        variant="outline"
-                        size="sm"
-                        className="flex items-center justify-center"
-                      >
-                        <MoreVertical className="w-3 h-3" />
-                      </Button>
+                      {/* More Options Dropdown */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="flex items-center justify-center"
+                          >
+                            <MoreVertical className="w-3 h-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {item.userRating && (
+                            <DropdownMenuItem
+                              onClick={() => {
+                                handleRating(0);
+                              }}
+                              className="flex items-center space-x-2"
+                            >
+                              <XCircle className="w-4 h-4" />
+                              <span>Cancel Rating</span>
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={() => {
+                              // TODO: Implement report functionality
+                              alert('Report functionality coming soon');
+                            }}
+                            className="flex items-center space-x-2 text-red-600"
+                          >
+                            <Flag className="w-4 h-4" />
+                            <span>Report</span>
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </div>
                   </div>
                 </div>
@@ -422,36 +451,7 @@ export default function ItemDetail() {
                     disabled={rateMutation.isPending}
                   />
                   
-                  {/* Action Buttons */}
-                  <div className="flex flex-wrap gap-2 justify-center">
-                    {item.userRating && (
-                      <Button
-                        onClick={() => {
-                          // Delete the rating by setting it to 0, which removes it
-                          handleRating(0);
-                        }}
-                        variant="outline"
-                        size="sm"
-                        className="flex items-center space-x-1"
-                      >
-                        <XCircle className="w-3 h-3" />
-                        <span>Cancel Rating</span>
-                      </Button>
-                    )}
-                    
-                    <Button
-                      onClick={() => {
-                        // TODO: Implement report functionality
-                        alert('Report functionality coming soon');
-                      }}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center space-x-1"
-                    >
-                      <Flag className="w-3 h-3" />
-                      <span>Report</span>
-                    </Button>
-                  </div>
+
                 </div>
               </div>
 
