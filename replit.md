@@ -66,6 +66,9 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Smart Rating Cancellation**: Cancel rating button only appears when user has rated an item, removes rating when clicked
 ✓ **Native Sharing Integration**: Share button uses device's native sharing API when available, falls back to clipboard copy
 ✓ **Follow Button Repositioning**: Moved follow button under follower counter in right-side info panel for better organization
+✓ **Mobile-Optimized Detail Pages**: Responsive layout with stacked elements on mobile, compact buttons, and proper text sizing
+✓ **Dropdown Menu System**: Organized cancel rating and report functions into three-dots menu for cleaner interface
+✓ **Wikipedia ID Fix**: Resolved large Wikipedia page ID conflicts by using string-based temporary IDs instead of numeric ones
 
 ## System Architecture
 
