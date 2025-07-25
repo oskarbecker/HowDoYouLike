@@ -275,7 +275,7 @@ export class DatabaseStorage implements IStorage {
         eq(follows.followerId, followerId),
         eq(follows.followedItemId, itemId)
       ));
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getFollowerCount(itemId: number): Promise<number> {
@@ -332,10 +332,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRatedItems(userId: string): Promise<ItemWithRating[]> {
-    const userRatings = await this.getUserRatings(userId);
+    const userRatingsList = await this.getUserRatings(userId);
     const ratedItems: ItemWithRating[] = [];
 
-    for (const rating of userRatings) {
+    for (const rating of userRatingsList) {
       const item = await this.getItem(rating.itemId);
       if (item) {
         // Get all ratings for this item to calculate average
