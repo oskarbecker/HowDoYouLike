@@ -13,12 +13,15 @@ import {
   type InsertUserRating, 
   type UpdateUserRating,
   type InsertUser,
+  type UpsertUser,
   type InsertUserToUserRating,
   type UpdateUserToUserRating,
   type InsertFollow,
   type ItemWithRating,
   type UserWithRating
 } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, asc, and, sql, like, ilike } from "drizzle-orm";
 
 export interface IStorage {
   // Items management
@@ -31,498 +34,351 @@ export interface IStorage {
   findItemByBarcode(barcode: string): Promise<Item | undefined>;
   
   // User ratings management
-  getUserRatings(): Promise<UserRating[]>;
-  getUserRating(itemId: number): Promise<UserRating | undefined>;
+  getUserRatings(userId?: string): Promise<UserRating[]>;
+  getUserRating(userId: string, itemId: number): Promise<UserRating | undefined>;
   createUserRating(rating: InsertUserRating): Promise<UserRating>;
-  updateUserRating(itemId: number, rating: UpdateUserRating): Promise<UserRating | undefined>;
+  updateUserRating(userId: string, itemId: number, rating: UpdateUserRating): Promise<UserRating | undefined>;
   
   // User management
   getUsers(): Promise<User[]>;
-  getUser(id: number): Promise<User | undefined>;
+  getUser(id: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  getCurrentUser(): Promise<UserWithRating>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  getCurrentUser(userId: string): Promise<UserWithRating>;
+  getUserRatedItemsCount(userId: string): Promise<number>;
   
   // User-to-user ratings
-  getUserToUserRating(raterId: number, ratedUserId: number): Promise<UserToUserRating | undefined>;
+  getUserToUserRating(raterId: string, ratedUserId: string): Promise<UserToUserRating | undefined>;
   createUserToUserRating(rating: InsertUserToUserRating): Promise<UserToUserRating>;
-  updateUserToUserRating(raterId: number, ratedUserId: number, rating: UpdateUserToUserRating): Promise<UserToUserRating | undefined>;
-  getUserRatingsReceived(userId: number): Promise<UserToUserRating[]>;
+  updateUserToUserRating(raterId: string, ratedUserId: string, rating: UpdateUserToUserRating): Promise<UserToUserRating | undefined>;
+  getUserRatingsReceived(userId: string): Promise<UserToUserRating[]>;
   
   // Follow management
-  isUserFollowing(followerId: number, itemId: number): Promise<boolean>;
+  isUserFollowing(followerId: string, itemId: number): Promise<boolean>;
   followItem(follow: InsertFollow): Promise<Follow>;
-  unfollowItem(followerId: number, itemId: number): Promise<boolean>;
+  unfollowItem(followerId: string, itemId: number): Promise<boolean>;
   getFollowerCount(itemId: number): Promise<number>;
   
   // View tracking
   incrementItemViews(itemId: number): Promise<void>;
   
   // Combined operations
-  getItemsWithRatings(): Promise<ItemWithRating[]>;
-  getRatedItems(): Promise<ItemWithRating[]>;
+  getItemsWithRatings(userId: string): Promise<ItemWithRating[]>;
+  getRatedItems(userId: string): Promise<ItemWithRating[]>;
   
   // Progress management
-  resetUserProgress(userId: number): Promise<UserWithRating>;
+  resetUserProgress(userId: string): Promise<UserWithRating>;
 }
 
-export class MemStorage implements IStorage {
-  private items: Map<number, Item>;
-  private userRatings: Map<number, UserRating>;
-  private users: Map<number, User>;
-  private userToUserRatings: Map<number, UserToUserRating>;
-  private follows: Map<number, Follow>;
-  private currentItemId: number;
-  private currentRatingId: number;
-  private currentUserId: number;
-  private currentUserToUserRatingId: number;
-  private currentFollowId: number;
-  private currentUserIndex: number = 1; // Simulates current logged-in user
-
-  constructor() {
-    this.items = new Map();
-    this.userRatings = new Map();
-    this.users = new Map();
-    this.userToUserRatings = new Map();
-    this.follows = new Map();
-    this.currentItemId = 1;
-    this.currentRatingId = 1;
-    this.currentUserId = 1;
-    this.currentUserToUserRatingId = 1;
-    this.currentFollowId = 1;
-    this.initializeDefaultData();
-  }
-
-  private initializeDefaultData() {
-    // Initialize default users
-    const defaultUsers: InsertUser[] = [
-      { name: "You" },
-      { name: "Alice" },
-      { name: "Bob" },
-      { name: "Carol" }
-    ];
-    defaultUsers.forEach(user => this.createUser(user));
-
-    // Create user items for discovery
-    this.createUserItems();
-
-    // Initialize default items
-    const defaultItems: InsertItem[] = [
-      {
-        name: "Pizza",
-        description: "Italian dish with dough, cheese, and toppings",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Eq_it-na_pizza-margherita_sep2005_sml.jpg/1200px-Eq_it-na_pizza-margherita_sep2005_sml.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Pizza",
-        isUser: false,
-        userId: null
-      },
-      {
-        name: "Artificial Intelligence",
-        description: "Technology that enables machines to simulate human intelligence",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Artificial-Intelligence.jpg/800px-Artificial-Intelligence.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Artificial_intelligence",
-        isUser: false,
-        userId: null
-      },
-      {
-        name: "The Beatles",
-        description: "Legendary British rock band from Liverpool",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d8/The_Beatles_members_at_New_York_City_in_1964.jpg/800px-The_Beatles_members_at_New_York_City_in_1964.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/The_Beatles",
-        isUser: false,
-        userId: null
-      },
-      {
-        name: "Tokyo",
-        description: "Capital city of Japan and largest metropolitan area",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/5/5c/Tokyo-skyline.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Tokyo",
-        isUser: false,
-        userId: null
-      },
-      {
-        name: "Coffee",
-        description: "Popular caffeinated beverage made from roasted beans",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.JPG/1200px-A_small_cup_of_coffee.JPG",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Coffee",
-        isUser: false,
-        userId: null
-      },
-      {
-        name: "Leonardo da Vinci",
-        description: "Renaissance polymath, artist, and inventor",
-        imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg/800px-Leonardo_da_Vinci_-_presumed_self-portrait_-_WGA12798.jpg",
-        wikipediaUrl: "https://en.wikipedia.org/wiki/Leonardo_da_Vinci",
-        isUser: false,
-        userId: null
-      }
-    ];
-    defaultItems.forEach(item => this.createItem(item));
-  }
-
-  private createUserItems() {
-    // Create items for all users to make them discoverable
-    const users = Array.from(this.users.values());
-    users.forEach(user => {
-      const userItem: InsertItem = {
-        name: user.name,
-        description: user.id === 1 
-          ? `Rate yourself on your overall quality and contribution`
-          : `Rate this user on their overall quality and contribution`,
-        imageUrl: null,
-        wikipediaUrl: null,
-        isUser: true,
-        userId: user.id
-      };
-      this.createItem(userItem);
-    });
-  }
-
-  // Items management
-  async getItems(): Promise<Item[]> {
-    return Array.from(this.items.values()).sort((a, b) => 
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-  }
-
-  async getItem(id: number): Promise<Item | undefined> {
-    return this.items.get(id);
-  }
-
-  async createItem(insertItem: InsertItem): Promise<Item> {
-    const now = new Date();
-    const id = this.currentItemId++;
-    const item: Item = {
-      id,
-      name: insertItem.name,
-      description: insertItem.description || null,
-      imageUrl: insertItem.imageUrl || null,
-      wikipediaUrl: insertItem.wikipediaUrl || null,
-      isUser: insertItem.isUser || false,
-      userId: insertItem.userId || null,
-      views: 0,
-      createdAt: now,
-    };
-    this.items.set(id, item);
-    return item;
-  }
-
-  async findItemByBarcode(barcode: string): Promise<Item | undefined> {
-    return Array.from(this.items.values()).find(item => 
-      item.description?.includes(`Barcode: ${barcode}`) || 
-      item.description?.includes(`Test Barcode: ${barcode}`) ||
-      item.name.includes(barcode)
-    );
-  }
-
-  async updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined> {
-    const existingItem = this.items.get(id);
-    if (!existingItem) return undefined;
-    
-    const updatedItem: Item = {
-      ...existingItem,
-      ...updates,
-      id: existingItem.id,  // Preserve ID
-      createdAt: existingItem.createdAt  // Preserve creation date
-    };
-    
-    this.items.set(id, updatedItem);
-    return updatedItem;
-  }
-
-  async searchItems(query: string): Promise<Item[]> {
-    const lowerQuery = query.toLowerCase();
-    return Array.from(this.items.values())
-      .filter(item => 
-        item.name.toLowerCase().includes(lowerQuery) ||
-        (item.description && item.description.toLowerCase().includes(lowerQuery))
-      )
-      .sort((a, b) => 
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-  }
-
-  async getRandomItems(count: number): Promise<Item[]> {
-    const allItems = Array.from(this.items.values());
-    const shuffled = [...allItems].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, count);
-  }
-
-  // User ratings management
-  async getUserRatings(): Promise<UserRating[]> {
-    return Array.from(this.userRatings.values()).sort((a, b) => 
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
-  }
-
-  async getUserRating(itemId: number): Promise<UserRating | undefined> {
-    return Array.from(this.userRatings.values()).find(rating => rating.itemId === itemId);
-  }
-
-  async createUserRating(insertRating: InsertUserRating): Promise<UserRating> {
-    const now = new Date();
-    const id = this.currentRatingId++;
-    const rating: UserRating = {
-      id,
-      itemId: insertRating.itemId,
-      rating: insertRating.rating,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.userRatings.set(id, rating);
-    return rating;
-  }
-
-  async updateUserRating(itemId: number, updateRating: UpdateUserRating): Promise<UserRating | undefined> {
-    const existingRating = await this.getUserRating(itemId);
-    if (!existingRating) {
-      return undefined;
-    }
-
-    const updatedRating: UserRating = {
-      ...existingRating,
-      ...updateRating,
-      updatedAt: new Date(),
-    };
-    this.userRatings.set(existingRating.id, updatedRating);
-    return updatedRating;
-  }
-
-  // Combined operations
-  async getItemsWithRatings(): Promise<ItemWithRating[]> {
-    const allItems = await this.getItems();
-    
-    return allItems.map(item => {
-      let userRating: UserRating | undefined;
-      let ratingsArray: number[] = [];
-
-      if (item.isUser && item.userId) {
-        // For user items, get user-to-user ratings (including self-rating)
-        const userToUserRating = Array.from(this.userToUserRatings.values())
-          .find(rating => rating.raterId === 1 && rating.ratedUserId === item.userId);
-        
-        // Create a UserRating-like object for consistency
-        if (userToUserRating) {
-          userRating = {
-            id: userToUserRating.id,
-            itemId: item.id,
-            rating: userToUserRating.rating,
-            createdAt: userToUserRating.createdAt,
-            updatedAt: userToUserRating.updatedAt
-          };
-        }
-
-        // Get all ratings for this user
-        ratingsArray = Array.from(this.userToUserRatings.values())
-          .filter(rating => rating.ratedUserId === item.userId)
-          .map(rating => rating.rating);
-      } else {
-        // For regular items, use regular item ratings
-        const allRatings = Array.from(this.userRatings.values());
-        userRating = allRatings.find(rating => rating.itemId === item.id);
-        ratingsArray = allRatings
-          .filter(rating => rating.itemId === item.id)
-          .map(rating => rating.rating);
-      }
-      
-      const averageRating = ratingsArray.length > 0 
-        ? ratingsArray.reduce((sum, rating) => sum + rating, 0) / ratingsArray.length
-        : undefined;
-      
-      // Check if current user is following this item
-      const isFollowing = Array.from(this.follows.values())
-        .some(follow => follow.followerId === 1 && follow.followedItemId === item.id);
-
-      // Get follower count
-      const followerCount = Array.from(this.follows.values())
-        .filter(follow => follow.followedItemId === item.id).length;
-
-      return {
-        ...item,
-        userRating,
-        hasRated: !!userRating,
-        averageRating,
-        totalRatings: ratingsArray.length,
-        isFollowing,
-        followerCount
-      };
-    });
-  }
-
-  async getRatedItems(): Promise<ItemWithRating[]> {
-    const itemsWithRatings = await this.getItemsWithRatings();
-    return itemsWithRatings.filter(item => item.hasRated);
-  }
-
-  // User management
-  async getUsers(): Promise<User[]> {
-    return Array.from(this.users.values()).sort((a, b) => 
-      new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    );
-  }
-
-  async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const now = new Date();
-    const id = this.currentUserId++;
-    const user: User = {
-      id,
-      name: insertUser.name,
-      createdAt: now,
-    };
-    this.users.set(id, user);
+export class DatabaseStorage implements IStorage {
+  
+  // User operations - required for Replit Auth
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
   }
 
-  async getCurrentUser(): Promise<UserWithRating> {
-    const currentUser = this.users.get(this.currentUserIndex);
-    if (!currentUser) {
-      throw new Error("Current user not found");
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async getUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async createUser(user: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(user).returning();
+    return newUser;
+  }
+
+  async getCurrentUser(userId: string): Promise<UserWithRating> {
+    const user = await this.getUser(userId);
+    if (!user) {
+      throw new Error("User not found");
     }
 
-    // Calculate average rating for the current user
-    const ratings = Array.from(this.userToUserRatings.values())
-      .filter(rating => rating.ratedUserId === this.currentUserIndex);
-    
-    const averageRating = ratings.length > 0 
-      ? ratings.reduce((sum, rating) => sum + rating.rating, 0) / ratings.length
-      : undefined;
+    // Get user's average rating from user-to-user ratings
+    const ratingsReceived = await this.getUserRatingsReceived(userId);
+    let averageRating: number | undefined = undefined;
+    if (ratingsReceived.length > 0) {
+      const sum = ratingsReceived.reduce((acc, rating) => acc + rating.rating, 0);
+      averageRating = sum / ratingsReceived.length;
+    }
 
-    // Get total rated items count
-    const ratedItemsCount = await this.getUserRatedItemsCount();
+    const ratedItemsCount = await this.getUserRatedItemsCount(userId);
 
     return {
-      ...currentUser,
+      ...user,
       averageRating,
-      totalRatings: ratings.length,
+      totalRatings: ratingsReceived.length,
       ratedItemsCount
     };
   }
 
-  async getUserRatedItemsCount(): Promise<number> {
-    // Count regular item ratings
-    const regularRatings = Array.from(this.userRatings.values()).length;
-    
-    // Count user-to-user ratings made by current user
-    const userToUserRatings = Array.from(this.userToUserRatings.values())
-      .filter(rating => rating.raterId === this.currentUserIndex).length;
-    
-    return regularRatings + userToUserRatings;
+  async getUserRatedItemsCount(userId: string): Promise<number> {
+    const ratings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+    const userToUserRatingsCount = await db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
+    return ratings.length + userToUserRatingsCount.length;
   }
 
-  // User-to-user ratings
-  async getUserToUserRatings(): Promise<UserToUserRating[]> {
-    return Array.from(this.userToUserRatings.values()).sort((a, b) => 
-      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
+  // Items management
+  async getItems(): Promise<Item[]> {
+    return await db.select().from(items).orderBy(desc(items.createdAt));
   }
 
-  async getUserToUserRating(raterId: number, ratedUserId: number): Promise<UserToUserRating | undefined> {
-    return Array.from(this.userToUserRatings.values())
-      .find(rating => rating.raterId === raterId && rating.ratedUserId === ratedUserId);
+  async getItem(id: number): Promise<Item | undefined> {
+    const [item] = await db.select().from(items).where(eq(items.id, id));
+    return item;
   }
 
-  async createUserToUserRating(insertRating: InsertUserToUserRating): Promise<UserToUserRating> {
-    const now = new Date();
-    const id = this.currentUserToUserRatingId++;
-    const rating: UserToUserRating = {
-      id,
-      raterId: insertRating.raterId,
-      ratedUserId: insertRating.ratedUserId,
-      rating: insertRating.rating,
-      createdAt: now,
-      updatedAt: now,
-    };
-    this.userToUserRatings.set(id, rating);
+  async createItem(item: InsertItem): Promise<Item> {
+    const [newItem] = await db.insert(items).values(item).returning();
+    return newItem;
+  }
+
+  async updateItem(id: number, updates: Partial<InsertItem>): Promise<Item | undefined> {
+    const [updatedItem] = await db
+      .update(items)
+      .set(updates)
+      .where(eq(items.id, id))
+      .returning();
+    return updatedItem;
+  }
+
+  async searchItems(query: string): Promise<Item[]> {
+    return await db
+      .select()
+      .from(items)
+      .where(
+        like(items.name, `%${query}%`)
+      )
+      .orderBy(desc(items.createdAt));
+  }
+
+  async getRandomItems(count: number): Promise<Item[]> {
+    return await db
+      .select()
+      .from(items)
+      .orderBy(sql`RANDOM()`)
+      .limit(count);
+  }
+
+  async findItemByBarcode(barcode: string): Promise<Item | undefined> {
+    const [item] = await db.select().from(items).where(eq(items.barcode, barcode));
+    return item;
+  }
+
+  // User ratings management
+  async getUserRatings(userId?: string): Promise<UserRating[]> {
+    if (userId) {
+      return await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+    }
+    return await db.select().from(userRatings);
+  }
+
+  async getUserRating(userId: string, itemId: number): Promise<UserRating | undefined> {
+    const [rating] = await db
+      .select()
+      .from(userRatings)
+      .where(and(
+        eq(userRatings.userId, userId),
+        eq(userRatings.itemId, itemId)
+      ));
     return rating;
   }
 
-  async updateUserToUserRating(raterId: number, ratedUserId: number, updateRating: UpdateUserToUserRating): Promise<UserToUserRating | undefined> {
-    const existingRating = await this.getUserToUserRating(raterId, ratedUserId);
-    if (!existingRating) {
-      return undefined;
-    }
+  async createUserRating(rating: InsertUserRating): Promise<UserRating> {
+    const [newRating] = await db.insert(userRatings).values(rating).returning();
+    return newRating;
+  }
 
-    const updatedRating: UserToUserRating = {
-      ...existingRating,
-      ...updateRating,
-      updatedAt: new Date(),
-    };
-    this.userToUserRatings.set(existingRating.id, updatedRating);
+  async updateUserRating(userId: string, itemId: number, rating: UpdateUserRating): Promise<UserRating | undefined> {
+    const [updatedRating] = await db
+      .update(userRatings)
+      .set({ ...rating, updatedAt: new Date() })
+      .where(and(
+        eq(userRatings.userId, userId),
+        eq(userRatings.itemId, itemId)
+      ))
+      .returning();
     return updatedRating;
   }
 
-  async getUserRatingsReceived(userId: number): Promise<UserToUserRating[]> {
-    return Array.from(this.userToUserRatings.values())
-      .filter(rating => rating.ratedUserId === userId)
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+  // User-to-user ratings
+  async getUserToUserRating(raterId: string, ratedUserId: string): Promise<UserToUserRating | undefined> {
+    const [rating] = await db
+      .select()
+      .from(userToUserRatings)
+      .where(and(
+        eq(userToUserRatings.raterId, raterId),
+        eq(userToUserRatings.ratedUserId, ratedUserId)
+      ));
+    return rating;
+  }
+
+  async createUserToUserRating(rating: InsertUserToUserRating): Promise<UserToUserRating> {
+    const [newRating] = await db.insert(userToUserRatings).values(rating).returning();
+    return newRating;
+  }
+
+  async updateUserToUserRating(raterId: string, ratedUserId: string, rating: UpdateUserToUserRating): Promise<UserToUserRating | undefined> {
+    const [updatedRating] = await db
+      .update(userToUserRatings)
+      .set({ ...rating, updatedAt: new Date() })
+      .where(and(
+        eq(userToUserRatings.raterId, raterId),
+        eq(userToUserRatings.ratedUserId, ratedUserId)
+      ))
+      .returning();
+    return updatedRating;
+  }
+
+  async getUserRatingsReceived(userId: string): Promise<UserToUserRating[]> {
+    return await db
+      .select()
+      .from(userToUserRatings)
+      .where(eq(userToUserRatings.ratedUserId, userId));
   }
 
   // Follow management
-  async isUserFollowing(followerId: number, itemId: number): Promise<boolean> {
-    return Array.from(this.follows.values())
-      .some(follow => follow.followerId === followerId && follow.followedItemId === itemId);
+  async isUserFollowing(followerId: string, itemId: number): Promise<boolean> {
+    const [follow] = await db
+      .select()
+      .from(follows)
+      .where(and(
+        eq(follows.followerId, followerId),
+        eq(follows.followedItemId, itemId)
+      ));
+    return !!follow;
   }
 
-  async followItem(insertFollow: InsertFollow): Promise<Follow> {
-    const id = this.currentFollowId++;
-    const follow: Follow = {
-      id,
-      followerId: insertFollow.followerId,
-      followedItemId: insertFollow.followedItemId,
-      createdAt: new Date(),
-    };
-    this.follows.set(id, follow);
-    return follow;
+  async followItem(follow: InsertFollow): Promise<Follow> {
+    const [newFollow] = await db.insert(follows).values(follow).returning();
+    return newFollow;
   }
 
-  async unfollowItem(followerId: number, itemId: number): Promise<boolean> {
-    const followToRemove = Array.from(this.follows.values())
-      .find(follow => follow.followerId === followerId && follow.followedItemId === itemId);
-    
-    if (followToRemove) {
-      this.follows.delete(followToRemove.id);
-      return true;
-    }
-    return false;
+  async unfollowItem(followerId: string, itemId: number): Promise<boolean> {
+    const result = await db
+      .delete(follows)
+      .where(and(
+        eq(follows.followerId, followerId),
+        eq(follows.followedItemId, itemId)
+      ));
+    return result.rowCount > 0;
   }
 
   async getFollowerCount(itemId: number): Promise<number> {
-    return Array.from(this.follows.values())
-      .filter(follow => follow.followedItemId === itemId).length;
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(follows)
+      .where(eq(follows.followedItemId, itemId));
+    return result[0]?.count || 0;
   }
 
   // View tracking
   async incrementItemViews(itemId: number): Promise<void> {
-    const item = this.items.get(itemId);
-    if (item) {
-      const updatedItem: Item = {
+    await db
+      .update(items)
+      .set({ views: sql`${items.views} + 1` })
+      .where(eq(items.id, itemId));
+  }
+
+  // Combined operations
+  async getItemsWithRatings(userId: string): Promise<ItemWithRating[]> {
+    const allItems = await this.getItems();
+    const itemsWithRatings: ItemWithRating[] = [];
+
+    for (const item of allItems) {
+      const userRating = await this.getUserRating(userId, item.id);
+      
+      // Get all ratings for this item to calculate average
+      const allRatings = await db
+        .select()
+        .from(userRatings)
+        .where(eq(userRatings.itemId, item.id));
+      
+      let averageRating: number | undefined = undefined;
+      if (allRatings.length > 0) {
+        const sum = allRatings.reduce((acc, rating) => acc + rating.rating, 0);
+        averageRating = sum / allRatings.length;
+      }
+
+      const isFollowing = await this.isUserFollowing(userId, item.id);
+      const followerCount = await this.getFollowerCount(item.id);
+
+      itemsWithRatings.push({
         ...item,
-        views: (item.views || 0) + 1,
-      };
-      this.items.set(itemId, updatedItem);
+        userRating,
+        hasRated: !!userRating,
+        averageRating,
+        totalRatings: allRatings.length,
+        isFollowing,
+        followerCount
+      });
     }
+
+    return itemsWithRatings;
+  }
+
+  async getRatedItems(userId: string): Promise<ItemWithRating[]> {
+    const userRatings = await this.getUserRatings(userId);
+    const ratedItems: ItemWithRating[] = [];
+
+    for (const rating of userRatings) {
+      const item = await this.getItem(rating.itemId);
+      if (item) {
+        // Get all ratings for this item to calculate average
+        const allRatings = await db
+          .select()
+          .from(userRatings)
+          .where(eq(userRatings.itemId, item.id));
+        
+        let averageRating: number | undefined = undefined;
+        if (allRatings.length > 0) {
+          const sum = allRatings.reduce((acc, r) => acc + r.rating, 0);
+          averageRating = sum / allRatings.length;
+        }
+
+        const isFollowing = await this.isUserFollowing(userId, item.id);
+        const followerCount = await this.getFollowerCount(item.id);
+
+        ratedItems.push({
+          ...item,
+          userRating: rating,
+          hasRated: true,
+          averageRating,
+          totalRatings: allRatings.length,
+          isFollowing,
+          followerCount
+        });
+      }
+    }
+
+    return ratedItems;
   }
 
   // Progress management
-  async resetUserProgress(userId: number): Promise<UserWithRating> {
-    // Clear all ratings for the user (simulating a fresh start)
-    // In our single-user system, clear all user ratings
-    this.userRatings.clear();
-
-    // Clear user-to-user ratings where this user is the rater
-    const userToUserRatingsToRemove = Array.from(this.userToUserRatings.values())
-      .filter(rating => rating.raterId === userId);
+  async resetUserProgress(userId: string): Promise<UserWithRating> {
+    // Clear all ratings for the user
+    await db.delete(userRatings).where(eq(userRatings.userId, userId));
     
-    userToUserRatingsToRemove.forEach(rating => {
-      this.userToUserRatings.delete(rating.id);
-    });
-
+    // Clear user-to-user ratings where this user is the rater
+    await db.delete(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
+    
     // Return updated user data
-    return await this.getCurrentUser();
+    return await this.getCurrentUser(userId);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

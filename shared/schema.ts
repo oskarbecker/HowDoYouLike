@@ -1,6 +1,7 @@
-import { pgTable, text, serial, real, timestamp, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, real, timestamp, boolean, integer, varchar, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { sql } from 'drizzle-orm';
 
 // Items table for discoverable content (includes both regular items and user items)
 export const items = pgTable("items", {
@@ -9,8 +10,9 @@ export const items = pgTable("items", {
   description: text("description"),
   imageUrl: text("image_url"),
   wikipediaUrl: text("wikipedia_url"),
+  barcode: text("barcode"), // For scanned products
   isUser: boolean("is_user").default(false), // Flag to identify user items
-  userId: integer("user_id"), // Reference to user ID for user items
+  userId: varchar("user_id"), // Reference to user ID for user items
   views: integer("views").default(0), // Track item views
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -18,24 +20,42 @@ export const items = pgTable("items", {
 // User ratings table for items
 export const userRatings = pgTable("user_ratings", {
   id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
   itemId: integer("item_id").notNull(),
   rating: real("rating").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// Users table (simplified - each user has a unique ID)
+// Session storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table.
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
 export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // User-to-user ratings table
 export const userToUserRatings = pgTable("user_to_user_ratings", {
   id: serial("id").primaryKey(),
-  raterId: integer("rater_id").notNull(), // The user giving the rating
-  ratedUserId: integer("rated_user_id").notNull(), // The user being rated
+  raterId: varchar("rater_id").notNull(), // The user giving the rating
+  ratedUserId: varchar("rated_user_id").notNull(), // The user being rated
   rating: real("rating").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -44,7 +64,7 @@ export const userToUserRatings = pgTable("user_to_user_ratings", {
 // Follows table for user following relationships
 export const follows = pgTable("follows", {
   id: serial("id").primaryKey(),
-  followerId: integer("follower_id").notNull(), // The user doing the following
+  followerId: varchar("follower_id").notNull(), // The user doing the following
   followedItemId: integer("followed_item_id").notNull(), // The item being followed
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -70,6 +90,14 @@ export const updateUserRatingSchema = createInsertSchema(userRatings).omit({
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
+  updatedAt: true,
+});
+
+export const upsertUserSchema = createInsertSchema(users).omit({
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  id: z.string(),
 });
 
 export const insertUserToUserRatingSchema = createInsertSchema(userToUserRatings).omit({
@@ -100,6 +128,7 @@ export type InsertItem = z.infer<typeof insertItemSchema>;
 export type InsertUserRating = z.infer<typeof insertUserRatingSchema>;
 export type UpdateUserRating = z.infer<typeof updateUserRatingSchema>;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type InsertUserToUserRating = z.infer<typeof insertUserToUserRatingSchema>;
 export type UpdateUserToUserRating = z.infer<typeof updateUserToUserRatingSchema>;
 export type InsertFollow = z.infer<typeof insertFollowSchema>;
