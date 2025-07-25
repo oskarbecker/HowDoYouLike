@@ -160,7 +160,7 @@ export default function ItemDetail() {
               ) : currentUser ? (
                 <div className="flex items-center space-x-3">
                   {/* User Avatar Placeholder - Clickable */}
-                  <Link href={`/item/${currentUser.id}`}>
+                  <Link href={`/item/2`}>
                     <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors">
                       <User className="w-6 h-6 text-slate-500" />
                     </div>
