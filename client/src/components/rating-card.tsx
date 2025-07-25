@@ -17,8 +17,8 @@ export function RatingCard({ item }: RatingCardProps) {
 
   const ratingMutation = useMutation({
     mutationFn: async (rating: number) => {
-      // If this is a Wikipedia item (id > 9999000000), create it first
-      if (item.id > 9999000000 && (item as any)._isWikipediaItem) {
+      // If this is a Wikipedia item (string ID starting with wiki_), create it first
+      if (typeof item.id === 'string' && item.id.startsWith('wiki_') && (item as any)._isWikipediaItem) {
         try {
           const createResponse = await apiRequest("POST", `/api/items/from-wikipedia`, {
             title: item.name,
@@ -61,7 +61,7 @@ export function RatingCard({ item }: RatingCardProps) {
       const actualItemId = result.newItemId || item.id; // Use new item ID if available
       
       // If this was a Wikipedia item that got created, we need to add it to the main feed
-      if (result.newItemId && item.id > 9999000000) {
+      if (result.newItemId && typeof item.id === 'string' && item.id.startsWith('wiki_')) {
         // Create the new item object for the main feed
         const newItem = {
           ...item,

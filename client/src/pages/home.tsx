@@ -136,8 +136,8 @@ export default function Home() {
         const existingNames = new Set(filtered.map(item => item.name.toLowerCase()));
         const newWikipediaItems = wikipediaSearchQuery.data
           .filter((wikiItem: any) => !existingNames.has(wikiItem.title?.toLowerCase()))
-          .map((wikiItem: any) => ({
-            id: parseInt(`9999${wikiItem.pageid || Math.random() * 1000000}`),
+          .map((wikiItem: any, index: any) => ({
+            id: `wiki_${wikiItem.title?.replace(/[^a-zA-Z0-9]/g, '_')}_${index}`,
             name: wikiItem.title || "",
             description: wikiItem.snippet?.replace(/<[^>]*>/g, '').replace(/&#039;/g, "'") || "Wikipedia article",
             imageUrl: wikiItem.imageUrl || wikiItem.thumbnail?.source || null,
