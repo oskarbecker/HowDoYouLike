@@ -181,7 +181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const idParam = req.params.id;
       
       let item: any = undefined;
-      let actualItemId: number;
+      let actualItemId: number | undefined = undefined;
       
       // Check if it's a numeric ID or a user ID string
       const numericId = parseInt(idParam);
@@ -198,7 +198,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      if (!item) {
+      if (!item || actualItemId === undefined) {
         return res.status(404).json({ message: "Item not found" });
       }
 
