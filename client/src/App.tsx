@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { AppHeader } from "@/components/app-header";
 import Home from "@/pages/home";
 import ItemDetail from "@/pages/item-detail";
 import Landing from "@/pages/landing";
@@ -22,18 +23,24 @@ function Router() {
   }
 
   return (
-    <Switch>
+    <div className="min-h-screen bg-slate-50">
       {!isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (
         <>
-          <Route path="/" component={Home} />
-          <Route path="/item/:id" component={ItemDetail} />
-          <Route path="/logout" component={Logout} />
+          {/* Persistent Header */}
+          <AppHeader />
+          
+          {/* Content Area */}
+          <Switch>
+            <Route path="/" component={Home} />
+            <Route path="/item/:id" component={ItemDetail} />
+            <Route path="/logout" component={Logout} />
+            <Route component={NotFound} />
+          </Switch>
         </>
       )}
-      <Route component={NotFound} />
-    </Switch>
+    </div>
   );
 }
 
