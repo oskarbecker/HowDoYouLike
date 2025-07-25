@@ -370,7 +370,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Wikipedia search endpoint
   app.get("/api/wikipedia/search", isAuthenticated, async (req, res) => {
     try {
-      const query = req.query.q as string;
+      const query = req.query.query as string;
       if (!query) {
         return res.status(400).json({ message: "Query parameter is required" });
       }
