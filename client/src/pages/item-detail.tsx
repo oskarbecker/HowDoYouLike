@@ -315,70 +315,73 @@ export default function ItemDetail() {
             
             {/* Information below image */}
             <div className="p-6 space-y-6">
-              <div className="flex justify-between items-start">
+              <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
                 <div className="flex-1">
-                  <CardTitle className="text-3xl font-bold text-gray-900 mb-2">
+                  <CardTitle className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
                     {item.name}
                   </CardTitle>
-                  <p className="text-gray-600 text-lg mb-4">{item.description}</p>
+                  <p className="text-gray-600 text-base lg:text-lg mb-4">{item.description}</p>
                 </div>
                 
-                <div className="flex flex-col items-end space-y-2 ml-4">
+                <div className="flex flex-col items-start lg:items-end space-y-2 w-full lg:w-auto">
                   {item.isUser && (
                     <Badge variant="secondary">
                       User
                     </Badge>
                   )}
                   
-                  {/* Average Rating Display - Right Side */}
-                  <div className="flex flex-col items-end space-y-2">
-                    <div className="flex items-center space-x-1">
-                      <span className={`text-xl font-semibold ${
-                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                          ? 'text-red-500' 
-                          : 'text-yellow-500'
-                      }`}>
-                        Ø
-                      </span>
-                      <span className={`text-xl font-semibold ${
-                        item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                          ? 'text-red-500' 
-                          : 'text-yellow-500'
-                      }`}>
-                        {item.averageRating !== null && item.averageRating !== undefined 
-                          ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
-                          : "-"
-                        }
-                      </span>
-                    </div>
-                    
-                    <div className="text-lg text-slate-500 flex items-center space-x-1">
-                      <span>#</span>
-                      <span>{item.totalRatings || 0}</span>
-                    </div>
+                  {/* Statistics and Actions */}
+                  <div className="w-full">
+                    {/* Stats Row for Mobile, Column for Desktop */}
+                    <div className="flex flex-row lg:flex-col items-start lg:items-end justify-between lg:justify-start space-x-4 lg:space-x-0 lg:space-y-2 mb-3 lg:mb-2">
+                      <div className="flex items-center space-x-1">
+                        <span className={`text-lg lg:text-xl font-semibold ${
+                          item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                            ? 'text-red-500' 
+                            : 'text-yellow-500'
+                        }`}>
+                          Ø
+                        </span>
+                        <span className={`text-lg lg:text-xl font-semibold ${
+                          item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                            ? 'text-red-500' 
+                            : 'text-yellow-500'
+                        }`}>
+                          {item.averageRating !== null && item.averageRating !== undefined 
+                            ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                            : "-"
+                          }
+                        </span>
+                      </div>
+                      
+                      <div className="text-base lg:text-lg text-slate-500 flex items-center space-x-1">
+                        <span>#</span>
+                        <span>{item.totalRatings || 0}</span>
+                      </div>
 
-                    <div className="flex items-center space-x-1 text-sm text-slate-500">
-                      <Eye className="w-4 h-4" />
-                      <span>{item.views || 0}</span>
-                    </div>
-                    
-                    <div className="flex items-center space-x-1 text-sm text-slate-500">
-                      <Users className="w-4 h-4" />
-                      <span>{item.followerCount || 0}</span>
+                      <div className="flex items-center space-x-1 text-sm text-slate-500">
+                        <Eye className="w-4 h-4" />
+                        <span>{item.views || 0}</span>
+                      </div>
+                      
+                      <div className="flex items-center space-x-1 text-sm text-slate-500">
+                        <Users className="w-4 h-4" />
+                        <span>{item.followerCount || 0}</span>
+                      </div>
                     </div>
                     
                     {/* Action Buttons Row */}
-                    <div className="flex items-center gap-2 mt-2">
+                    <div className="flex items-center gap-1 lg:gap-2 flex-wrap lg:justify-end">
                       {/* Follow Button */}
                       <Button
                         onClick={handleFollowToggle}
                         disabled={followMutation.isPending || unfollowMutation.isPending}
                         variant={item.isFollowing ? "default" : "outline"}
-                        className="flex items-center space-x-1"
+                        className="flex items-center space-x-1 text-xs lg:text-sm"
                         size="sm"
                       >
                         <Heart className={`w-3 h-3 ${item.isFollowing ? 'fill-current' : ''}`} />
-                        <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
+                        <span className="hidden sm:inline">{item.isFollowing ? 'Following' : 'Follow'}</span>
                       </Button>
                       
                       {/* Share Button */}
@@ -396,10 +399,10 @@ export default function ItemDetail() {
                         }}
                         variant="outline"
                         size="sm"
-                        className="flex items-center space-x-1"
+                        className="flex items-center space-x-1 text-xs lg:text-sm"
                       >
                         <Share className="w-3 h-3" />
-                        <span>Share</span>
+                        <span className="hidden sm:inline">Share</span>
                       </Button>
                       
                       {/* More Options Dropdown */}
