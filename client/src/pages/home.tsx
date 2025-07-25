@@ -233,12 +233,13 @@ export default function Home() {
               ) : currentUser ? (
                 <div className="flex items-center space-x-3">
                   {/* User Avatar Placeholder - Clickable */}
-                  <div 
-                    className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors"
-                    onClick={() => window.location.href = `/item/${currentUser.id}`}
-                  >
-                    <User className="w-6 h-6 text-slate-500" />
-                  </div>
+                  <Link href={`/item/${currentUser.id}`}>
+                    <div 
+                      className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors"
+                    >
+                      <User className="w-6 h-6 text-slate-500" />
+                    </div>
+                  </Link>
                   
                   {/* Rating Info */}
                   <div className="flex flex-col items-start">
