@@ -71,6 +71,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Wikipedia ID Fix**: Resolved large Wikipedia page ID conflicts by using string-based temporary IDs instead of numeric ones
 ✓ **Database Schema Fix (July 2025)**: Resolved startup issues by updating PostgreSQL users table schema to match Replit Auth requirements
 ✓ **Application Stability**: Fixed TypeScript compilation errors and database column mismatches for reliable deployment
+✓ **Wikipedia Search Restoration**: Fixed search functionality by correcting API endpoints and parameter handling for proper Wikipedia integration
 
 ## System Architecture
 
