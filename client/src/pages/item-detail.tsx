@@ -372,6 +372,27 @@ export default function ItemDetail() {
                       <Heart className={`w-3 h-3 ${item.isFollowing ? 'fill-current' : ''}`} />
                       <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
                     </Button>
+                    
+                    {/* Share Button */}
+                    <Button
+                      onClick={() => {
+                        if (navigator.share) {
+                          navigator.share({
+                            title: item.name,
+                            text: `Check out ${item.name} on HowDoYouLike`,
+                            url: window.location.href
+                          });
+                        } else {
+                          navigator.clipboard.writeText(window.location.href);
+                        }
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center space-x-2 mt-2"
+                    >
+                      <Share className="w-3 h-3" />
+                      <span>Share</span>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -401,26 +422,6 @@ export default function ItemDetail() {
                         <span>Cancel Rating</span>
                       </Button>
                     )}
-                    
-                    <Button
-                      onClick={() => {
-                        if (navigator.share) {
-                          navigator.share({
-                            title: item.name,
-                            text: `Check out ${item.name} on HowDoYouLike`,
-                            url: window.location.href
-                          });
-                        } else {
-                          navigator.clipboard.writeText(window.location.href);
-                        }
-                      }}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center space-x-1"
-                    >
-                      <Share className="w-3 h-3" />
-                      <span>Share</span>
-                    </Button>
                     
                     <Button
                       onClick={() => {
