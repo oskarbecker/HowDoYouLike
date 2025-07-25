@@ -295,29 +295,31 @@ export function RatingCard({ item }: RatingCardProps) {
             
             {/* Right side - smaller image with rating below */}
             <div className="flex flex-col flex-shrink-0">
-              <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2 ml-auto">
-                {item.imageUrl ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.name}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      const placeholder = e.currentTarget.parentElement;
-                      if (placeholder) {
-                        e.currentTarget.style.display = 'none';
-                        const placeholderText = document.createElement('div');
-                        placeholderText.className = 'text-gray-400 text-xs text-center px-1';
-                        placeholderText.textContent = 'No pic';
-                        placeholder.appendChild(placeholderText);
-                      }
-                    }}
-                  />
-                ) : (
-                  <div className="text-gray-400 text-xs text-center px-1">
-                    No pic
-                  </div>
-                )}
-              </div>
+              <Link href={`/item/${item.id}`} className="block">
+                <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2 ml-auto hover:bg-gray-50 transition-colors cursor-pointer">
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        const placeholder = e.currentTarget.parentElement;
+                        if (placeholder) {
+                          e.currentTarget.style.display = 'none';
+                          const placeholderText = document.createElement('div');
+                          placeholderText.className = 'text-gray-400 text-xs text-center px-1';
+                          placeholderText.textContent = 'No pic';
+                          placeholder.appendChild(placeholderText);
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="text-gray-400 text-xs text-center px-1">
+                      No pic
+                    </div>
+                  )}
+                </div>
+              </Link>
               
               {/* Average Rating Display - Mobile - Below Picture */}
               <div className="flex flex-col items-end text-right pr-1">
