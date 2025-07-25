@@ -360,11 +360,23 @@ export default function ItemDetail() {
                       <Users className="w-4 h-4" />
                       <span>{item.followerCount || 0}</span>
                     </div>
+                    
+                    {/* Follow Button */}
+                    <Button
+                      onClick={handleFollowToggle}
+                      disabled={followMutation.isPending || unfollowMutation.isPending}
+                      variant={item.isFollowing ? "default" : "outline"}
+                      className="flex items-center space-x-2 mt-2"
+                      size="sm"
+                    >
+                      <Heart className={`w-3 h-3 ${item.isFollowing ? 'fill-current' : ''}`} />
+                      <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
+                    </Button>
                   </div>
                 </div>
               </div>
 
-              {/* Rating and Follow Section */}
+              {/* Rating Section */}
               <div className="bg-gray-50 rounded-lg p-6">
                 <div className="flex flex-col items-center space-y-4">
                   <RatingInput
@@ -378,17 +390,6 @@ export default function ItemDetail() {
                       Your rating: {item.userRating.rating}/10
                     </p>
                   )}
-
-                  {/* Follow Button */}
-                  <Button
-                    onClick={handleFollowToggle}
-                    disabled={followMutation.isPending || unfollowMutation.isPending}
-                    variant={item.isFollowing ? "default" : "outline"}
-                    className="flex items-center space-x-2"
-                  >
-                    <Heart className={`w-4 h-4 ${item.isFollowing ? 'fill-current' : ''}`} />
-                    <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
-                  </Button>
                 </div>
               </div>
 
