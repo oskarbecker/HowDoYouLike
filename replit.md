@@ -62,6 +62,10 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Progress Heart Indicator**: Added red heart icon on right side of headers that gradually fills from bottom to top as user rates items (0-25 scale)
 ✓ **Rating Navigation Fix**: Only item names are clickable for navigation; rating stars work independently without page switching
 ✓ **Progressive Heart Fill**: Heart visually fills up proportionally with each rating until completely filled at 25 total ratings
+✓ **Action Buttons on Detail Pages**: Added cancel rating, share, and report buttons below rating interface for enhanced user interaction
+✓ **Smart Rating Cancellation**: Cancel rating button only appears when user has rated an item, removes rating when clicked
+✓ **Native Sharing Integration**: Share button uses device's native sharing API when available, falls back to clipboard copy
+✓ **Follow Button Repositioning**: Moved follow button under follower counter in right-side info panel for better organization
 
 ## System Architecture
 

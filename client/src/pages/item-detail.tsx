@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, User, Heart, Eye, Users } from "lucide-react";
+import { ArrowLeft, ExternalLink, User, Heart, Eye, Users, XCircle, Share, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -385,7 +385,56 @@ export default function ItemDetail() {
                     disabled={rateMutation.isPending}
                   />
                   
-                  
+                  {/* Action Buttons */}
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    {item.userRating && (
+                      <Button
+                        onClick={() => {
+                          // Delete the rating by setting it to 0, which removes it
+                          handleRating(0);
+                        }}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center space-x-1"
+                      >
+                        <XCircle className="w-3 h-3" />
+                        <span>Cancel Rating</span>
+                      </Button>
+                    )}
+                    
+                    <Button
+                      onClick={() => {
+                        if (navigator.share) {
+                          navigator.share({
+                            title: item.name,
+                            text: `Check out ${item.name} on HowDoYouLike`,
+                            url: window.location.href
+                          });
+                        } else {
+                          navigator.clipboard.writeText(window.location.href);
+                        }
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center space-x-1"
+                    >
+                      <Share className="w-3 h-3" />
+                      <span>Share</span>
+                    </Button>
+                    
+                    <Button
+                      onClick={() => {
+                        // TODO: Implement report functionality
+                        alert('Report functionality coming soon');
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex items-center space-x-1"
+                    >
+                      <Flag className="w-3 h-3" />
+                      <span>Report</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
 
