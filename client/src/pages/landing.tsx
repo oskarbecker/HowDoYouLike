@@ -15,10 +15,7 @@ export default function Landing() {
             <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
               HowDoYouLike
             </h1>
-            <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-              Discover and rate items from around the world. Rate anything on a scale from 0-10, 
-              scan products with your camera, and explore Wikipedia entries in a whole new way.
-            </p>
+            
           </div>
 
           <div className="mb-12">
