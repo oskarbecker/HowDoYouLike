@@ -70,13 +70,14 @@ export function AppHeader() {
 
           {/* Logo - Absolutely Centered */}
           <div className="absolute left-1/2 transform -translate-x-1/2">
-            <img 
-              src={logoImage}
-              alt="HowDoYouLike"
-              className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={getRandomItems}
-              title="Click to refresh items"
-            />
+            <Link href="/">
+              <img 
+                src={logoImage}
+                alt="HowDoYouLike"
+                className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
+                title="Back to home"
+              />
+            </Link>
           </div>
 
           {/* Progress Heart - Right Side */}
