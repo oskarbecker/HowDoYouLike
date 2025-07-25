@@ -390,10 +390,14 @@ export class MemStorage implements IStorage {
       ? ratings.reduce((sum, rating) => sum + rating.rating, 0) / ratings.length
       : undefined;
 
+    // Get total rated items count
+    const ratedItemsCount = await this.getUserRatedItemsCount();
+
     return {
       ...currentUser,
       averageRating,
-      totalRatings: ratings.length
+      totalRatings: ratings.length,
+      ratedItemsCount
     };
   }
 

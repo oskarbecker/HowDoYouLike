@@ -24,6 +24,28 @@ export default function Home() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const { toast } = useToast();
 
+  // Reset progress mutation
+  const resetProgressMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/user/reset-progress', {
+        method: 'POST',
+      });
+    },
+    onSuccess: () => {
+      // Immediately invalidate and refetch user data and items
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+    },
+    onError: (error) => {
+      console.error('Failed to reset progress:', error);
+      toast({
+        title: "Error",
+        description: "Failed to reset progress. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Query for all items
   const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
     queryKey: ["/api/items"],
@@ -264,29 +286,14 @@ export default function Home() {
               ) : currentUser ? (
                 <div className="relative">
                   <button
-                    onClick={async (e) => {
+                    onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       
-                      // Only allow reset if at 100%
+                      // Only allow reset if at 100% and not already processing
                       const progressPercent = Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100);
-                      if (progressPercent >= 100) {
-                        try {
-                          const response = await fetch('/api/user/reset-progress', {
-                            method: 'POST',
-                            headers: {
-                              'Content-Type': 'application/json',
-                            },
-                          });
-                          
-                          if (response.ok) {
-                            // Refresh user data and items
-                            queryClient.invalidateQueries({ queryKey: ["/api/user"] });
-                            queryClient.invalidateQueries({ queryKey: ["/api/items"] });
-                          }
-                        } catch (error) {
-                          console.error('Failed to reset progress:', error);
-                        }
+                      if (progressPercent >= 100 && !resetProgressMutation.isPending) {
+                        resetProgressMutation.mutate();
                       }
                     }}
                     className={`relative ${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 ? 'cursor-pointer hover:scale-105 transition-transform' : 'cursor-default'}`}
