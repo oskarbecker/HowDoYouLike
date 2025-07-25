@@ -186,87 +186,175 @@ export function RatingCard({ item }: RatingCardProps) {
 
   return (
     <Card className="hover:shadow-lg transition-all duration-200 group">
-      <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center group-hover:bg-gray-50 transition-colors">
-        {item.imageUrl ? (
-          <img
-            src={item.imageUrl}
-            alt={item.name}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              const placeholder = e.currentTarget.parentElement;
-              if (placeholder) {
-                e.currentTarget.style.display = 'none';
-                const placeholderText = document.createElement('div');
-                placeholderText.className = 'text-gray-500 text-sm font-medium text-center px-4';
-                placeholderText.textContent = 'No picture available';
-                placeholder.appendChild(placeholderText);
-              }
-            }}
-          />
-        ) : (
-          <div className="text-gray-500 text-sm font-medium">
-            No picture available
-          </div>
-        )}
-      </div>
-      
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <Link href={`/item/${item.id}`}>
-              <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors">
-                {item.name}
-              </h3>
-            </Link>
-            {item.description && (
-              <p className="text-sm text-slate-600 mb-3">{item.description}</p>
-            )}
-          </div>
-          
-          <div className="flex items-center space-x-2">
-            {item.isUser && (
-              <Badge variant="secondary">User</Badge>
-            )}
-          </div>
-        </div>
-      </CardHeader>
-      
-      <CardContent className="pt-0">
-        {/* Average Rating Display */}
-        <div className="flex flex-col items-end mb-4">
-          <div className="flex items-center space-x-1">
-            <span className={`text-lg font-semibold ${
-              item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                ? 'text-red-500' 
-                : 'text-yellow-500'
-            }`}>
-              Ø
-            </span>
-            <span className={`text-lg font-semibold ${
-              item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                ? 'text-red-500' 
-                : 'text-yellow-500'
-            }`}>
-              {item.averageRating !== null && item.averageRating !== undefined 
-                ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
-                : "-"
-              }
-            </span>
-          </div>
-          <div className="text-sm text-slate-500 mt-1">
-            # {item.totalRatings || 0}
-          </div>
+      {/* Desktop Layout - image on top */}
+      <div className="hidden md:block">
+        <div className="aspect-video overflow-hidden rounded-t-lg bg-gray-100 flex items-center justify-center group-hover:bg-gray-50 transition-colors">
+          {item.imageUrl ? (
+            <img
+              src={item.imageUrl}
+              alt={item.name}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                const placeholder = e.currentTarget.parentElement;
+                if (placeholder) {
+                  e.currentTarget.style.display = 'none';
+                  const placeholderText = document.createElement('div');
+                  placeholderText.className = 'text-gray-500 text-sm font-medium text-center px-4';
+                  placeholderText.textContent = 'No picture available';
+                  placeholder.appendChild(placeholderText);
+                }
+              }}
+            />
+          ) : (
+            <div className="text-gray-500 text-sm font-medium">
+              No picture available
+            </div>
+          )}
         </div>
         
-        {/* Interactive Rating */}
-        <div className="mb-2">
-          <RatingInput
-            value={item.userRating?.rating || 0}
-            onChange={handleRatingChange}
-            disabled={ratingMutation.isPending}
-          />
-        </div>
-      </CardContent>
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <Link href={`/item/${item.id}`}>
+                <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors">
+                  {item.name}
+                </h3>
+              </Link>
+              {item.description && (
+                <p className="text-sm text-slate-600 mb-3">{item.description}</p>
+              )}
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              {item.isUser && (
+                <Badge variant="secondary">User</Badge>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        
+        <CardContent className="pt-0">
+          {/* Average Rating Display */}
+          <div className="flex flex-col items-end mb-4">
+            <div className="flex items-center space-x-1">
+              <span className={`text-lg font-semibold ${
+                item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                  ? 'text-red-500' 
+                  : 'text-yellow-500'
+              }`}>
+                Ø
+              </span>
+              <span className={`text-lg font-semibold ${
+                item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                  ? 'text-red-500' 
+                  : 'text-yellow-500'
+              }`}>
+                {item.averageRating !== null && item.averageRating !== undefined 
+                  ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                  : "-"
+                }
+              </span>
+            </div>
+            <div className="text-sm text-slate-500 mt-1">
+              # {item.totalRatings || 0}
+            </div>
+          </div>
+          
+          {/* Interactive Rating */}
+          <div className="mb-2">
+            <RatingInput
+              value={item.userRating?.rating || 0}
+              onChange={handleRatingChange}
+              disabled={ratingMutation.isPending}
+            />
+          </div>
+        </CardContent>
+      </div>
+
+      {/* Mobile Layout - image on right side */}
+      <div className="md:hidden">
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between gap-3">
+            {/* Left side - content */}
+            <div className="flex-1 min-w-0">
+              <Link href={`/item/${item.id}`}>
+                <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors line-clamp-2">
+                  {item.name}
+                </h3>
+              </Link>
+              {item.description && (
+                <p className="text-sm text-slate-600 mb-3 line-clamp-3">{item.description}</p>
+              )}
+              
+              {/* Average Rating Display - Mobile */}
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-1">
+                  <span className={`text-lg font-semibold ${
+                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                      ? 'text-red-500' 
+                      : 'text-yellow-500'
+                  }`}>
+                    Ø
+                  </span>
+                  <span className={`text-lg font-semibold ${
+                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                      ? 'text-red-500' 
+                      : 'text-yellow-500'
+                  }`}>
+                    {item.averageRating !== null && item.averageRating !== undefined 
+                      ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                      : "-"
+                    }
+                  </span>
+                  <span className="text-sm text-slate-500">
+                    # {item.totalRatings || 0}
+                  </span>
+                </div>
+                
+                {item.isUser && (
+                  <Badge variant="secondary" className="ml-2">User</Badge>
+                )}
+              </div>
+            </div>
+            
+            {/* Right side - smaller image */}
+            <div className="w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center">
+              {item.imageUrl ? (
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    const placeholder = e.currentTarget.parentElement;
+                    if (placeholder) {
+                      e.currentTarget.style.display = 'none';
+                      const placeholderText = document.createElement('div');
+                      placeholderText.className = 'text-gray-400 text-xs text-center px-1';
+                      placeholderText.textContent = 'No pic';
+                      placeholder.appendChild(placeholderText);
+                    }
+                  }}
+                />
+              ) : (
+                <div className="text-gray-400 text-xs text-center px-1">
+                  No pic
+                </div>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        
+        <CardContent className="pt-0">
+          {/* Interactive Rating - Mobile */}
+          <div className="mb-2">
+            <RatingInput
+              value={item.userRating?.rating || 0}
+              onChange={handleRatingChange}
+              disabled={ratingMutation.isPending}
+            />
+          </div>
+        </CardContent>
+      </div>
     </Card>
   );
 }
