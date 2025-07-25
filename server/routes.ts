@@ -16,7 +16,7 @@ import { BarcodeService } from "./barcode-service";
 // Wikipedia search function
 async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
   try {
-    const searchUrl = `https://en.wikipedia.org/api/rest_v1/page/search/${encodeURIComponent(query)}?limit=${maxResults}`;
+    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=${maxResults}&srprop=snippet|size|wordcount|timestamp`;
     const response = await fetch(searchUrl);
     
     if (!response.ok) {
@@ -26,20 +26,23 @@ async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
     
     const data = await response.json();
     
-    const results = await Promise.all(
-      (data.results || []).map(async (result: any) => {
-        const imageUrl = await fetchWikipediaImage(result.title);
-        return {
-          id: `wikipedia-${result.pageid}`,
-          title: result.title,
-          description: result.description,
-          imageUrl,
-          wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(result.title.replace(/ /g, '_'))}`
-        };
-      })
-    );
+    if (data.query && data.query.search) {
+      const results = await Promise.all(
+        data.query.search.map(async (result: any) => {
+          const imageUrl = await fetchWikipediaImage(result.title);
+          return {
+            id: `wikipedia-${result.pageid}`,
+            title: result.title,
+            description: result.snippet?.replace(/<[^>]*>/g, '') || '', // Remove HTML tags
+            imageUrl,
+            wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(result.title.replace(/ /g, '_'))}`
+          };
+        })
+      );
+      return results;
+    }
     
-    return results;
+    return [];
   } catch (error) {
     console.error('Wikipedia search error:', error);
     return [];
@@ -49,15 +52,22 @@ async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
 // Wikipedia image fetch function
 async function fetchWikipediaImage(title: string): Promise<string | null> {
   try {
-    const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
-    const response = await fetch(summaryUrl);
+    const imageUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=pageimages&format=json&pithumbsize=300&origin=*`;
+    const response = await fetch(imageUrl);
     
     if (!response.ok) {
       return null;
     }
     
     const data = await response.json();
-    return data.thumbnail?.source || null;
+    if (data.query && data.query.pages) {
+      const pages = Object.values(data.query.pages) as any[];
+      const page = pages[0];
+      if (page && page.thumbnail && page.thumbnail.source) {
+        return page.thumbnail.source;
+      }
+    }
+    return null;
   } catch (error) {
     console.error('Wikipedia image fetch failed:', error);
     return null;
