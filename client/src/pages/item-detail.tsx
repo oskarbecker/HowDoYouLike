@@ -454,7 +454,19 @@ export default function ItemDetail() {
                     disabled={rateMutation.isPending}
                   />
                   
-
+                  {/* Cancel Rating Button - Only show if user has rated */}
+                  {item.userRating && (
+                    <Button
+                      onClick={() => handleRating(0)}
+                      variant="outline"
+                      size="sm"
+                      disabled={rateMutation.isPending}
+                      className="flex items-center space-x-2 text-gray-600 hover:text-red-600 transition-colors"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>Cancel Rating</span>
+                    </Button>
+                  )}
                 </div>
               </div>
 
