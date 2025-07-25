@@ -274,7 +274,7 @@ export function RatingCard({ item }: RatingCardProps) {
       {/* Mobile Layout - image on right side */}
       <div className="md:hidden">
         <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-4">
             {/* Left side - content */}
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between mb-2">
@@ -294,8 +294,8 @@ export function RatingCard({ item }: RatingCardProps) {
             </div>
             
             {/* Right side - smaller image with rating below */}
-            <div className="flex flex-col items-end flex-shrink-0 w-20">
-              <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2">
+            <div className="flex flex-col flex-shrink-0">
+              <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2 ml-auto">
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
@@ -320,7 +320,7 @@ export function RatingCard({ item }: RatingCardProps) {
               </div>
               
               {/* Average Rating Display - Mobile - Below Picture */}
-              <div className="flex flex-col items-end text-right w-full">
+              <div className="flex flex-col items-end text-right pr-1">
                 <div className="flex items-center space-x-1">
                   <span className={`text-lg font-semibold ${
                     item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
@@ -350,7 +350,7 @@ export function RatingCard({ item }: RatingCardProps) {
         
         <CardContent className="pt-0">
           {/* Interactive Rating - Mobile */}
-          <div className="mb-2 flex justify-end">
+          <div className="mb-2">
             <RatingInput
               value={item.userRating?.rating || 0}
               onChange={handleRatingChange}
