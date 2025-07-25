@@ -57,86 +57,36 @@ export function RatingCard({ item }: RatingCardProps) {
       }
     },
     onSuccess: (result) => {
-      const newRating = result.rating ? result : result; // Handle both response formats
-      const actualItemId = result.newItemId || item.id; // Use new item ID if available
+      // Use the complete response from the server instead of client-side calculations
+      const actualItemId = result.newItemId || item.id;
       
-      // If this was a Wikipedia item that got created, we need to add it to the main feed
+      // If this was a Wikipedia item that got created, add it to the main feed
       if (result.newItemId && typeof item.id === 'string' && (item.id as string).startsWith('wiki_')) {
-        // Create the new item object for the main feed
-        const newItem = {
-          ...item,
-          id: actualItemId,
-          userRating: newRating,
-          hasRated: true,
-          averageRating: newRating.rating,
-          totalRatings: 1,
-          // Remove Wikipedia-specific flags
-          _isWikipediaItem: undefined,
-          _wikipediaPageId: undefined
-        };
-        
         // Add the new item to the main feed at the top
         queryClient.setQueryData(["/api/items"], (oldData: any) => {
-          if (!oldData || !Array.isArray(oldData)) return [newItem];
+          if (!oldData || !Array.isArray(oldData)) return [result];
           // Check if item already exists in the feed
           const existingIndex = oldData.findIndex((existingItem: any) => existingItem.id === actualItemId);
           if (existingIndex >= 0) {
-            // Update existing item
+            // Update existing item with server response
             const updated = [...oldData];
-            updated[existingIndex] = {
-              ...updated[existingIndex],
-              userRating: newRating,
-              hasRated: true,
-              averageRating: newRating.rating,
-              totalRatings: 1
-            };
+            updated[existingIndex] = result;
             return updated;
           } else {
             // Add new item at the top
-            return [newItem, ...oldData];
+            return [result, ...oldData];
           }
         });
       } else {
-        // Regular item rating - update existing item
-        const updateItemWithNewRating = (oldItem: any) => {
-          if (oldItem.id !== item.id && oldItem.id !== actualItemId) return oldItem;
-          
-          // Calculate new average rating
-          const currentRatings = oldItem.totalRatings || 0;
-          const currentAverage = oldItem.averageRating || 0;
-          const oldUserRating = oldItem.userRating?.rating || 0;
-          const hadRating = oldItem.hasRated;
-          
-          let newAverage;
-          let newTotalRatings;
-          
-          if (hadRating) {
-            // User is updating their existing rating
-            const totalSum = currentAverage * currentRatings;
-            const newSum = totalSum - oldUserRating + newRating.rating;
-            newAverage = newSum / currentRatings;
-            newTotalRatings = currentRatings;
-          } else {
-            // User is adding a new rating
-            const totalSum = (currentAverage * currentRatings) + newRating.rating;
-            newTotalRatings = currentRatings + 1;
-            newAverage = totalSum / newTotalRatings;
-          }
-          
-          return {
-            ...oldItem,
-            id: actualItemId, // Update to actual item ID
-            userRating: newRating,
-            hasRated: true,
-            averageRating: newAverage,
-            totalRatings: newTotalRatings
-          };
-        };
-        
-        // Update item data in place without changing order
+        // Regular item rating - update with server response
         queryClient.setQueryData(["/api/items"], (oldData: any) => {
           if (!oldData || !Array.isArray(oldData)) return oldData;
-          return oldData.map(updateItemWithNewRating);
+          return oldData.map((oldItem: any) => {
+            if (oldItem.id === item.id || oldItem.id === actualItemId) {
+              return result; // Use complete server response
+            }
+            return oldItem;
+          });
         });
         
         // Also update queries with search/random parameters
@@ -145,7 +95,12 @@ export function RatingCard({ item }: RatingCardProps) {
           if (query.queryKey[0] === "/api/items" && query.state.data) {
             queryClient.setQueryData(query.queryKey, (oldData: any) => {
               if (!oldData || !Array.isArray(oldData)) return oldData;
-              return oldData.map(updateItemWithNewRating);
+              return oldData.map((oldItem: any) => {
+                if (oldItem.id === item.id || oldItem.id === actualItemId) {
+                  return result; // Use complete server response
+                }
+                return oldItem;
+              });
             });
           }
         });
