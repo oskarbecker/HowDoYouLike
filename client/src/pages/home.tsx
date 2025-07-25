@@ -264,7 +264,10 @@ export default function Home() {
               ) : currentUser ? (
                 <div className="relative">
                   <button
-                    onClick={async () => {
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      
                       // Only allow reset if at 100%
                       const progressPercent = Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100);
                       if (progressPercent >= 100) {
@@ -308,7 +311,7 @@ export default function Home() {
                     
                     {/* Achievement Badge - appears when 100% is reached */}
                     {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
-                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg animate-pulse">
+                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
                         <span className="text-xs font-bold text-white">5</span>
                       </div>
                     )}
