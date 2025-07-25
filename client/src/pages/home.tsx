@@ -334,9 +334,9 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           {/* Mobile: search bar with buttons together, Desktop: search bar separate */}
-          <div className="flex gap-3 flex-1 sm:max-w-2xl">
+          <div className="flex gap-3 flex-1 sm:max-w-3xl sm:mr-4">
             <div className="relative flex-1">
               <Input
                 type="text"
@@ -403,7 +403,7 @@ export default function Home() {
           </div>
           
           {/* Desktop: Buttons on the right side */}
-          <div className="hidden sm:flex gap-2">
+          <div className="hidden sm:flex gap-4">
             {/* Barcode Scanner Button */}
             <Button 
               onClick={() => setShowBarcodeScanner(true)}
