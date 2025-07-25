@@ -385,11 +385,7 @@ export default function ItemDetail() {
                     disabled={rateMutation.isPending}
                   />
                   
-                  {item.userRating && (
-                    <p className="text-sm text-gray-600">
-                      Your rating: {item.userRating.rating}/10
-                    </p>
-                  )}
+                  
                 </div>
               </div>
 
