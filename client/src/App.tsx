@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Home from "@/pages/home";
 import ItemDetail from "@/pages/item-detail";
 import Landing from "@/pages/landing";
+import Logout from "@/pages/logout";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -28,6 +29,7 @@ function Router() {
         <>
           <Route path="/" component={Home} />
           <Route path="/item/:id" component={ItemDetail} />
+          <Route path="/logout" component={Logout} />
         </>
       )}
       <Route component={NotFound} />
