@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, User, Heart, Eye, Users, XCircle, Share, Flag } from "lucide-react";
+import { ArrowLeft, ExternalLink, User, Heart, Eye, Users, XCircle, Share, Flag, MoreVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -361,38 +361,54 @@ export default function ItemDetail() {
                       <span>{item.followerCount || 0}</span>
                     </div>
                     
-                    {/* Follow Button */}
-                    <Button
-                      onClick={handleFollowToggle}
-                      disabled={followMutation.isPending || unfollowMutation.isPending}
-                      variant={item.isFollowing ? "default" : "outline"}
-                      className="flex items-center space-x-2 mt-2"
-                      size="sm"
-                    >
-                      <Heart className={`w-3 h-3 ${item.isFollowing ? 'fill-current' : ''}`} />
-                      <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
-                    </Button>
-                    
-                    {/* Share Button */}
-                    <Button
-                      onClick={() => {
-                        if (navigator.share) {
-                          navigator.share({
-                            title: item.name,
-                            text: `Check out ${item.name} on HowDoYouLike`,
-                            url: window.location.href
-                          });
-                        } else {
-                          navigator.clipboard.writeText(window.location.href);
-                        }
-                      }}
-                      variant="outline"
-                      size="sm"
-                      className="flex items-center space-x-2 mt-2"
-                    >
-                      <Share className="w-3 h-3" />
-                      <span>Share</span>
-                    </Button>
+                    {/* Action Buttons Row */}
+                    <div className="flex items-center gap-2 mt-2">
+                      {/* Follow Button */}
+                      <Button
+                        onClick={handleFollowToggle}
+                        disabled={followMutation.isPending || unfollowMutation.isPending}
+                        variant={item.isFollowing ? "default" : "outline"}
+                        className="flex items-center space-x-1"
+                        size="sm"
+                      >
+                        <Heart className={`w-3 h-3 ${item.isFollowing ? 'fill-current' : ''}`} />
+                        <span>{item.isFollowing ? 'Following' : 'Follow'}</span>
+                      </Button>
+                      
+                      {/* Share Button */}
+                      <Button
+                        onClick={() => {
+                          if (navigator.share) {
+                            navigator.share({
+                              title: item.name,
+                              text: `Check out ${item.name} on HowDoYouLike`,
+                              url: window.location.href
+                            });
+                          } else {
+                            navigator.clipboard.writeText(window.location.href);
+                          }
+                        }}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center space-x-1"
+                      >
+                        <Share className="w-3 h-3" />
+                        <span>Share</span>
+                      </Button>
+                      
+                      {/* More Options Button */}
+                      <Button
+                        onClick={() => {
+                          // TODO: Implement more options menu
+                          alert('More options coming soon');
+                        }}
+                        variant="outline"
+                        size="sm"
+                        className="flex items-center justify-center"
+                      >
+                        <MoreVertical className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
