@@ -371,7 +371,7 @@ export default function ItemDetail() {
                     </div>
                     
                     {/* Action Buttons Row */}
-                    <div className="flex items-center gap-1 lg:gap-2 flex-wrap lg:justify-end">
+                    <div className="flex items-center gap-1 lg:gap-2 flex-wrap justify-end">
                       {/* Follow Button */}
                       <Button
                         onClick={handleFollowToggle}
