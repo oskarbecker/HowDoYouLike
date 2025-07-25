@@ -178,15 +178,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/items/:id", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ message: "Invalid item ID" });
+      const idParam = req.params.id;
+      
+      let item: any = undefined;
+      let actualItemId: number;
+      
+      // Check if it's a numeric ID or a user ID string
+      const numericId = parseInt(idParam);
+      if (!isNaN(numericId)) {
+        // It's a numeric item ID
+        item = await storage.getItem(numericId);
+        actualItemId = numericId;
+      } else {
+        // It's likely a user ID string, find the corresponding user item
+        const userItem = await storage.getUserItem(idParam);
+        if (userItem) {
+          item = userItem;
+          actualItemId = userItem.id;
+        }
+      }
+      
+      if (!item) {
+        return res.status(404).json({ message: "Item not found" });
       }
 
       // Increment view count
-      await storage.incrementItemViews(id);
-
-      const item = await storage.getItem(id);
+      await storage.incrementItemViews(actualItemId);
       if (!item) {
         return res.status(404).json({ message: "Item not found" });
       }

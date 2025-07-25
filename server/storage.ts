@@ -46,6 +46,7 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   getCurrentUser(userId: string): Promise<UserWithRating>;
   getUserRatedItemsCount(userId: string): Promise<number>;
+  getUserItem(userId: string): Promise<Item | undefined>;
   
   // User-to-user ratings
   getUserToUserRating(raterId: string, ratedUserId: string): Promise<UserToUserRating | undefined>;
@@ -100,7 +101,7 @@ export class DatabaseStorage implements IStorage {
     
     if (existingUserItem.length === 0) {
       // Create user item
-      const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email.split('@')[0];
+      const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || (user.email ? user.email.split('@')[0] : 'User');
       await db.insert(items).values({
         name: userName,
         description: `User profile for ${userName}`,
@@ -152,6 +153,15 @@ export class DatabaseStorage implements IStorage {
     const ratings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
     const userToUserRatingsCount = await db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
     return ratings.length + userToUserRatingsCount.length;
+  }
+
+  async getUserItem(userId: string): Promise<Item | undefined> {
+    const [userItem] = await db
+      .select()
+      .from(items)
+      .where(and(eq(items.isUser, true), eq(items.userId, userId)))
+      .limit(1);
+    return userItem;
   }
 
   // Items management
