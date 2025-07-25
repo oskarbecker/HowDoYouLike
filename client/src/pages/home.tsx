@@ -277,18 +277,19 @@ export default function Home() {
               </Button>
               
               {/* Three Dots Menu Button */}
-              <Button 
-                onClick={() => window.location.href = '/logout'}
-                variant="ghost"
-                size="sm"
-                className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
-              >
+              <Link href="/logout">
+                <Button 
+                  variant="ghost"
+                  size="sm"
+                  className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
+                >
                 <div className="flex flex-col items-center justify-center gap-0.5">
                   <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
                   <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
                   <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
                 </div>
               </Button>
+              </Link>
             </div>
           </div>
           
@@ -305,18 +306,19 @@ export default function Home() {
             </Button>
             
             {/* Three Dots Menu Button */}
-            <Button 
-              onClick={() => window.location.href = '/logout'}
-              variant="ghost"
-              size="sm"
-              className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
-            >
+            <Link href="/logout">
+              <Button 
+                variant="ghost"
+                size="sm"
+                className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
+              >
               <div className="flex flex-col items-center justify-center gap-0.5">
                 <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
                 <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
                 <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
               </div>
             </Button>
+            </Link>
           </div>
         </div>
 
