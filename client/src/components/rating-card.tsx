@@ -291,55 +291,59 @@ export function RatingCard({ item }: RatingCardProps) {
               {item.description && (
                 <p className="text-sm text-slate-600 mb-3 line-clamp-3">{item.description}</p>
               )}
-              
-              {/* Average Rating Display - Mobile */}
-              <div className="flex items-center space-x-1 mb-2">
-                <span className={`text-lg font-semibold ${
-                  item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                    ? 'text-red-500' 
-                    : 'text-yellow-500'
-                }`}>
-                  Ø
-                </span>
-                <span className={`text-lg font-semibold ${
-                  item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
-                    ? 'text-red-500' 
-                    : 'text-yellow-500'
-                }`}>
-                  {item.averageRating !== null && item.averageRating !== undefined 
-                    ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
-                    : "-"
-                  }
-                </span>
-                <span className="text-sm text-slate-500">
-                  # {item.totalRatings || 0}
-                </span>
-              </div>
             </div>
             
-            {/* Right side - smaller image */}
-            <div className="w-20 h-20 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center">
-              {item.imageUrl ? (
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    const placeholder = e.currentTarget.parentElement;
-                    if (placeholder) {
-                      e.currentTarget.style.display = 'none';
-                      const placeholderText = document.createElement('div');
-                      placeholderText.className = 'text-gray-400 text-xs text-center px-1';
-                      placeholderText.textContent = 'No pic';
-                      placeholder.appendChild(placeholderText);
+            {/* Right side - smaller image with rating below */}
+            <div className="flex flex-col items-center flex-shrink-0">
+              <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2">
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      const placeholder = e.currentTarget.parentElement;
+                      if (placeholder) {
+                        e.currentTarget.style.display = 'none';
+                        const placeholderText = document.createElement('div');
+                        placeholderText.className = 'text-gray-400 text-xs text-center px-1';
+                        placeholderText.textContent = 'No pic';
+                        placeholder.appendChild(placeholderText);
+                      }
+                    }}
+                  />
+                ) : (
+                  <div className="text-gray-400 text-xs text-center px-1">
+                    No pic
+                  </div>
+                )}
+              </div>
+              
+              {/* Average Rating Display - Mobile - Below Picture */}
+              <div className="flex flex-col items-center text-center">
+                <div className="flex items-center space-x-1">
+                  <span className={`text-lg font-semibold ${
+                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                      ? 'text-red-500' 
+                      : 'text-yellow-500'
+                  }`}>
+                    Ø
+                  </span>
+                  <span className={`text-lg font-semibold ${
+                    item.averageRating !== null && item.averageRating !== undefined && item.averageRating < 1 
+                      ? 'text-red-500' 
+                      : 'text-yellow-500'
+                  }`}>
+                    {item.averageRating !== null && item.averageRating !== undefined 
+                      ? (item.averageRating % 1 === 0 ? item.averageRating.toString() : item.averageRating.toFixed(1))
+                      : "-"
                     }
-                  }}
-                />
-              ) : (
-                <div className="text-gray-400 text-xs text-center px-1">
-                  No pic
+                  </span>
                 </div>
-              )}
+                <div className="text-sm text-slate-500">
+                  # {item.totalRatings || 0}
+                </div>
+              </div>
             </div>
           </div>
         </CardHeader>
