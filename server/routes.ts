@@ -12,6 +12,7 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
+import { WikipediaService } from "./wikipedia-service";
 
 // Wikipedia search function
 async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
