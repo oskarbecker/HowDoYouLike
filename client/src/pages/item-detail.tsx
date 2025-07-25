@@ -455,7 +455,7 @@ export default function ItemDetail() {
                   />
                   
                   {/* Cancel Rating Button - Only show if user has rated */}
-                  {item.userRating && (
+                  {item.userRating && item.userRating.rating > 0 && (
                     <Button
                       onClick={() => handleRating(0)}
                       variant="outline"
