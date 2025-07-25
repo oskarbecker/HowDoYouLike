@@ -334,47 +334,76 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          {/* Search Bar - Centered on desktop */}
-          <div className="relative flex-1 max-w-2xl mx-auto sm:mx-0">
-            <Input
-              type="text"
-              placeholder="Search..."
-              className="pr-12"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          
-          {searchQuery ? (
-            // Show X icon when there's text in search bar
-            <Button
-              variant="ghost"
-              size="sm"
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 hover:bg-slate-100"
-              onClick={clearSearch}
-            >
-              <X className="h-4 w-4 text-slate-400 hover:text-slate-600" />
-            </Button>
-          ) : (
-            // Show chevron dropdown when search bar is empty
-            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
-              <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
-                <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 pointer-events-auto bg-transparent flex items-center justify-center">
-                </SelectTrigger>
-                <SelectContent align="end" className="w-48">
-                  <SelectItem value="all-recent">All Items - Recent</SelectItem>
-                  <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
-                  <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
-                  <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
-                  <SelectItem value="all-users">All Users</SelectItem>
-                </SelectContent>
-              </Select>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          {/* Mobile: search bar with buttons together, Desktop: search bar separate */}
+          <div className="flex gap-3 flex-1 sm:max-w-2xl">
+            <div className="relative flex-1">
+              <Input
+                type="text"
+                placeholder="Search..."
+                className="pr-12"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            
+            {searchQuery ? (
+              // Show X icon when there's text in search bar
+              <Button
+                variant="ghost"
+                size="sm"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 hover:bg-slate-100"
+                onClick={clearSearch}
+              >
+                <X className="h-4 w-4 text-slate-400 hover:text-slate-600" />
+              </Button>
+            ) : (
+              // Show chevron dropdown when search bar is empty
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                <Select value={combinedFilter} onValueChange={handleCombinedFilterChange}>
+                  <SelectTrigger className="w-8 h-8 p-0 border-none shadow-none hover:bg-slate-100 pointer-events-auto bg-transparent flex items-center justify-center">
+                  </SelectTrigger>
+                  <SelectContent align="end" className="w-48">
+                    <SelectItem value="all-recent">All Items - Recent</SelectItem>
+                    <SelectItem value="all-oldest">All Items - Oldest</SelectItem>
+                    <SelectItem value="all-rating-high">All Items - Rating (High)</SelectItem>
+                    <SelectItem value="all-rating-low">All Items - Rating (Low)</SelectItem>
+                    <SelectItem value="all-users">All Users</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             </div>
-          )}
+            
+            {/* Mobile: Buttons stay with search bar, Desktop: Move to right */}
+            <div className="flex gap-3 sm:hidden">
+              {/* Barcode Scanner Button */}
+              <Button 
+                onClick={() => setShowBarcodeScanner(true)}
+                className="flex items-center gap-2 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white"
+                disabled={createItemFromBarcodeMutation.isPending}
+              >
+                <Scan className="w-4 h-4" />
+                <span className="hidden sm:inline">Scan</span>
+              </Button>
+              
+              {/* Three Dots Menu Button */}
+              <Button 
+                onClick={() => window.location.href = '/logout'}
+                variant="ghost"
+                size="sm"
+                className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
+              >
+                <div className="flex flex-col items-center justify-center gap-0.5">
+                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
+                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
+                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
+                </div>
+              </Button>
+            </div>
           </div>
           
-          {/* Right Side Buttons */}
-          <div className="flex gap-3 sm:ml-auto">
+          {/* Desktop: Buttons on the right side */}
+          <div className="hidden sm:flex gap-3">
             {/* Barcode Scanner Button */}
             <Button 
               onClick={() => setShowBarcodeScanner(true)}
@@ -382,7 +411,7 @@ export default function Home() {
               disabled={createItemFromBarcodeMutation.isPending}
             >
               <Scan className="w-4 h-4" />
-              <span className="hidden sm:inline">Scan</span>
+              <span className="inline">Scan</span>
             </Button>
             
             {/* Three Dots Menu Button */}
