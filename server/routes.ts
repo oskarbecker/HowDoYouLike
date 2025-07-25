@@ -375,6 +375,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reset user progress (clear all ratings)
+  app.post("/api/user/reset-progress", async (req, res) => {
+    try {
+      const userId = 1; // Current user ID in MemStorage
+      
+      // Reset all user ratings and user-to-user ratings
+      await storage.resetUserProgress(userId);
+      
+      res.json({ success: true, message: "Progress reset successfully" });
+    } catch (error) {
+      console.error("Reset progress error:", error);
+      res.status(500).json({ message: "Failed to reset progress" });
+    }
+  });
+
   // Rate a user (create or update user-to-user rating)
   app.post("/api/users/:id/rate", async (req, res) => {
     try {

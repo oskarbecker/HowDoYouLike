@@ -27,9 +27,7 @@ export default function Home() {
   // Reset progress mutation
   const resetProgressMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/user/reset-progress', {
-        method: 'POST',
-      });
+      return await apiRequest('/api/user/reset-progress', 'POST');
     },
     onSuccess: () => {
       // Immediately invalidate and refetch user data and items
