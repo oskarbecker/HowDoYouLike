@@ -375,7 +375,7 @@ export default function Home() {
             </div>
             
             {/* Mobile: Buttons stay with search bar, Desktop: Move to right */}
-            <div className="flex gap-3 sm:hidden">
+            <div className="flex gap-4 sm:hidden">
               {/* Barcode Scanner Button */}
               <Button 
                 onClick={() => setShowBarcodeScanner(true)}
@@ -403,7 +403,7 @@ export default function Home() {
           </div>
           
           {/* Desktop: Buttons on the right side */}
-          <div className="hidden sm:flex gap-3">
+          <div className="hidden sm:flex gap-4">
             {/* Barcode Scanner Button */}
             <Button 
               onClick={() => setShowBarcodeScanner(true)}
