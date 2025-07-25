@@ -90,6 +90,28 @@ export class DatabaseStorage implements IStorage {
         },
       })
       .returning();
+    
+    // Check if user item already exists, if not create it
+    const existingUserItem = await db
+      .select()
+      .from(items)
+      .where(and(eq(items.isUser, true), eq(items.userId, user.id)))
+      .limit(1);
+    
+    if (existingUserItem.length === 0) {
+      // Create user item
+      const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email.split('@')[0];
+      await db.insert(items).values({
+        name: userName,
+        description: `User profile for ${userName}`,
+        imageUrl: user.profileImageUrl || null,
+        wikipediaUrl: null,
+        isUser: true,
+        userId: user.id,
+        barcode: null
+      });
+    }
+    
     return user;
   }
 
