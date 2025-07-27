@@ -8,9 +8,21 @@ import { useCurrentUser } from '@/hooks/use-current-user';
 export default function Logout() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   
-  const handleLogout = () => {
-    // Redirect to Replit logout URL
-    window.location.href = '/api/auth/logout';
+  const handleLogout = async () => {
+    try {
+      // Clear any client-side cached data
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map(name => caches.delete(name)));
+      }
+      
+      // Redirect to logout endpoint
+      window.location.href = '/api/logout';
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Fallback: still try to logout
+      window.location.href = '/api/logout';
+    }
   };
 
   return (
