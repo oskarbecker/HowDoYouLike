@@ -310,38 +310,12 @@ export default function Home() {
                       <span>Feedback</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuSub>
-                    <DropdownMenuSubTrigger className="flex items-center space-x-2">
+                  <DropdownMenuItem asChild>
+                    <Link href="/legal" className="flex items-center space-x-2 w-full">
                       <Shield className="w-4 h-4" />
                       <span>Legal</span>
-                    </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent>
-                      <DropdownMenuItem onClick={() => alert('Terms of Use coming soon')}>
-                        Terms of Use
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Privacy Policy coming soon')}>
-                        Privacy Policy
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Imprint coming soon')}>
-                        Imprint
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Pre-contractual Information coming soon')}>
-                        Pre-contractual Information
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('License Data Sources coming soon')}>
-                        License Data Sources
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Open Source Licenses coming soon')}>
-                        Open Source Licenses
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Disclaimer of Liability coming soon')}>
-                        Disclaimer of Liability
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => alert('Dispute Resolution coming soon')}>
-                        Dispute Resolution
-                      </DropdownMenuItem>
-                    </DropdownMenuSubContent>
-                  </DropdownMenuSub>
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
                       const appUrl = window.location.origin;
@@ -418,38 +392,12 @@ export default function Home() {
                     <span>Feedback</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger className="flex items-center space-x-2">
+                <DropdownMenuItem asChild>
+                  <Link href="/legal" className="flex items-center space-x-2 w-full">
                     <Shield className="w-4 h-4" />
                     <span>Legal</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem onClick={() => alert('Terms of Use coming soon')}>
-                      Terms of Use
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Privacy Policy coming soon')}>
-                      Privacy Policy
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Imprint coming soon')}>
-                      Imprint
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Pre-contractual Information coming soon')}>
-                      Pre-contractual Information
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('License Data Sources coming soon')}>
-                      License Data Sources
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Open Source Licenses coming soon')}>
-                      Open Source Licenses
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Disclaimer of Liability coming soon')}>
-                      Disclaimer of Liability
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => alert('Dispute Resolution coming soon')}>
-                      Dispute Resolution
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
                     const appUrl = window.location.origin;

@@ -11,6 +11,7 @@ import Landing from "@/pages/landing";
 import Logout from "@/pages/logout";
 import Settings from "@/pages/settings";
 import Feedback from "@/pages/feedback";
+import Legal from "@/pages/legal";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -39,6 +40,7 @@ function Router() {
             <Route path="/item/:id" component={ItemDetail} />
             <Route path="/settings" component={Settings} />
             <Route path="/feedback" component={Feedback} />
+            <Route path="/legal" component={Legal} />
             <Route path="/logout" component={Logout} />
             <Route component={NotFound} />
           </Switch>
