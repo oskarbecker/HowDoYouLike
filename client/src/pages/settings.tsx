@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { User, Upload, Trash2, ArrowLeft, Camera, Plus } from 'lucide-react';
+import { User, Upload, Trash2, Camera } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -153,16 +152,14 @@ export default function Settings() {
 
   if (userLoading) {
     return (
-      <div className="max-w-2xl mx-auto p-6 pt-20">
+      <div className="max-w-2xl mx-auto p-6 pt-8">
         <div className="text-center">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-6 pt-20">
-      
-
+    <div className="max-w-2xl mx-auto p-6 pt-8">
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-gray-900 flex items-center space-x-2">
@@ -298,10 +295,7 @@ export default function Settings() {
           </div>
 
           {/* Save Button */}
-          <div className="flex justify-end space-x-4">
-            <Link href="/">
-              <Button variant="outline">Cancel</Button>
-            </Link>
+          <div className="flex justify-end">
             <Button
               onClick={handleSaveProfile}
               disabled={updateProfileMutation.isPending}
