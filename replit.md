@@ -91,6 +91,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Comprehensive Matches Interface**: Created matches page with user statistics, progress tracking, compatibility percentages, and common item displays
 ✓ **Progressive Match Unlocking**: Visual progress bar showing ratings needed to unlock next batch of 5 matches with achievement system
 ✓ **Heart Progress Navigation**: Heart icon maintains original percentage-based filling (0-100% per 25 ratings) while also serving as clickable link to matches page
+✓ **Enhanced Duplicate Prevention**: Fixed Wikipedia item creation to prevent multiple identical items by checking exact name matches before creating new entries
+✓ **Database Cleanup**: Removed duplicate Film items and strengthened duplicate prevention logic for all Wikipedia search results
 
 ## System Architecture
 

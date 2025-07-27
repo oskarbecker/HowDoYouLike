@@ -597,6 +597,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Title is required" });
       }
 
+      // Check if item with this name already exists
+      const existingItems = await storage.searchItems(title);
+      const exactMatch = existingItems.find(item => 
+        item.name.toLowerCase().trim() === title.toLowerCase().trim()
+      );
+      
+      if (exactMatch) {
+        console.log(`Item "${title}" already exists with ID ${exactMatch.id}, returning existing item`);
+        return res.json(exactMatch);
+      }
+
       // Try to get better Wikipedia description if the current one is generic
       let finalDescription = description || '';
       if (!description || description === 'Wikipedia article') {
