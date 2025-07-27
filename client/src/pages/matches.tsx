@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { User, Heart, Star, MessageCircle, Info, MoreVertical, Filter } from 'lucide-react';
+import { User, Heart, Star, MessageCircle, Info, MoreVertical } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { apiRequest, queryClient } from '@/lib/queryClient';
@@ -43,15 +43,9 @@ interface UserMatch {
 export default function Matches() {
   const { user: currentUser } = useCurrentUser();
   const [, setLocation] = useLocation();
-  const [genderFilter, setGenderFilter] = useState<'all' | 'men' | 'women' | 'both'>('all');
 
   const { data: matches, isLoading } = useQuery<UserMatch[]>({
-    queryKey: ['/api/matches', genderFilter],
-    queryFn: async () => {
-      const response = await fetch(`/api/matches?genderFilter=${genderFilter}`);
-      if (!response.ok) throw new Error('Failed to fetch matches');
-      return response.json();
-    },
+    queryKey: ['/api/matches'],
     enabled: !!currentUser
   });
 
@@ -159,47 +153,7 @@ export default function Matches() {
           </Card>
         )}
 
-        {/* Gender Preference Filter */}
-        <div className="mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <Filter className="w-5 h-5 text-slate-600" />
-            <span className="text-sm font-medium text-slate-700">Looking for:</span>
-            <div className="flex gap-2">
-              <Button
-                variant={genderFilter === 'all' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGenderFilter('all')}
-                className="text-xs px-3 py-1"
-              >
-                Everyone
-              </Button>
-              <Button
-                variant={genderFilter === 'men' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGenderFilter('men')}
-                className="text-xs px-3 py-1"
-              >
-                Men
-              </Button>
-              <Button
-                variant={genderFilter === 'women' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGenderFilter('women')}
-                className="text-xs px-3 py-1"
-              >
-                Women
-              </Button>
-              <Button
-                variant={genderFilter === 'both' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setGenderFilter('both')}
-                className="text-xs px-3 py-1"
-              >
-                Both
-              </Button>
-            </div>
-          </div>
-        </div>
+
 
         {/* New Matches - Horizontal Layout */}
         {newMatches && newMatches.length > 0 && (

@@ -836,7 +836,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/matches", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const genderFilter = req.query.genderFilter as string; // 'all', 'men', 'women', 'both'
       const currentUser = await storage.getUser(userId);
       
       if (!currentUser) {
@@ -1027,26 +1026,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const timeBasedSeed = Math.floor(Date.now() / (1000 * 60 * 5)); // Changes every 5 minutes
         const combinedSeed = userIdHash + timeBasedSeed;
         
-        // Apply gender filter to trial matches
-        let filteredMatches = [...trialMatches];
-        if (genderFilter && genderFilter !== 'all') {
-          if (genderFilter === 'men') {
-            filteredMatches = filteredMatches.filter(match => match.gender === 'male');
-          } else if (genderFilter === 'women') {
-            filteredMatches = filteredMatches.filter(match => match.gender === 'female');
-          }
-          // 'both' shows all matches, so no filtering needed
-        }
-
         // Simple shuffle based on combined seed to get different combinations
-        const shuffledMatches = [...filteredMatches];
+        const shuffledMatches = [...trialMatches];
         for (let i = shuffledMatches.length - 1; i > 0; i--) {
           const j = (combinedSeed + i) % (i + 1);
           [shuffledMatches[i], shuffledMatches[j]] = [shuffledMatches[j], shuffledMatches[i]];
         }
         
-        // Return up to 5 matches
-        return res.json(shuffledMatches.slice(0, 5));
+        return res.json(shuffledMatches);
       }
 
       // Sort by compatibility percentage and take top matches

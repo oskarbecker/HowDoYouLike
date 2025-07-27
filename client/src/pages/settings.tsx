@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { User, Upload, Trash2, Camera } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { User, Upload, Trash2, Camera, Filter } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -15,6 +16,8 @@ export default function Settings() {
   const [lastName, setLastName] = useState(currentUser?.lastName || '');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [gender, setGender] = useState('');
+  const [lookingFor, setLookingFor] = useState('everyone');
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -290,6 +293,53 @@ export default function Settings() {
               />
               <p className="text-sm text-gray-500">
                 Email address cannot be changed as it's managed by Replit authentication.
+              </p>
+            </div>
+          </div>
+
+          {/* Gender Preferences Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+              <Filter className="w-5 h-5" />
+              Gender & Preferences
+            </h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Configure your gender and matching preferences for the social features.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="gender">Your Gender</Label>
+                <Select value={gender} onValueChange={setGender}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select your gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="male">Male</SelectItem>
+                    <SelectItem value="female">Female</SelectItem>
+                    <SelectItem value="divers">Divers</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="lookingFor">Looking For</Label>
+                <Select value={lookingFor} onValueChange={setLookingFor}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Who are you interested in?" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="everyone">Everyone</SelectItem>
+                    <SelectItem value="men">Men</SelectItem>
+                    <SelectItem value="women">Women</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            <div className="bg-blue-50 p-4 rounded-lg">
+              <p className="text-sm text-blue-700">
+                <strong>Note:</strong> Gender preferences will be used to personalize your matches when the matching system is active. Changes are saved locally in your browser session.
               </p>
             </div>
           </div>
