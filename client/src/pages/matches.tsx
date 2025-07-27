@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { User, Heart, Star, MessageCircle } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { User, Heart, Star, MessageCircle, Info } from 'lucide-react';
 import { Link } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
 
@@ -88,7 +89,21 @@ export default function Matches() {
         {/* New Matches - Horizontal Layout */}
         {matches && matches.length > 0 && (
           <div className="mb-8">
-            <h2 className="text-xl font-semibold text-slate-900 mb-4">New Matches</h2>
+            <div className="flex items-center gap-2 mb-4">
+              <h2 className="text-xl font-semibold text-slate-900">New Matches</h2>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="text-slate-400 hover:text-slate-600 transition-colors">
+                      <Info className="w-4 h-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Rate 25 items and get 5 new matches based on your interests.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
             <div className="flex gap-4 overflow-x-auto pb-4">
               {matches.map((match) => (
                 <Link key={match.id} href={`/item/${match.id}`}>
