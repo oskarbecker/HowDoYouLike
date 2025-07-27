@@ -138,6 +138,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       res.json({ 
         id: user.id, 
         email: user.email, 
@@ -200,6 +203,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       
       // Delete the old image file if it exists
       if (user.profileImageUrl && user.profileImageUrl.startsWith('/uploads/')) {
@@ -216,6 +222,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting profile image:", error);
       res.status(500).json({ message: "Failed to delete profile image" });
+    }
+  });
+
+  // Feedback submission endpoint
+  app.post('/api/feedback', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { category, subject, message } = req.body;
+      
+      // Validate input
+      if (!category || !subject?.trim() || !message?.trim()) {
+        return res.status(400).json({ message: "Category, subject, and message are required" });
+      }
+      
+      if (message.trim().length < 10) {
+        return res.status(400).json({ message: "Message must be at least 10 characters long" });
+      }
+      
+      // Get user info for context
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Create feedback record
+      const feedback = await storage.createFeedback({
+        userId,
+        category: category.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+        userEmail: user.email || '',
+        userName: `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Anonymous'
+      });
+      
+      // Log feedback for development (in production, this would be stored in database)
+      console.log('New feedback received:', {
+        id: feedback.id,
+        from: feedback.userName,
+        email: feedback.userEmail,
+        category: feedback.category,
+        subject: feedback.subject,
+        message: feedback.message,
+        timestamp: feedback.createdAt
+      });
+      
+      res.json({ 
+        message: "Feedback submitted successfully",
+        feedbackId: feedback.id
+      });
+    } catch (error) {
+      console.error("Error submitting feedback:", error);
+      res.status(500).json({ message: "Failed to submit feedback" });
     }
   });
 

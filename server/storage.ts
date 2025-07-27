@@ -4,11 +4,13 @@ import {
   users,
   userToUserRatings,
   follows,
+  feedback,
   type Item, 
   type UserRating, 
   type User,
   type UserToUserRating,
   type Follow,
+  type Feedback,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
@@ -17,6 +19,7 @@ import {
   type InsertUserToUserRating,
   type UpdateUserToUserRating,
   type InsertFollow,
+  type InsertFeedback,
   type ItemWithRating,
   type UserWithRating
 } from "@shared/schema";
@@ -70,6 +73,10 @@ export interface IStorage {
   
   // Progress management
   resetUserProgress(userId: string): Promise<UserWithRating>;
+  
+  // Feedback management
+  createFeedback(feedback: InsertFeedback): Promise<Feedback>;
+  getFeedback(userId?: string): Promise<Feedback[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -445,6 +452,19 @@ export class DatabaseStorage implements IStorage {
     
     // Return updated user data
     return await this.getCurrentUser(userId);
+  }
+
+  // Feedback management
+  async createFeedback(feedbackData: InsertFeedback): Promise<Feedback> {
+    const [newFeedback] = await db.insert(feedback).values(feedbackData).returning();
+    return newFeedback;
+  }
+
+  async getFeedback(userId?: string): Promise<Feedback[]> {
+    if (userId) {
+      return await db.select().from(feedback).where(eq(feedback.userId, userId)).orderBy(desc(feedback.createdAt));
+    }
+    return await db.select().from(feedback).orderBy(desc(feedback.createdAt));
   }
 }
 

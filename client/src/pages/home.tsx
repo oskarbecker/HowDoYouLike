@@ -301,15 +301,11 @@ export default function Home() {
                       <span>Settings</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      // TODO: Implement feedback functionality
-                      alert('Feedback functionality coming soon');
-                    }}
-                    className="flex items-center space-x-2"
-                  >
-                    <MessageSquarePlus className="w-4 h-4" />
-                    <span>Feedback</span>
+                  <DropdownMenuItem asChild>
+                    <Link href="/feedback" className="flex items-center space-x-2 w-full">
+                      <MessageSquarePlus className="w-4 h-4" />
+                      <span>Feedback</span>
+                    </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
@@ -373,15 +369,11 @@ export default function Home() {
                     <span>Settings</span>
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => {
-                    // TODO: Implement feedback functionality
-                    alert('Feedback functionality coming soon');
-                  }}
-                  className="flex items-center space-x-2"
-                >
-                  <MessageSquarePlus className="w-4 h-4" />
-                  <span>Feedback</span>
+                <DropdownMenuItem asChild>
+                  <Link href="/feedback" className="flex items-center space-x-2 w-full">
+                    <MessageSquarePlus className="w-4 h-4" />
+                    <span>Feedback</span>
+                  </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
