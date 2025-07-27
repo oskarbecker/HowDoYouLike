@@ -73,6 +73,11 @@ export default function Matches() {
     }
   };
 
+  const handleReportMatch = (matchUser: { firstName: string; lastName: string; id: string }) => {
+    const reportTopic = `Report Match: ${matchUser.firstName} ${matchUser.lastName} (ID: ${matchUser.id})`;
+    setLocation(`/settings/feedback?category=Safety&subject=${encodeURIComponent(reportTopic)}`);
+  };
+
   const availableMatches = Math.floor((currentUser?.ratedItemsCount || 0) / 25) * 5;
   const usedMatches = matches?.length || 0;
   const remainingMatches = Math.max(0, availableMatches - usedMatches);
@@ -263,7 +268,18 @@ export default function Matches() {
                             >
                               Block user and dissolve match
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
+                            <DropdownMenuItem 
+                              className="text-red-600"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleReportMatch({
+                                  firstName: otherUser.firstName || '',
+                                  lastName: otherUser.lastName || '',
+                                  id: otherUser.id
+                                });
+                              }}
+                            >
                               Report Match
                             </DropdownMenuItem>
                           </DropdownMenuContent>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,6 +20,28 @@ export default function Feedback() {
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  // Handle URL parameters for pre-filling form
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const categoryParam = urlParams.get('category');
+    const subjectParam = urlParams.get('subject');
+    
+    if (categoryParam) {
+      // Map the category parameter to match form options
+      const categoryMap: Record<string, string> = {
+        'Safety': 'safety',
+        'Bug': 'bug',
+        'Feature': 'feature',
+        'General': 'other'
+      };
+      setCategory(categoryMap[categoryParam] || categoryParam.toLowerCase());
+    }
+    
+    if (subjectParam) {
+      setSubject(decodeURIComponent(subjectParam));
+    }
+  }, []);
 
   // Submit feedback mutation
   const submitFeedbackMutation = useMutation({
@@ -110,6 +132,7 @@ export default function Feedback() {
                   <SelectItem value="improvement">General Improvement</SelectItem>
                   <SelectItem value="usability">Usability Issue</SelectItem>
                   <SelectItem value="performance">Performance Issue</SelectItem>
+                  <SelectItem value="safety">Safety Report</SelectItem>
                   <SelectItem value="compliment">Compliment</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
