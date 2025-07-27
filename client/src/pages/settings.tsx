@@ -3,8 +3,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User, Upload, Trash2, Camera, Filter, MapPin, Sliders } from 'lucide-react';
+import { User, Upload, Trash2, Camera, Filter, MapPin, Sliders, AlertTriangle } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -22,6 +23,7 @@ export default function Settings() {
   const [distanceLimit, setDistanceLimit] = useState(50);
   const [minAge, setMinAge] = useState(18);
   const [maxAge, setMaxAge] = useState(100);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   // Update form state when currentUser data is loaded
   useEffect(() => {
@@ -175,6 +177,31 @@ export default function Settings() {
 
   const handleDeleteImage = () => {
     deleteImageMutation.mutate();
+  };
+
+  // Delete account mutation
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('DELETE', '/api/user/account', {});
+    },
+    onSuccess: () => {
+      // Clear all caches and redirect to login
+      queryClient.clear();
+      window.location.href = '/';
+    },
+    onError: (error) => {
+      console.error('Account deletion failed:', error);
+      toast({
+        title: "Deletion Failed",
+        description: "Failed to delete account. Please try again or contact support.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteAccount = () => {
+    setIsDeleteDialogOpen(false);
+    deleteAccountMutation.mutate();
   };
 
   if (userLoading) {
@@ -474,6 +501,64 @@ export default function Settings() {
                 {updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
               </span>
             </Button>
+          </div>
+
+          {/* Delete Account Section */}
+          <div className="border-t pt-8 mt-8">
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold text-red-600 flex items-center space-x-2">
+                <AlertTriangle className="w-5 h-5" />
+                <span>Danger Zone</span>
+              </h3>
+              <p className="text-sm text-gray-500">
+                Once you delete your account, there is no going back. This action cannot be undone.
+              </p>
+              
+              <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="destructive" 
+                    className="flex items-center space-x-2"
+                    disabled={deleteAccountMutation.isPending}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    <span>Delete Account</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center space-x-2 text-red-600">
+                      <AlertTriangle className="w-5 h-5" />
+                      <span>Delete Account</span>
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className="space-y-2">
+                      <p>Are you absolutely sure you want to delete your account?</p>
+                      <p className="font-semibold">This action will permanently delete:</p>
+                      <ul className="list-disc list-inside space-y-1 text-sm">
+                        <li>Your profile information and settings</li>
+                        <li>All your ratings and reviews</li>
+                        <li>Your chat messages and conversations</li>
+                        <li>Your matches and connections</li>
+                        <li>All uploaded images</li>
+                      </ul>
+                      <p className="text-red-600 font-semibold mt-4">
+                        This action cannot be undone.
+                      </p>
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDeleteAccount}
+                      className="bg-red-600 hover:bg-red-700"
+                      disabled={deleteAccountMutation.isPending}
+                    >
+                      {deleteAccountMutation.isPending ? 'Deleting...' : 'Yes, Delete My Account'}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </div>
         </CardContent>
       </Card>

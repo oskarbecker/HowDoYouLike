@@ -60,6 +60,7 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, updates: Partial<InsertUser>): Promise<User>;
   getCurrentUser(userId: string): Promise<UserWithRating>;
+  deleteUser(id: string): Promise<boolean>;
   getUserRatedItemsCount(userId: string): Promise<number>;
   getUserItem(userId: string): Promise<Item | undefined>;
   getUserRatingsForUser(userId: string): Promise<UserRating[]>;
@@ -221,6 +222,42 @@ export class DatabaseStorage implements IStorage {
       totalRatings: ratingsReceived.length,
       ratedItemsCount
     };
+  }
+
+  async deleteUser(id: string): Promise<boolean> {
+    try {
+      // Delete in order to avoid foreign key constraints
+      
+      // Delete user's chat messages
+      await db.delete(chatMessages).where(eq(chatMessages.senderId, id));
+      
+      // Delete chats where user is participant
+      await db.delete(chats).where(or(eq(chats.user1Id, id), eq(chats.user2Id, id)));
+      
+      // Delete user's ratings (both given and received)
+      await db.delete(userRatings).where(eq(userRatings.userId, id));
+      await db.delete(userToUserRatings).where(or(eq(userToUserRatings.raterId, id), eq(userToUserRatings.ratedUserId, id)));
+      
+      // Delete user's follows
+      await db.delete(follows).where(eq(follows.followerId, id));
+      
+      // Delete user's feedback
+      await db.delete(feedback).where(eq(feedback.userId, id));
+      
+      // Delete user's blocked users records
+      await db.delete(blockedUsers).where(or(eq(blockedUsers.blockerId, id), eq(blockedUsers.blockedUserId, id)));
+      
+      // Delete user's items (including user profile item)
+      await db.delete(items).where(eq(items.userId, id));
+      
+      // Finally delete the user record
+      const result = await db.delete(users).where(eq(users.id, id));
+      
+      return true;
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      return false;
+    }
   }
 
   async getUserRatedItemsCount(userId: string): Promise<number> {

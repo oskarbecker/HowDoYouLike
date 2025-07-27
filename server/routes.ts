@@ -266,6 +266,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete user account completely
+  app.delete('/api/user/account', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Delete profile image file if it exists
+      if (user.profileImageUrl && user.profileImageUrl.startsWith('/uploads/')) {
+        const filePath = path.join('public', user.profileImageUrl);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      // Delete all user data
+      await storage.deleteUser(userId);
+      
+      // Clear the session
+      req.session.destroy((err: any) => {
+        if (err) {
+          console.error('Error destroying session:', err);
+        }
+      });
+      
+      res.json({ message: "Account deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting user account:", error);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   // Feedback submission endpoint
   app.post('/api/feedback', isAuthenticated, async (req: any, res) => {
     try {
