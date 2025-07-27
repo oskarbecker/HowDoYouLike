@@ -131,7 +131,7 @@ export default function Chat() {
         )}
 
         {/* Messages */}
-        <Card className="mb-4 flex-1">
+        <Card className="mb-20 flex-1">
           <CardContent className="p-0">
             <div className="h-96 overflow-y-auto p-4 space-y-3">
               {messages?.length === 0 ? (
@@ -167,23 +167,27 @@ export default function Chat() {
             </div>
           </CardContent>
         </Card>
+        </div>
+      </div>
 
-        {/* Message Input */}
-        <form onSubmit={handleSendMessage} className="flex gap-2">
-          <Input
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
-            className="flex-1"
-            disabled={sendMessageMutation.isPending}
-          />
-          <Button 
-            type="submit" 
-            disabled={!newMessage.trim() || sendMessageMutation.isPending}
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </form>
+      {/* Fixed Message Input */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-50">
+        <div className="container mx-auto px-4 py-3 max-w-4xl">
+          <form onSubmit={handleSendMessage} className="flex gap-2">
+            <Input
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Type a message..."
+              className="flex-1"
+              disabled={sendMessageMutation.isPending}
+            />
+            <Button 
+              type="submit" 
+              disabled={!newMessage.trim() || sendMessageMutation.isPending}
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </form>
         </div>
       </div>
     </div>
