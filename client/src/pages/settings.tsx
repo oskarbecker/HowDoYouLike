@@ -161,15 +161,7 @@ export default function Settings() {
 
   return (
     <div className="max-w-2xl mx-auto p-6 pt-20">
-      {/* Back Button */}
-      <div className="mb-6">
-        <Link href="/">
-          <Button variant="ghost" className="flex items-center space-x-2">
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Home</span>
-          </Button>
-        </Link>
-      </div>
+      
 
       <Card>
         <CardHeader>
