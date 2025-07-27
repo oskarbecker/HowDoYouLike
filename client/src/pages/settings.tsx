@@ -22,14 +22,10 @@ export default function Settings() {
   // Update form state when currentUser data is loaded
   useEffect(() => {
     if (currentUser) {
-      console.log('Current user data:', currentUser);
-      console.log('lookingFor from server:', currentUser.lookingFor, typeof currentUser.lookingFor);
       setFirstName(currentUser.firstName || '');
       setLastName(currentUser.lastName || '');
       setGender(currentUser.gender || '');
-      const lookingForValue = currentUser.lookingFor || 'everyone';
-      setLookingFor(lookingForValue);
-      console.log('Set lookingFor to:', lookingForValue, typeof lookingForValue);
+      setLookingFor(currentUser.lookingFor || 'everyone');
     }
   }, [currentUser]);
   
@@ -347,10 +343,7 @@ export default function Settings() {
                 <Select 
                   key={`looking-for-${lookingFor}`}
                   value={lookingFor} 
-                  onValueChange={(value) => {
-                    console.log('LookingFor changed to:', value);
-                    setLookingFor(value);
-                  }}
+                  onValueChange={setLookingFor}
                 >
                   <SelectTrigger>
                     <SelectValue />

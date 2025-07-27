@@ -150,17 +150,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { firstName, lastName } = req.body;
+      const { firstName, lastName, gender, lookingFor } = req.body;
       
       // Validate input
       if (!firstName?.trim() || !lastName?.trim()) {
         return res.status(400).json({ message: "First name and last name are required" });
       }
       
-      const updatedUser = await storage.updateUser(userId, { 
+      // Validate gender if provided
+      if (gender && !['male', 'female', 'divers'].includes(gender)) {
+        return res.status(400).json({ message: "Invalid gender value" });
+      }
+      
+      // Validate lookingFor if provided
+      if (lookingFor && !['everyone', 'men', 'women'].includes(lookingFor)) {
+        return res.status(400).json({ message: "Invalid lookingFor value" });
+      }
+      
+      const updateData: any = { 
         firstName: firstName.trim(), 
         lastName: lastName.trim() 
-      });
+      };
+      
+      // Add gender and lookingFor if provided
+      if (gender !== undefined) {
+        updateData.gender = gender;
+      }
+      if (lookingFor !== undefined) {
+        updateData.lookingFor = lookingFor;
+      }
+      
+      const updatedUser = await storage.updateUser(userId, updateData);
       
       res.json(updatedUser);
     } catch (error) {
