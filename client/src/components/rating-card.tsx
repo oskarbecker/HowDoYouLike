@@ -175,8 +175,10 @@ export function RatingCard({ item }: RatingCardProps) {
                   {item.name}
                 </h3>
               </Link>
-              {item.description && (
-                <p className="text-sm text-slate-600 mb-3">{item.description}</p>
+              {item.description && item.description !== 'Wikipedia article' && (
+                <p className="text-sm text-slate-600 mb-3">
+                  {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
+                </p>
               )}
             </div>
             
