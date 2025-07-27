@@ -803,6 +803,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allUsers = await storage.getAllUsers();
       const otherUsers = allUsers.filter(user => user.id !== userId);
       
+      // Get blocked users to exclude from matches
+      const blockedUsers = await storage.getBlockedUsers(userId);
+      const blockedUserIds = new Set(blockedUsers.map(block => block.blockedUserId));
+      
+      // Filter out blocked users and users who have blocked current user
+      const eligibleUsers = [];
+      for (const user of otherUsers) {
+        // Skip if current user has blocked this user
+        if (blockedUserIds.has(user.id)) continue;
+        
+        // Skip if this user has blocked current user
+        const isBlockedByUser = await storage.isUserBlocked(user.id, userId);
+        if (isBlockedByUser) continue;
+        
+        eligibleUsers.push(user);
+      }
+      
       // Get current user's ratings
       const currentUserRatings = await storage.getUserRatingsForUser(userId);
       
@@ -821,7 +838,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate compatibility with each user
       const userCompatibilities = [];
       
-      for (const otherUser of otherUsers) {
+      for (const otherUser of eligibleUsers) {
         const otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
         
         if (otherUserRatings.length === 0) continue;
@@ -1269,9 +1286,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const chats = await storage.getUserChats(userId);
       
-      // Get user info for each chat
+      // Get blocked users to filter out chats
+      const blockedUsers = await storage.getBlockedUsers(userId);
+      const blockedUserIds = new Set(blockedUsers.map(block => block.blockedUserId));
+      
+      // Filter out chats with blocked users
+      const eligibleChats = [];
+      for (const chat of chats) {
+        const otherUserId = chat.user1Id === userId ? chat.user2Id : chat.user1Id;
+        
+        // Skip if current user has blocked the other user
+        if (blockedUserIds.has(otherUserId)) continue;
+        
+        // Skip if the other user has blocked current user
+        const isBlockedByUser = await storage.isUserBlocked(otherUserId, userId);
+        if (isBlockedByUser) continue;
+        
+        eligibleChats.push(chat);
+      }
+      
+      // Get user info for each eligible chat
       const chatsWithUsers = await Promise.all(
-        chats.map(async (chat) => {
+        eligibleChats.map(async (chat) => {
           const [user1, user2] = await Promise.all([
             storage.getUser(chat.user1Id),
             storage.getUser(chat.user2Id)
@@ -1312,6 +1348,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user chats:", error);
       res.status(500).json({ message: "Failed to fetch chats" });
+    }
+  });
+
+  // Block user endpoint
+  app.post("/api/users/:userId/block", isAuthenticated, async (req: any, res) => {
+    try {
+      const { userId: blockedUserId } = req.params;
+      const blockerId = req.user.claims.sub;
+
+      if (blockerId === blockedUserId) {
+        return res.status(400).json({ message: "Cannot block yourself" });
+      }
+
+      // Check if already blocked
+      const isBlocked = await storage.isUserBlocked(blockerId, blockedUserId);
+      if (isBlocked) {
+        return res.status(400).json({ message: "User is already blocked" });
+      }
+
+      // Block the user
+      await storage.blockUser({
+        blockerId,
+        blockedUserId
+      });
+
+      res.json({ message: "User blocked successfully" });
+    } catch (error) {
+      console.error("Error blocking user:", error);
+      res.status(500).json({ message: "Failed to block user" });
     }
   });
 

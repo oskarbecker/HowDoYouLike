@@ -52,8 +52,25 @@ export default function Matches() {
     },
   });
 
+  const blockUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const response = await apiRequest('POST', `/api/users/${userId}/block`);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/user/chats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
+    }
+  });
+
   const handleMatchClick = (matchId: string) => {
     createChatMutation.mutate(matchId);
+  };
+
+  const handleBlockUser = (userId: string) => {
+    if (confirm('Are you sure you want to block this user? This will remove them from your matches and prevent future matching.')) {
+      blockUserMutation.mutate(userId);
+    }
   };
 
   const availableMatches = Math.floor((currentUser?.ratedItemsCount || 0) / 25) * 5;
@@ -236,7 +253,16 @@ export default function Matches() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem className="text-red-600">Block user and dissolve match</DropdownMenuItem>
+                            <DropdownMenuItem 
+                              className="text-red-600"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleBlockUser(otherUser.id);
+                              }}
+                            >
+                              Block user and dissolve match
+                            </DropdownMenuItem>
                             <DropdownMenuItem className="text-red-600">
                               Report Match
                             </DropdownMenuItem>

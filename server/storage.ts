@@ -7,6 +7,7 @@ import {
   feedback,
   chats,
   chatMessages,
+  blockedUsers,
   type Item, 
   type UserRating, 
   type User,
@@ -15,6 +16,7 @@ import {
   type Feedback,
   type Chat,
   type ChatMessage,
+  type BlockedUser,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
@@ -26,6 +28,7 @@ import {
   type InsertFeedback,
   type InsertChat,
   type InsertChatMessage,
+  type InsertBlockedUser,
   type ItemWithRating,
   type UserWithRating,
   type ChatWithUsers
@@ -97,6 +100,11 @@ export interface IStorage {
   // Chat message management
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   getChatMessages(chatId: number): Promise<ChatMessage[]>;
+  
+  // Blocked users management
+  blockUser(block: InsertBlockedUser): Promise<BlockedUser>;
+  isUserBlocked(blockerId: string, blockedUserId: string): Promise<boolean>;
+  getBlockedUsers(userId: string): Promise<BlockedUser[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -559,6 +567,27 @@ export class DatabaseStorage implements IStorage {
       .from(chatMessages)
       .where(eq(chatMessages.chatId, chatId))
       .orderBy(asc(chatMessages.createdAt));
+  }
+
+  // Blocked users management
+  async blockUser(block: InsertBlockedUser): Promise<BlockedUser> {
+    const [newBlock] = await db.insert(blockedUsers).values(block).returning();
+    return newBlock;
+  }
+
+  async isUserBlocked(blockerId: string, blockedUserId: string): Promise<boolean> {
+    const [block] = await db
+      .select()
+      .from(blockedUsers)
+      .where(and(eq(blockedUsers.blockerId, blockerId), eq(blockedUsers.blockedUserId, blockedUserId)));
+    return !!block;
+  }
+
+  async getBlockedUsers(userId: string): Promise<BlockedUser[]> {
+    return await db
+      .select()
+      .from(blockedUsers)
+      .where(eq(blockedUsers.blockerId, userId));
   }
 }
 

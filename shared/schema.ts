@@ -89,6 +89,14 @@ export const chatMessages = pgTable("chat_messages", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Blocked users table
+export const blockedUsers = pgTable("blocked_users", {
+  id: serial("id").primaryKey(),
+  blockerId: varchar("blocker_id").notNull(), // The user doing the blocking
+  blockedUserId: varchar("blocked_user_id").notNull(), // The user being blocked
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertItemSchema = createInsertSchema(items).omit({
   id: true,
   createdAt: true,
@@ -150,6 +158,11 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   createdAt: true,
 });
 
+export const insertBlockedUserSchema = createInsertSchema(blockedUsers).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type Item = typeof items.$inferSelect;
 export type UserRating = typeof userRatings.$inferSelect;
 export type User = typeof users.$inferSelect;
@@ -157,6 +170,7 @@ export type UserToUserRating = typeof userToUserRatings.$inferSelect;
 export type Follow = typeof follows.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
 export type ChatMessage = typeof chatMessages.$inferSelect;
+export type BlockedUser = typeof blockedUsers.$inferSelect;
 export type InsertItem = z.infer<typeof insertItemSchema>;
 export type InsertUserRating = z.infer<typeof insertUserRatingSchema>;
 export type UpdateUserRating = z.infer<typeof updateUserRatingSchema>;
@@ -167,6 +181,7 @@ export type UpdateUserToUserRating = z.infer<typeof updateUserToUserRatingSchema
 export type InsertFollow = z.infer<typeof insertFollowSchema>;
 export type InsertChat = z.infer<typeof insertChatSchema>;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type InsertBlockedUser = z.infer<typeof insertBlockedUserSchema>;
 
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
