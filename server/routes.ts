@@ -1013,8 +1013,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
         
         const userName = trialUserNames[otherUserId] || 'Trial User';
+        const chatId = Date.now();
         const mockChat = {
-          id: Date.now(), // Use timestamp as mock ID
+          id: chatId,
           user1Id: userId,
           user2Id: otherUserId,
           suggestedTopic: `Hi! This is a trial conversation with ${userName}. In the full version, this would be personalized based on your rating similarities!`,
@@ -1031,6 +1032,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
             updatedAt: new Date()
           }
         };
+        
+        // Store trial chat in memory
+        trialChats[chatId.toString()] = mockChat;
         
         return res.json(mockChat);
       }
@@ -1256,6 +1260,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simple in-memory storage for trial chats
+  const trialChats: Record<string, any> = {};
+
   // Get user's chats
   app.get("/api/user/chats", isAuthenticated, async (req: any, res) => {
     try {
@@ -1283,7 +1290,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
 
-      res.json(chatsWithUsers);
+      // Add trial chats for this user
+      const userTrialChats = Object.values(trialChats).filter((chat: any) => 
+        chat.user1Id === userId || chat.user2Id === userId
+      );
+
+      // Convert trial chats to the expected format
+      const trialChatsWithUsers = userTrialChats.map((chat: any) => {
+        const messages = trialChatMessages[chat.id.toString()] || [];
+        const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
+        
+        return {
+          ...chat,
+          lastMessage
+        };
+      });
+
+      const allChats = [...chatsWithUsers, ...trialChatsWithUsers];
+      
+      res.json(allChats);
     } catch (error) {
       console.error("Error fetching user chats:", error);
       res.status(500).json({ message: "Failed to fetch chats" });
