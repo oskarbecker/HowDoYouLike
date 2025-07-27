@@ -48,6 +48,8 @@ export const users = pgTable("users", {
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
+  gender: varchar("gender"), // 'male', 'female', 'divers'
+  lookingFor: varchar("looking_for").default('everyone'), // 'everyone', 'men', 'women'
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

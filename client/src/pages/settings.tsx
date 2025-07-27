@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import * as React from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,19 +13,29 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function Settings() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
-  const [firstName, setFirstName] = useState(currentUser?.firstName || '');
-  const [lastName, setLastName] = useState(currentUser?.lastName || '');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [gender, setGender] = useState('');
   const [lookingFor, setLookingFor] = useState('everyone');
+
+  // Update form state when currentUser data is loaded
+  React.useEffect(() => {
+    if (currentUser) {
+      setFirstName(currentUser.firstName || '');
+      setLastName(currentUser.lastName || '');
+      setGender(currentUser.gender || '');
+      setLookingFor(currentUser.lookingFor || 'everyone');
+    }
+  }, [currentUser]);
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   // Update user profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; profileImageUrl?: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; gender?: string; lookingFor?: string; profileImageUrl?: string }) => {
       return await apiRequest('PATCH', '/api/user/profile', data);
     },
     onSuccess: () => {
@@ -140,6 +151,8 @@ export default function Settings() {
     updateProfileMutation.mutate({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
+      gender: gender || undefined,
+      lookingFor: lookingFor || 'everyone',
     });
   };
 
@@ -339,7 +352,7 @@ export default function Settings() {
             
             <div className="bg-blue-50 p-4 rounded-lg">
               <p className="text-sm text-blue-700">
-                <strong>Note:</strong> Gender preferences will be used to personalize your matches when the matching system is active. Changes are saved locally in your browser session.
+                <strong>Note:</strong> Gender preferences will be used to personalize your matches when the matching system is active. Your preferences are saved to your profile.
               </p>
             </div>
           </div>
