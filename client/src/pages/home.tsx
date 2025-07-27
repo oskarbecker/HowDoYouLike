@@ -1,9 +1,16 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, X, Scan, User, Heart } from "lucide-react";
+import { ChevronDown, X, Scan, User, Heart, MoreVertical, Settings, MessageSquarePlus, Shield, Share, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
 import { RatingCard } from "@/components/rating-card";
 import { HybridScanner } from "@/components/hybrid-scanner";
 import type { ItemWithRating } from "@shared/schema";
@@ -277,19 +284,66 @@ export default function Home() {
               </Button>
               
               {/* Three Dots Menu Button */}
-              <Link href="/logout">
-                <Button 
-                  variant="ghost"
-                  size="sm"
-                  className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
-                >
-                <div className="flex flex-col items-center justify-center gap-0.5">
-                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-                  <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-                </div>
-              </Button>
-              </Link>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="ghost"
+                    size="sm"
+                    className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement settings functionality
+                      alert('Settings functionality coming soon');
+                    }}
+                    className="flex items-center space-x-2"
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement feedback functionality
+                      alert('Feedback functionality coming soon');
+                    }}
+                    className="flex items-center space-x-2"
+                  >
+                    <MessageSquarePlus className="w-4 h-4" />
+                    <span>Feedback</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement legal functionality
+                      alert('Legal information coming soon');
+                    }}
+                    className="flex items-center space-x-2"
+                  >
+                    <Shield className="w-4 h-4" />
+                    <span>Legal</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      // TODO: Implement safety share functionality
+                      alert('Safety Share functionality coming soon');
+                    }}
+                    className="flex items-center space-x-2"
+                  >
+                    <Share className="w-4 h-4" />
+                    <span>Safety Share</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/logout" className="flex items-center space-x-2 w-full">
+                      <LogOut className="w-4 h-4" />
+                      <span>Logout</span>
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
           
@@ -306,19 +360,66 @@ export default function Home() {
             </Button>
             
             {/* Three Dots Menu Button */}
-            <Link href="/logout">
-              <Button 
-                variant="ghost"
-                size="sm"
-                className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
-              >
-              <div className="flex flex-col items-center justify-center gap-0.5">
-                <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-                <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-                <div className="w-1 h-1 bg-slate-600 rounded-full"></div>
-              </div>
-            </Button>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost"
+                  size="sm"
+                  className="flex items-center justify-center w-10 h-10 p-0 hover:bg-slate-100"
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem
+                  onClick={() => {
+                    // TODO: Implement settings functionality
+                    alert('Settings functionality coming soon');
+                  }}
+                  className="flex items-center space-x-2"
+                >
+                  <Settings className="w-4 h-4" />
+                  <span>Settings</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    // TODO: Implement feedback functionality
+                    alert('Feedback functionality coming soon');
+                  }}
+                  className="flex items-center space-x-2"
+                >
+                  <MessageSquarePlus className="w-4 h-4" />
+                  <span>Feedback</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    // TODO: Implement legal functionality
+                    alert('Legal information coming soon');
+                  }}
+                  className="flex items-center space-x-2"
+                >
+                  <Shield className="w-4 h-4" />
+                  <span>Legal</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    // TODO: Implement safety share functionality
+                    alert('Safety Share functionality coming soon');
+                  }}
+                  className="flex items-center space-x-2"
+                >
+                  <Share className="w-4 h-4" />
+                  <span>Safety Share</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link href="/logout" className="flex items-center space-x-2 w-full">
+                    <LogOut className="w-4 h-4" />
+                    <span>Logout</span>
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
