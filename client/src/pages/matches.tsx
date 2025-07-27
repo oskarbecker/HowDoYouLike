@@ -52,14 +52,16 @@ export default function Matches() {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center gap-3">
-            <Heart className="w-8 h-8 text-red-500 fill-current" />
-            Your Matches
-          </h1>
-          <p className="text-slate-600">Rate 25 items and get 5 new matches based on your interests.</p>
-        </div>
+        {/* Header - Only show when no matches */}
+        {(!matches || matches.length === 0) && (
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center gap-3">
+              <Heart className="w-8 h-8 text-red-500 fill-current" />
+              Your Matches
+            </h1>
+            <p className="text-slate-600">Rate 25 items and get 5 new matches based on your interests.</p>
+          </div>
+        )}
 
         
 
