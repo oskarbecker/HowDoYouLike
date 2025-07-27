@@ -1,15 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import type { UserWithRating } from "@shared/schema";
+import { useQuery } from '@tanstack/react-query';
 
 export function useCurrentUser() {
-  const { data: user, isLoading, error } = useQuery<UserWithRating>({
-    queryKey: ["/api/user"],
-    retry: false,
+  const query = useQuery({
+    queryKey: ['/api/user'],
   });
 
   return {
-    user,
-    isLoading,
-    error,
+    user: query.data,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
   };
 }

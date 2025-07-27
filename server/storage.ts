@@ -44,6 +44,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
+  updateUser(id: string, updates: Partial<InsertUser>): Promise<User>;
   getCurrentUser(userId: string): Promise<UserWithRating>;
   getUserRatedItemsCount(userId: string): Promise<number>;
   getUserItem(userId: string): Promise<Item | undefined>;
@@ -123,6 +124,40 @@ export class DatabaseStorage implements IStorage {
   async createUser(user: InsertUser): Promise<User> {
     const [newUser] = await db.insert(users).values(user).returning();
     return newUser;
+  }
+
+  async updateUser(id: string, updates: Partial<InsertUser>): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+      
+    // If name was updated, also update the corresponding user item
+    if (updates.firstName || updates.lastName) {
+      const userName = `${updatedUser.firstName || ''} ${updatedUser.lastName || ''}`.trim() || 
+                      (updatedUser.email ? updatedUser.email.split('@')[0] : 'User');
+      
+      await db
+        .update(items)
+        .set({ 
+          name: userName,
+          description: `User profile for ${userName}`
+        })
+        .where(and(eq(items.isUser, true), eq(items.userId, id)));
+    }
+    
+    // If profile image was updated, also update the corresponding user item image
+    if (updates.profileImageUrl !== undefined) {
+      await db
+        .update(items)
+        .set({ 
+          imageUrl: updates.profileImageUrl
+        })
+        .where(and(eq(items.isUser, true), eq(items.userId, id)));
+    }
+    
+    return updatedUser;
   }
 
   async getCurrentUser(userId: string): Promise<UserWithRating> {

@@ -1,5 +1,7 @@
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
+import { eq, and, desc, asc, ne, like, or, sql } from "drizzle-orm";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { 
@@ -13,6 +15,9 @@ import {
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
 import { WikipediaService } from "./wikipedia-service";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 
 // Wikipedia search function
 async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
@@ -75,9 +80,46 @@ async function fetchWikipediaImage(title: string): Promise<string | null> {
   }
 }
 
+// Configure multer for file uploads
+const storage_multer = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = 'public/uploads';
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const userId = (req as any).user?.claims?.sub;
+    const ext = path.extname(file.originalname);
+    cb(null, `profile-${userId}-${Date.now()}${ext}`);
+  }
+});
+
+const upload = multer({
+  storage: storage_multer,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|gif/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+  
+  // Serve uploaded files
+  app.use('/uploads', express.static('public/uploads'));
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -88,6 +130,92 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // User profile routes
+  app.get('/api/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json({ 
+        id: user.id, 
+        email: user.email, 
+        firstName: user.firstName, 
+        lastName: user.lastName,
+        profileImageUrl: user.profileImageUrl
+      });
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      res.status(500).json({ message: "Failed to fetch user profile" });
+    }
+  });
+
+  app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { firstName, lastName } = req.body;
+      
+      // Validate input
+      if (!firstName?.trim() || !lastName?.trim()) {
+        return res.status(400).json({ message: "First name and last name are required" });
+      }
+      
+      const updatedUser = await storage.updateUser(userId, { 
+        firstName: firstName.trim(), 
+        lastName: lastName.trim() 
+      });
+      
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user profile:", error);
+      res.status(500).json({ message: "Failed to update user profile" });
+    }
+  });
+
+  app.post('/api/user/upload-profile-image', isAuthenticated, upload.single('profileImage'), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No image file provided" });
+      }
+      
+      const profileImageUrl = `/uploads/${req.file.filename}`;
+      
+      // Update user with new profile image URL
+      const updatedUser = await storage.updateUser(userId, { profileImageUrl });
+      
+      res.json({ 
+        profileImageUrl,
+        message: "Profile image uploaded successfully" 
+      });
+    } catch (error) {
+      console.error("Error uploading profile image:", error);
+      res.status(500).json({ message: "Failed to upload profile image" });
+    }
+  });
+
+  app.delete('/api/user/profile-image', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      // Delete the old image file if it exists
+      if (user.profileImageUrl && user.profileImageUrl.startsWith('/uploads/')) {
+        const filePath = path.join('public', user.profileImageUrl);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      // Update user to remove profile image URL
+      const updatedUser = await storage.updateUser(userId, { profileImageUrl: null });
+      
+      res.json({ message: "Profile image deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting profile image:", error);
+      res.status(500).json({ message: "Failed to delete profile image" });
     }
   });
 
