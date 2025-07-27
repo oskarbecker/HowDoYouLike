@@ -323,13 +323,13 @@ export default function Home() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
-                      // TODO: Implement safety share functionality
-                      alert('Safety Share functionality coming soon');
+                      // TODO: Implement share functionality
+                      alert('Share functionality coming soon');
                     }}
                     className="flex items-center space-x-2"
                   >
                     <Share className="w-4 h-4" />
-                    <span>Safety Share</span>
+                    <span>Share</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
@@ -395,13 +395,13 @@ export default function Home() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    // TODO: Implement safety share functionality
-                    alert('Safety Share functionality coming soon');
+                    // TODO: Implement share functionality
+                    alert('Share functionality coming soon');
                   }}
                   className="flex items-center space-x-2"
                 >
                   <Share className="w-4 h-4" />
-                  <span>Safety Share</span>
+                  <span>Share</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
