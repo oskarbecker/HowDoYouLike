@@ -104,7 +104,7 @@ export default function Matches() {
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-4">
+            <div className="flex gap-4 overflow-x-auto pb-4 pt-2">
               {matches.map((match) => (
                 <Link key={match.id} href={`/item/${match.id}`}>
                   <div className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
@@ -122,7 +122,7 @@ export default function Matches() {
                         )}
                       </div>
                       {/* Percentage Badge */}
-                      <div className={`absolute -top-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
+                      <div className={`absolute top-0 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
                         match.compatibilityPercentage >= 80 ? 'bg-green-500' :
                         match.compatibilityPercentage >= 60 ? 'bg-yellow-500' :
                         'bg-orange-500'
