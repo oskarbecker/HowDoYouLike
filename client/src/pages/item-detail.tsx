@@ -171,7 +171,11 @@ export default function ItemDetail() {
                   <CardTitle className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
                     {item.name}
                   </CardTitle>
-                  <p className="text-gray-600 text-base lg:text-lg mb-4">{item.description}</p>
+                  {item.description && item.description !== 'Wikipedia article' && (
+                    <p className="text-gray-600 text-base lg:text-lg mb-4">
+                      {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
+                    </p>
+                  )}
                 </div>
                 
                 <div className="flex flex-col items-start lg:items-end space-y-2 w-full lg:w-auto">
