@@ -60,25 +60,7 @@ export default function Matches() {
           <p className="text-slate-600">Rate 25 items and get 5 new matches based on your interests.</p>
         </div>
 
-        {/* Match Statistics */}
-        <Card className="mb-6">
-          <CardContent className="pt-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-              <div>
-                <div className="text-2xl font-bold text-blue-600">{currentUser?.ratedItemsCount || 0}</div>
-                <div className="text-sm text-slate-600">Items Rated</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-green-600">{availableMatches}</div>
-                <div className="text-sm text-slate-600">Matches Available</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-orange-600">{remainingMatches}</div>
-                <div className="text-sm text-slate-600">New Matches</div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        
 
         {/* Progress to Next Matches */}
         {remainingMatches > 0 && (
