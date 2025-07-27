@@ -32,10 +32,18 @@ export function AppHeader() {
               <div className="text-sm text-slate-400">Loading...</div>
             ) : currentUser ? (
               <div className="flex items-center space-x-3">
-                {/* User Avatar Placeholder - Clickable */}
+                {/* User Avatar - Clickable */}
                 <Link href={`/item/2`}>
-                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors">
-                    <User className="w-6 h-6 text-slate-500" />
+                  <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors overflow-hidden">
+                    {currentUser.profileImageUrl ? (
+                      <img 
+                        src={currentUser.profileImageUrl} 
+                        alt="Profile" 
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      <User className="w-6 h-6 text-slate-500" />
+                    )}
                   </div>
                 </Link>
                 
