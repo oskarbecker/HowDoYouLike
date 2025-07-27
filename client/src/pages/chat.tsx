@@ -114,8 +114,8 @@ export default function Chat() {
       </div>
 
       {/* Content with top padding to account for fixed header */}
-      <div className="pt-16">
-        <div className="container mx-auto px-4 py-2 max-w-4xl">
+      <div className="pt-14">
+        <div className="container mx-auto px-4 pt-2 max-w-4xl">
 
         {/* Suggested Topic */}
         {chat.suggestedTopic && (
