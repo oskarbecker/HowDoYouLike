@@ -234,7 +234,6 @@ export default function Matches() {
                                   </span>
                                 )}
                               </div>
-                              
                             </div>
                             {chat.lastMessage ? (
                               <p className="text-sm text-slate-600 truncate">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useRoute } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +17,7 @@ export default function Chat() {
   const chatId = params?.chatId;
   const { user: currentUser } = useCurrentUser();
   const [newMessage, setNewMessage] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: chat, isLoading: chatLoading } = useQuery<ChatWithUsers>({
     queryKey: ['/api/chats', chatId],
@@ -27,6 +28,15 @@ export default function Chat() {
     queryKey: ['/api/chats', chatId, 'messages'],
     enabled: !!chatId,
   });
+
+  // Auto-scroll to bottom when messages change
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   const sendMessageMutation = useMutation({
     mutationFn: async (message: string) => {
@@ -139,30 +149,34 @@ export default function Chat() {
                   <p>No messages yet. Start the conversation!</p>
                 </div>
               ) : (
-                messages?.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
-                  >
+                <>
+                  {messages?.map((message) => (
                     <div
-                      className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
-                        message.senderId === currentUser.id
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-200 text-slate-900'
-                      }`}
+                      key={message.id}
+                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
                     >
-                      <p className="text-sm">{message.message}</p>
-                      <p className={`text-xs mt-1 ${
-                        message.senderId === currentUser.id ? 'text-blue-100' : 'text-slate-500'
-                      }`}>
-                        {new Date(message.createdAt).toLocaleTimeString([], { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
-                        })}
-                      </p>
+                      <div
+                        className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                          message.senderId === currentUser.id
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-slate-200 text-slate-900'
+                        }`}
+                      >
+                        <p className="text-sm">{message.message}</p>
+                        <p className={`text-xs mt-1 ${
+                          message.senderId === currentUser.id ? 'text-blue-100' : 'text-slate-500'
+                        }`}>
+                          {new Date(message.createdAt).toLocaleTimeString([], { 
+                            hour: '2-digit', 
+                            minute: '2-digit' 
+                          })}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  ))}
+                  {/* Invisible element to scroll to */}
+                  <div ref={messagesEndRef} />
+                </>
               )}
             </div>
           </CardContent>
