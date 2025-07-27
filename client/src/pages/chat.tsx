@@ -30,10 +30,8 @@ export default function Chat() {
 
   const sendMessageMutation = useMutation({
     mutationFn: async (message: string) => {
-      return apiRequest(`/api/chats/${chatId}/messages`, {
-        method: 'POST',
-        body: { message },
-      });
+      const response = await apiRequest('POST', `/api/chats/${chatId}/messages`, { message });
+      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/chats', chatId, 'messages'] });
