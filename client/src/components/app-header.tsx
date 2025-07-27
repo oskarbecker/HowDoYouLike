@@ -1,4 +1,4 @@
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { User, Heart } from 'lucide-react';
 import logoImage from '@assets/freigestellt_1753263735519.png';
 import { useCurrentUser } from '@/hooks/use-current-user';
@@ -7,13 +7,14 @@ import { queryClient, apiRequest } from '@/lib/queryClient';
 
 export function AppHeader() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
+  const [, setLocation] = useLocation();
 
   // Logo click for random items
   const getRandomItems = () => {
     queryClient.invalidateQueries({ queryKey: ["/api/items"] });
   };
 
-  // Reset progress mutation
+  // Reset progress and generate matches mutation
   const resetProgressMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/user/reset-progress", {});
@@ -22,8 +23,23 @@ export function AppHeader() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/matches"] });
+      // Navigate to matches page after reset
+      setLocation("/matches");
     },
   });
+
+  // Handle heart click
+  const handleHeartClick = (e: React.MouseEvent) => {
+    const isAtMaxProgress = Math.min(100, ((currentUser?.ratedItemsCount || 0) / 25) * 100) >= 100;
+    
+    if (isAtMaxProgress) {
+      e.preventDefault();
+      resetProgressMutation.mutate();
+    } else {
+      // Navigation handled by Link component
+    }
+  };
 
   return (
     <header className="bg-white shadow-sm border-b border-slate-200 sticky top-0 z-50">
@@ -96,49 +112,36 @@ export function AppHeader() {
             {userLoading ? (
               <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
             ) : currentUser ? (
-              (() => {
-                const isAtMaxProgress = Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100;
-                
-                const HeartComponent = (
+              <Link href="/matches">
+                <div 
+                  className="relative cursor-pointer hover:scale-105 transition-transform"
+                  onClick={handleHeartClick}
+                >
+                  <Heart className="w-10 h-10 text-red-500" />
                   <div 
-                    className="relative cursor-pointer hover:scale-105 transition-transform"
-                    onClick={isAtMaxProgress ? (e) => {
-                      e.preventDefault();
-                      resetProgressMutation.mutate();
-                    } : undefined}
+                    className="absolute inset-0 overflow-hidden transition-all duration-300"
+                    style={{
+                      height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
+                      top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
+                    }}
                   >
-                    <Heart className="w-10 h-10 text-red-500" />
-                    <div 
-                      className="absolute inset-0 overflow-hidden transition-all duration-300"
-                      style={{
-                        height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
-                        top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
-                      }}
-                    >
-                      <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
-                    </div>
-                    {/* Percentage inside heart */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                        {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
-                      </span>
-                    </div>
-                    
-                    {/* Achievement Badge - appears when 100% is reached */}
-                    {isAtMaxProgress && (
-                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
-                        <span className="text-xs font-bold text-white">5</span>
-                      </div>
-                    )}
+                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
                   </div>
-                );
-
-                return isAtMaxProgress ? HeartComponent : (
-                  <Link href="/matches">
-                    {HeartComponent}
-                  </Link>
-                );
-              })()
+                  {/* Percentage inside heart */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                      {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
+                    </span>
+                  </div>
+                  
+                  {/* Achievement Badge - appears when 100% is reached */}
+                  {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
+                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
+                      <span className="text-xs font-bold text-white">5</span>
+                    </div>
+                  )}
+                </div>
+              </Link>
             ) : null}
           </div>
         </div>

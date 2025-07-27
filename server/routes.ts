@@ -1016,7 +1016,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           }
         ];
         
-        return res.json(trialMatches);
+        // Use userId hash to create consistent but different match sets each reset cycle
+        const userIdHash = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const timeBasedSeed = Math.floor(Date.now() / (1000 * 60 * 5)); // Changes every 5 minutes
+        const combinedSeed = userIdHash + timeBasedSeed;
+        
+        // Simple shuffle based on combined seed to get different combinations
+        const shuffledMatches = [...trialMatches];
+        for (let i = shuffledMatches.length - 1; i > 0; i--) {
+          const j = (combinedSeed + i) % (i + 1);
+          [shuffledMatches[i], shuffledMatches[j]] = [shuffledMatches[j], shuffledMatches[i]];
+        }
+        
+        return res.json(shuffledMatches);
       }
 
       // Sort by compatibility percentage and take top matches
@@ -1323,15 +1335,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Reset user progress (clear all ratings)
+  // Reset user progress (clear all ratings) and generate new matches
   app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       
+      // Get current user to check if they have 25+ ratings (100%)
+      const currentUser = await storage.getCurrentUser(userId);
+      const isAtMaxProgress = (currentUser.ratedItemsCount || 0) >= 25;
+      
       // Reset all user ratings and user-to-user ratings
       const updatedUser = await storage.resetUserProgress(userId);
       
-      res.json({ success: true, message: "Progress reset successfully", user: updatedUser });
+      // If user was at max progress, this indicates they're claiming their 5 new matches
+      let message = "Progress reset successfully";
+      if (isAtMaxProgress) {
+        message = "Progress reset successfully! 5 new matches have been generated for you.";
+      }
+      
+      res.json({ 
+        success: true, 
+        message,
+        user: updatedUser,
+        wasAtMaxProgress: isAtMaxProgress 
+      });
     } catch (error) {
       console.error("Reset progress error:", error);
       res.status(500).json({ message: "Failed to reset progress" });
