@@ -1170,6 +1170,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Simple in-memory storage for trial chat messages
+  const trialChatMessages: Record<string, any[]> = {};
+
   // Get chat messages
   app.get("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
     try {
@@ -1177,9 +1180,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { chatId } = req.params;
       const numericChatId = parseInt(chatId);
 
-      // Handle trial chat messages (return empty array for now)
+      // Handle trial chat messages (return stored messages)
       if (numericChatId > 1000000000000) {
-        return res.json([]);
+        const messages = trialChatMessages[chatId] || [];
+        return res.json(messages);
       }
 
       // Verify user has access to this chat
@@ -1209,7 +1213,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const numericChatId = parseInt(chatId);
 
-      // Handle trial chat messages (return mock message)
+      // Handle trial chat messages (store and return mock message)
       if (numericChatId > 1000000000000) {
         const mockMessage = {
           id: Date.now(),
@@ -1218,6 +1222,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           message: message.trim(),
           createdAt: new Date()
         };
+        
+        // Store message in memory
+        if (!trialChatMessages[chatId]) {
+          trialChatMessages[chatId] = [];
+        }
+        trialChatMessages[chatId].push(mockMessage);
+        
         return res.json(mockMessage);
       }
 
