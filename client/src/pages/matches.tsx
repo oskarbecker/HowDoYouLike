@@ -59,6 +59,14 @@ export default function Matches() {
   const usedMatches = matches?.length || 0;
   const remainingMatches = Math.max(0, availableMatches - usedMatches);
 
+  // Filter matches based on whether user has chatted with them
+  const chatUserIds = new Set(userChats?.map(chat => 
+    chat.user1.id === currentUser?.id ? chat.user2.id : chat.user1.id
+  ));
+
+  const newMatches = matches?.filter(match => !chatUserIds.has(match.id)) || [];
+  const matchesWithChats = matches?.filter(match => chatUserIds.has(match.id)) || [];
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50">
@@ -110,7 +118,7 @@ export default function Matches() {
         )}
 
         {/* New Matches - Horizontal Layout */}
-        {matches && matches.length > 0 && (
+        {newMatches && newMatches.length > 0 && (
           <div className="mb-6">
             <div className="flex items-center gap-2 mb-3">
               <h2 className="text-xl font-semibold text-slate-900">New Matches</h2>
@@ -128,7 +136,7 @@ export default function Matches() {
               </TooltipProvider>
             </div>
             <div className="flex gap-4 overflow-x-auto pb-4 pt-2">
-              {matches.map((match) => (
+              {newMatches.map((match) => (
                 <div key={match.id} onClick={() => handleMatchClick(match.id)} className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
                   {/* Profile Picture */}
                     <div className="relative mb-2">
@@ -168,12 +176,13 @@ export default function Matches() {
         )}
 
         {/* Existing Chats */}
-        {userChats && userChats.length > 0 && (
+        {((userChats && userChats.length > 0) || (matchesWithChats && matchesWithChats.length > 0)) && (
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-slate-900 mb-3">Your Chats</h2>
             <div className="space-y-3">
-              {userChats.map((chat) => {
+              {userChats?.map((chat) => {
                 const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
+                const matchData = matchesWithChats.find(m => m.id === otherUser.id);
                 return (
                   <Link key={chat.id} href={`/chat/${chat.id}`}>
                     <Card className="hover:shadow-md transition-shadow cursor-pointer">
@@ -223,7 +232,7 @@ export default function Matches() {
         )}
 
         {/* No Matches State */}
-        {(!matches || matches.length === 0) && (
+        {(!newMatches || newMatches.length === 0) && (!userChats || userChats.length === 0) && (
           <Card>
             <CardContent className="text-center py-12">
               <Heart className="w-16 h-16 text-slate-300 mx-auto mb-4" />
