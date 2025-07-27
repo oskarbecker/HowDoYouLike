@@ -408,6 +408,7 @@ export default function Settings() {
                       <SelectItem value="50">50 km</SelectItem>
                       <SelectItem value="75">75 km</SelectItem>
                       <SelectItem value="100">100 km</SelectItem>
+                      <SelectItem value="999999">Worldwide</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

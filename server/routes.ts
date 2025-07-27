@@ -168,8 +168,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Validate distance limit if provided
-      if (distanceLimit !== undefined && (distanceLimit < 10 || distanceLimit > 100)) {
-        return res.status(400).json({ message: "Distance limit must be between 10 and 100 km" });
+      if (distanceLimit !== undefined && (distanceLimit < 10 || (distanceLimit > 100 && distanceLimit !== 999999))) {
+        return res.status(400).json({ message: "Distance limit must be between 10 and 100 km or worldwide" });
       }
       
       // Validate age range if provided
