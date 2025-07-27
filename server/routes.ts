@@ -137,17 +137,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-      res.json({ 
-        id: user.id, 
-        email: user.email, 
-        firstName: user.firstName, 
-        lastName: user.lastName,
-        profileImageUrl: user.profileImageUrl
-      });
+      const user = await storage.getCurrentUser(userId);
+      res.json(user);
     } catch (error) {
       console.error("Error fetching user profile:", error);
       res.status(500).json({ message: "Failed to fetch user profile" });
@@ -639,17 +630,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get current user info
-  app.get("/api/user", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getCurrentUser(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error fetching current user:", error);
-      res.status(500).json({ message: "Failed to get current user" });
-    }
-  });
+
 
   // Reset user progress (clear all ratings)
   app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
