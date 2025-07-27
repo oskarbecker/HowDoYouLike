@@ -105,9 +105,56 @@ export default function Matches() {
           </Card>
         )}
 
-        {/* Matches List */}
+        {/* New Matches - Horizontal Layout */}
+        {matches && matches.length > 0 && (
+          <div className="mb-8">
+            <h2 className="text-xl font-semibold text-slate-900 mb-4">New Matches</h2>
+            <div className="flex gap-4 overflow-x-auto pb-4">
+              {matches.map((match) => (
+                <Link key={match.id} href={`/item/${match.id}`}>
+                  <div className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
+                    {/* Profile Picture */}
+                    <div className="relative mb-2">
+                      <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden border-3 border-white shadow-lg">
+                        {match.profileImageUrl ? (
+                          <img 
+                            src={match.profileImageUrl} 
+                            alt={`${match.firstName} ${match.lastName}`}
+                            className="w-full h-full object-cover rounded-full"
+                          />
+                        ) : (
+                          <User className="w-10 h-10 text-slate-500" />
+                        )}
+                      </div>
+                      {/* Percentage Badge */}
+                      <div className={`absolute -top-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
+                        match.compatibilityPercentage >= 80 ? 'bg-green-500' :
+                        match.compatibilityPercentage >= 60 ? 'bg-yellow-500' :
+                        'bg-orange-500'
+                      }`}>
+                        {match.compatibilityPercentage}%
+                      </div>
+                    </div>
+                    {/* Name */}
+                    <div className="w-24">
+                      <p className="text-sm font-medium text-slate-900 truncate">
+                        {match.firstName}
+                      </p>
+                      <p className="text-sm font-medium text-slate-900 truncate">
+                        {match.lastName}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Detailed Matches List */}
         {matches && matches.length > 0 ? (
           <div className="space-y-4">
+            <h2 className="text-xl font-semibold text-slate-900 mb-4">Match Details</h2>
             {matches.map((match) => (
               <Card key={match.id} className="hover:shadow-lg transition-shadow">
                 <CardContent className="p-6">
