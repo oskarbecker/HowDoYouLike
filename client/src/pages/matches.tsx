@@ -236,10 +236,6 @@ export default function Matches() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>
-                              <MessageCircle className="w-4 h-4 mr-2" />
-                              View Chat
-                            </DropdownMenuItem>
                             <DropdownMenuItem className="text-red-600">Block user and dissolve match</DropdownMenuItem>
                             <DropdownMenuItem className="text-red-600">
                               Delete Chat
