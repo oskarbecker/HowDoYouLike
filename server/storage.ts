@@ -527,10 +527,33 @@ export class DatabaseStorage implements IStorage {
     
     if (!chat) return undefined;
 
-    // Get user info
+    // Get user info - handle trial users
+    const getTrialUser = (userId: string) => {
+      if (userId.startsWith('trial-user-')) {
+        const trialUserNames: Record<string, string> = {
+          'trial-user-1': 'Emily Chen',
+          'trial-user-2': 'Marcus Rodriguez', 
+          'trial-user-3': 'Sophia Kumar',
+          'trial-user-4': 'David Thompson',
+          'trial-user-5': 'Aria Nakamura'
+        };
+        const userName = trialUserNames[userId] || 'Trial User';
+        return {
+          id: userId,
+          firstName: userName.split(' ')[0],
+          lastName: userName.split(' ')[1],
+          email: `${userId}@trial.com`,
+          profileImageUrl: null,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+      }
+      return this.getUser(userId);
+    };
+
     const [user1, user2] = await Promise.all([
-      this.getUser(chat.user1Id),
-      this.getUser(chat.user2Id)
+      getTrialUser(chat.user1Id),
+      getTrialUser(chat.user2Id)
     ]);
 
     return {

@@ -1018,9 +1018,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Other user ID is required" });
       }
 
-      // Handle trial users - create mock chat for testing
+      // Handle trial users - create database chat for persistence
       if (otherUserId.startsWith('trial-user-')) {
-        // Generate a mock conversation starter for trial users
+        // Check if chat already exists between these users
+        const existingChat = await storage.getChatBetweenUsers(userId, otherUserId);
+        if (existingChat) {
+          return res.json(existingChat);
+        }
+
+        // Generate a conversation starter for trial users
         const trialUserNames: Record<string, string> = {
           'trial-user-1': 'Emily Chen',
           'trial-user-2': 'Marcus Rodriguez', 
@@ -1030,30 +1036,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
         
         const userName = trialUserNames[otherUserId] || 'Trial User';
-        const chatId = Date.now();
-        const mockChat = {
-          id: chatId,
+        
+        // Create actual database chat for persistence
+        const chatData = {
           user1Id: userId,
           user2Id: otherUserId,
-          suggestedTopic: `Hi! This is a trial conversation with ${userName}. In the full version, this would be personalized based on your rating similarities!`,
-          createdAt: new Date(),
-          lastMessageAt: new Date(),
-          user1: await storage.getUser(userId),
-          user2: {
-            id: otherUserId,
-            firstName: userName.split(' ')[0],
-            lastName: userName.split(' ')[1],
-            email: `${otherUserId}@trial.com`,
-            profileImageUrl: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          }
+          suggestedTopic: `Hi! This is a trial conversation with ${userName}. In the full version, this would be personalized based on your rating similarities!`
         };
+
+        const newChat = await storage.createChat(chatData);
         
-        // Store trial chat in memory
-        trialChats[chatId.toString()] = mockChat;
+        // Get the chat with user information
+        const chatWithUsers = await storage.getChatBetweenUsers(userId, otherUserId);
         
-        return res.json(mockChat);
+        return res.json(chatWithUsers);
       }
 
       // Check if chat already exists
@@ -1127,41 +1123,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { chatId } = req.params;
 
-      // Handle trial chat IDs (timestamps)
       const numericChatId = parseInt(chatId);
-      if (numericChatId > 1000000000000) { // Timestamp-based trial chat ID
-        // Generate mock trial chat data
-        const trialUserNames: Record<string, string> = {
-          'trial-user-1': 'Emily Chen',
-          'trial-user-2': 'Marcus Rodriguez', 
-          'trial-user-3': 'Sophia Kumar',
-          'trial-user-4': 'David Thompson',
-          'trial-user-5': 'Aria Nakamura'
-        };
-        
-        const currentUser = await storage.getUser(userId);
-        const mockChat = {
-          id: numericChatId,
-          user1Id: userId,
-          user2Id: 'trial-user-1', // Default to first trial user
-          suggestedTopic: "Hi! This is a trial conversation. In the full version, this would be personalized based on your rating similarities!",
-          createdAt: new Date(),
-          lastMessageAt: new Date(),
-          user1: currentUser,
-          user2: {
-            id: 'trial-user-1',
-            firstName: 'Emily',
-            lastName: 'Chen',
-            email: 'trial-user-1@trial.com',
-            profileImageUrl: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          }
-        };
-        
-        return res.json(mockChat);
-      }
-
       const chat = await storage.getChatById(numericChatId);
       if (!chat) {
         return res.status(404).json({ message: "Chat not found" });
@@ -1172,18 +1134,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      // Get user info
-      const [user1, user2] = await Promise.all([
-        storage.getUser(chat.user1Id),
-        storage.getUser(chat.user2Id)
-      ]);
-
-      const chatWithUsers = {
-        ...chat,
-        user1: user1!,
-        user2: user2!
-      };
-
+      // Get chat with user information (handles trial users)
+      const chatWithUsers = await storage.getChatBetweenUsers(chat.user1Id, chat.user2Id);
+      
       res.json(chatWithUsers);
     } catch (error) {
       console.error("Error fetching chat:", error);
@@ -1191,21 +1144,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simple in-memory storage for trial chat messages
-  const trialChatMessages: Record<string, any[]> = {};
-
   // Get chat messages
   app.get("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const { chatId } = req.params;
       const numericChatId = parseInt(chatId);
-
-      // Handle trial chat messages (return stored messages)
-      if (numericChatId > 1000000000000) {
-        const messages = trialChatMessages[chatId] || [];
-        return res.json(messages);
-      }
 
       // Verify user has access to this chat
       const chat = await storage.getChatById(numericChatId);
@@ -1234,25 +1178,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const numericChatId = parseInt(chatId);
 
-      // Handle trial chat messages (store and return mock message)
-      if (numericChatId > 1000000000000) {
-        const mockMessage = {
-          id: Date.now(),
-          chatId: numericChatId,
-          senderId: userId,
-          message: message.trim(),
-          createdAt: new Date()
-        };
-        
-        // Store message in memory
-        if (!trialChatMessages[chatId]) {
-          trialChatMessages[chatId] = [];
-        }
-        trialChatMessages[chatId].push(mockMessage);
-        
-        return res.json(mockMessage);
-      }
-
       // Verify user has access to this chat
       const chat = await storage.getChatById(numericChatId);
       if (!chat || (chat.user1Id !== userId && chat.user2Id !== userId)) {
@@ -1277,9 +1202,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simple in-memory storage for trial chats
-  const trialChats: Record<string, any> = {};
-
   // Get user's chats
   app.get("/api/user/chats", isAuthenticated, async (req: any, res) => {
     try {
@@ -1298,19 +1220,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Skip if current user has blocked the other user
         if (blockedUserIds.has(otherUserId)) continue;
         
-        // Skip if the other user has blocked current user
-        const isBlockedByUser = await storage.isUserBlocked(otherUserId, userId);
-        if (isBlockedByUser) continue;
+        // Skip if the other user has blocked current user (only check for real users)
+        if (!otherUserId.startsWith('trial-user-')) {
+          const isBlockedByUser = await storage.isUserBlocked(otherUserId, userId);
+          if (isBlockedByUser) continue;
+        }
         
         eligibleChats.push(chat);
       }
       
-      // Get user info for each eligible chat
+      // Get user info for each eligible chat - handle trial users
+      const getTrialUser = (userId: string) => {
+        if (userId.startsWith('trial-user-')) {
+          const trialUserNames: Record<string, string> = {
+            'trial-user-1': 'Emily Chen',
+            'trial-user-2': 'Marcus Rodriguez', 
+            'trial-user-3': 'Sophia Kumar',
+            'trial-user-4': 'David Thompson',
+            'trial-user-5': 'Aria Nakamura'
+          };
+          const userName = trialUserNames[userId] || 'Trial User';
+          return Promise.resolve({
+            id: userId,
+            firstName: userName.split(' ')[0],
+            lastName: userName.split(' ')[1],
+            email: `${userId}@trial.com`,
+            profileImageUrl: null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          });
+        }
+        return storage.getUser(userId);
+      };
+
       const chatsWithUsers = await Promise.all(
         eligibleChats.map(async (chat) => {
           const [user1, user2] = await Promise.all([
-            storage.getUser(chat.user1Id),
-            storage.getUser(chat.user2Id)
+            getTrialUser(chat.user1Id),
+            getTrialUser(chat.user2Id)
           ]);
           
           // Get last message
@@ -1325,26 +1272,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         })
       );
-
-      // Add trial chats for this user
-      const userTrialChats = Object.values(trialChats).filter((chat: any) => 
-        chat.user1Id === userId || chat.user2Id === userId
-      );
-
-      // Convert trial chats to the expected format
-      const trialChatsWithUsers = userTrialChats.map((chat: any) => {
-        const messages = trialChatMessages[chat.id.toString()] || [];
-        const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
-        
-        return {
-          ...chat,
-          lastMessage
-        };
-      });
-
-      const allChats = [...chatsWithUsers, ...trialChatsWithUsers];
       
-      res.json(allChats);
+      res.json(chatsWithUsers);
     } catch (error) {
       console.error("Error fetching user chats:", error);
       res.status(500).json({ message: "Failed to fetch chats" });
