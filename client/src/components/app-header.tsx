@@ -88,36 +88,38 @@ export function AppHeader() {
             </Link>
           </div>
 
-          {/* Progress Heart - Right Side */}
+          {/* Progress Heart - Right Side - Clickable */}
           <div className="flex items-center ml-auto">
             {userLoading ? (
               <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
             ) : currentUser ? (
-              <div className="relative">
-                <Heart className="w-10 h-10 text-red-500" />
-                <div 
-                  className="absolute inset-0 overflow-hidden transition-all duration-300"
-                  style={{
-                    height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
-                    top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
-                  }}
-                >
-                  <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
-                </div>
-                {/* Percentage inside heart */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                    {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
-                  </span>
-                </div>
-                
-                {/* Achievement Badge - appears when 100% is reached */}
-                {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
-                  <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
-                    <span className="text-xs font-bold text-white">5</span>
+              <Link href="/matches">
+                <div className="relative cursor-pointer hover:scale-105 transition-transform">
+                  <Heart className="w-10 h-10 text-red-500" />
+                  <div 
+                    className="absolute inset-0 overflow-hidden transition-all duration-300"
+                    style={{
+                      height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
+                      top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
+                    }}
+                  >
+                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
                   </div>
-                )}
-              </div>
+                  {/* Percentage inside heart */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                      {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
+                    </span>
+                  </div>
+                  
+                  {/* Achievement Badge - appears when 100% is reached */}
+                  {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
+                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
+                      <span className="text-xs font-bold text-white">5</span>
+                    </div>
+                  )}
+                </div>
+              </Link>
             ) : null}
           </div>
         </div>

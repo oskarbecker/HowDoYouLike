@@ -44,6 +44,7 @@ export interface IStorage {
   
   // User management
   getUsers(): Promise<User[]>;
+  getAllUsers(): Promise<User[]>;
   getUser(id: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
@@ -51,6 +52,7 @@ export interface IStorage {
   getCurrentUser(userId: string): Promise<UserWithRating>;
   getUserRatedItemsCount(userId: string): Promise<number>;
   getUserItem(userId: string): Promise<Item | undefined>;
+  getUserRatingsForUser(userId: string): Promise<UserRating[]>;
   
   // User-to-user ratings
   getUserToUserRating(raterId: string, ratedUserId: string): Promise<UserToUserRating | undefined>;
@@ -126,6 +128,10 @@ export class DatabaseStorage implements IStorage {
 
   async getUsers(): Promise<User[]> {
     return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users);
   }
 
   async createUser(user: InsertUser): Promise<User> {
@@ -259,6 +265,10 @@ export class DatabaseStorage implements IStorage {
       return await db.select().from(userRatings).where(eq(userRatings.userId, userId));
     }
     return await db.select().from(userRatings);
+  }
+
+  async getUserRatingsForUser(userId: string): Promise<UserRating[]> {
+    return await db.select().from(userRatings).where(eq(userRatings.userId, userId));
   }
 
   async getUserRating(userId: string, itemId: number): Promise<UserRating | undefined> {

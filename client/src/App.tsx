@@ -12,6 +12,7 @@ import Logout from "@/pages/logout";
 import Settings from "@/pages/settings";
 import Feedback from "@/pages/feedback";
 import Legal from "@/pages/legal";
+import Matches from "@/pages/matches";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -41,6 +42,7 @@ function Router() {
             <Route path="/settings" component={Settings} />
             <Route path="/feedback" component={Feedback} />
             <Route path="/legal" component={Legal} />
+            <Route path="/matches" component={Matches} />
             <Route path="/logout" component={Logout} />
             <Route component={NotFound} />
           </Switch>

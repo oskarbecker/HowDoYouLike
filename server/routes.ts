@@ -795,6 +795,106 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get user matches based on rating similarity
+  app.get("/api/matches", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const currentUser = await storage.getUser(userId);
+      
+      if (!currentUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Get all users except current user
+      const allUsers = await storage.getAllUsers();
+      const otherUsers = allUsers.filter(user => user.id !== userId);
+      
+      // Get current user's ratings
+      const currentUserRatings = await storage.getUserRatingsForUser(userId);
+      
+      // Calculate available matches (5 per 25 ratings)
+      const ratedItemsCount = currentUserRatings.length;
+      const availableMatches = Math.floor(ratedItemsCount / 25) * 5;
+      
+      if (availableMatches === 0) {
+        return res.json([]);
+      }
+
+      // Calculate compatibility with each user
+      const userCompatibilities = [];
+      
+      for (const otherUser of otherUsers) {
+        const otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+        
+        if (otherUserRatings.length === 0) continue;
+        
+        // Find common rated items
+        const commonItems = [];
+        let totalDifference = 0;
+        let sharedRatings = 0;
+        
+        for (const currentRating of currentUserRatings) {
+          const otherRating = otherUserRatings.find((r: any) => r.itemId === currentRating.itemId);
+          if (otherRating) {
+            const difference = Math.abs(currentRating.rating - otherRating.rating);
+            totalDifference += difference;
+            sharedRatings++;
+            
+            // Get item details for common items display
+            const item = await storage.getItem(currentRating.itemId);
+            if (item) {
+              commonItems.push({
+                id: item.id,
+                name: item.name,
+                userRating: currentRating.rating,
+                matchRating: otherRating.rating
+              });
+            }
+          }
+        }
+        
+        // Only consider users with at least 3 shared ratings
+        if (sharedRatings >= 3) {
+          // Calculate compatibility percentage (inverse of average difference)
+          const averageDifference = totalDifference / sharedRatings;
+          const compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
+          
+          // Get user's average rating and total ratings
+          const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
+          let averageRating = null;
+          if (allUserRatings.length > 0) {
+            const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+            averageRating = sum / allUserRatings.length;
+          }
+          
+          userCompatibilities.push({
+            id: otherUser.id,
+            firstName: otherUser.firstName,
+            lastName: otherUser.lastName,
+            profileImageUrl: otherUser.profileImageUrl,
+            compatibilityPercentage,
+            sharedRatings,
+            averageRating,
+            totalRatings: allUserRatings.length,
+            commonItems: commonItems.sort((a, b) => 
+              Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
+            ).slice(0, 5) // Show top 5 most similar ratings
+          });
+        }
+      }
+      
+      // Sort by compatibility percentage and take top matches
+      const topMatches = userCompatibilities
+        .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
+        .slice(0, availableMatches);
+      
+      res.json(topMatches);
+    } catch (error) {
+      console.error("Error fetching matches:", error);
+      res.status(500).json({ message: "Failed to fetch matches" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
