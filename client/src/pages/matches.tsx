@@ -4,6 +4,17 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { User, Heart, Star, MessageCircle, Info, MoreVertical } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
@@ -253,16 +264,43 @@ export default function Matches() {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem 
-                              className="text-red-600"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                handleBlockUser(otherUser.id);
-                              }}
-                            >
-                              Block user and dissolve match
-                            </DropdownMenuItem>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem 
+                                  className="text-red-600"
+                                  onSelect={(e) => {
+                                    e.preventDefault();
+                                  }}
+                                >
+                                  Block user and dissolve match
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Block User</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to block {otherUser.firstName} {otherUser.lastName}? This action will:
+                                    <br /><br />
+                                    • Remove them from your matches permanently
+                                    <br />
+                                    • Delete your existing chat conversation  
+                                    <br />
+                                    • Prevent them from seeing you in their matches
+                                    <br />
+                                    • Cannot be undone
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction 
+                                    onClick={() => handleBlockUser(otherUser.id)}
+                                    className="bg-red-600 hover:bg-red-700"
+                                  >
+                                    Block User
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                             <DropdownMenuItem 
                               className="text-red-600"
                               onClick={(e) => {
