@@ -226,7 +226,11 @@ export class DatabaseStorage implements IStorage {
   async getUserRatedItemsCount(userId: string): Promise<number> {
     const ratings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
     const userToUserRatingsCount = await db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
-    return ratings.length + userToUserRatingsCount.length;
+    
+    // For progress tracking, we'll use modulo to cycle every 25 ratings
+    // This preserves ratings while allowing heart progress to reset
+    const totalRatings = ratings.length + userToUserRatingsCount.length;
+    return totalRatings % 25; // Reset progress every 25 ratings but keep all ratings
   }
 
   async getUserItem(userId: string): Promise<Item | undefined> {
@@ -480,13 +484,13 @@ export class DatabaseStorage implements IStorage {
 
   // Progress management
   async resetUserProgress(userId: string): Promise<UserWithRating> {
-    // Clear all ratings for the user
-    await db.delete(userRatings).where(eq(userRatings.userId, userId));
+    // NOTE: We preserve all ratings but reset the progress counter
+    // This allows users to keep their rating history while unlocking new matches
     
-    // Clear user-to-user ratings where this user is the rater
-    await db.delete(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
+    // In the future, we could add a separate progress tracking field
+    // For now, we just return the current user data without clearing ratings
     
-    // Return updated user data
+    // Return updated user data (ratings are preserved)
     return await this.getCurrentUser(userId);
   }
 
