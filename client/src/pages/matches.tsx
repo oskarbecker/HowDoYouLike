@@ -3,7 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { User, Heart, Star, MessageCircle, Info } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { User, Heart, Star, MessageCircle, Info, MoreVertical } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { apiRequest, queryClient } from '@/lib/queryClient';
@@ -184,10 +185,10 @@ export default function Matches() {
                 const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
                 const matchData = matchesWithChats.find(m => m.id === otherUser.id);
                 return (
-                  <Link key={chat.id} href={`/chat/${chat.id}`}>
-                    <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                      <CardContent className="p-4">
-                        <div className="flex items-center gap-3">
+                  <Card key={chat.id} className="hover:shadow-md transition-shadow">
+                    <CardContent className="p-4">
+                      <div className="flex items-center gap-3">
+                        <Link href={`/chat/${chat.id}`} className="contents cursor-pointer">
                           <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
                             {otherUser.profileImageUrl ? (
                               <img 
@@ -201,9 +202,16 @@ export default function Matches() {
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center justify-between">
-                              <h3 className="font-medium text-slate-900">
-                                {otherUser.firstName} {otherUser.lastName}
-                              </h3>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-medium text-slate-900">
+                                  {otherUser.firstName} {otherUser.lastName}
+                                </h3>
+                                {matchData && (
+                                  <span className="text-xs text-green-600 font-medium">
+                                    {matchData.compatibilityPercentage}%
+                                  </span>
+                                )}
+                              </div>
                               {chat.lastMessage && (
                                 <span className="text-xs text-slate-500">
                                   {new Date(chat.lastMessage.createdAt).toLocaleDateString()}
@@ -220,11 +228,29 @@ export default function Matches() {
                               </p>
                             )}
                           </div>
-                          <MessageCircle className="w-5 h-5 text-slate-400" />
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Link>
+                        </Link>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <MoreVertical className="w-4 h-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <MessageCircle className="w-4 h-4 mr-2" />
+                              View Chat
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600">
+                              Block User
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600">
+                              Delete Chat
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </CardContent>
+                  </Card>
                 );
               })}
             </div>
