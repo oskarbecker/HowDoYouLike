@@ -70,6 +70,25 @@ export const follows = pgTable("follows", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Chats table for user-to-user conversations
+export const chats = pgTable("chats", {
+  id: serial("id").primaryKey(),
+  user1Id: varchar("user1_id").notNull(), // First user in chat
+  user2Id: varchar("user2_id").notNull(), // Second user in chat
+  suggestedTopic: text("suggested_topic"), // AI-generated conversation starter
+  lastMessageAt: timestamp("last_message_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Chat messages table
+export const chatMessages = pgTable("chat_messages", {
+  id: serial("id").primaryKey(),
+  chatId: integer("chat_id").notNull(),
+  senderId: varchar("sender_id").notNull(),
+  message: text("message").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertItemSchema = createInsertSchema(items).omit({
   id: true,
   createdAt: true,
@@ -120,11 +139,24 @@ export const insertFollowSchema = createInsertSchema(follows).omit({
   createdAt: true,
 });
 
+export const insertChatSchema = createInsertSchema(chats).omit({
+  id: true,
+  lastMessageAt: true,
+  createdAt: true,
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type Item = typeof items.$inferSelect;
 export type UserRating = typeof userRatings.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type UserToUserRating = typeof userToUserRatings.$inferSelect;
 export type Follow = typeof follows.$inferSelect;
+export type Chat = typeof chats.$inferSelect;
+export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertItem = z.infer<typeof insertItemSchema>;
 export type InsertUserRating = z.infer<typeof insertUserRatingSchema>;
 export type UpdateUserRating = z.infer<typeof updateUserRatingSchema>;
@@ -133,6 +165,8 @@ export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type InsertUserToUserRating = z.infer<typeof insertUserToUserRatingSchema>;
 export type UpdateUserToUserRating = z.infer<typeof updateUserToUserRatingSchema>;
 export type InsertFollow = z.infer<typeof insertFollowSchema>;
+export type InsertChat = z.infer<typeof insertChatSchema>;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 
 export const feedback = pgTable("feedback", {
   id: serial("id").primaryKey(),
@@ -178,4 +212,12 @@ export type UserWithRating = User & {
   averageRating?: number;
   totalRatings?: number;
   ratedItemsCount?: number;
+};
+
+// Combined type for chats with user information
+export type ChatWithUsers = Chat & {
+  user1: User;
+  user2: User;
+  lastMessage?: ChatMessage;
+  unreadCount?: number;
 };

@@ -10,7 +10,9 @@ import {
   updateUserRatingSchema,
   insertUserToUserRatingSchema,
   updateUserToUserRatingSchema,
-  insertFollowSchema
+  insertFollowSchema,
+  insertChatSchema,
+  insertChatMessageSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
@@ -967,6 +969,224 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching matches:", error);
       res.status(500).json({ message: "Failed to fetch matches" });
+    }
+  });
+
+  // Generate conversation starter based on rating similarities
+  function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[]): string {
+    if (commonItems.length === 0) return "Hi! I noticed we're both active on this app. What's been your favorite discovery so far?";
+    
+    const similarItems = commonItems.filter(item => Math.abs(item.userRating - item.matchRating) <= 1);
+    const differentItems = commonItems.filter(item => Math.abs(item.userRating - item.matchRating) > 3);
+    
+    if (similarItems.length > 0) {
+      const item = similarItems[0];
+      return `Hi! I saw we both rated "${item.name}" similarly (you: ${item.matchRating}/10, me: ${item.userRating}/10). What did you think about it?`;
+    } else if (differentItems.length > 0) {
+      const item = differentItems[0];
+      return `Hi! I noticed we had very different opinions on "${item.name}" (you: ${item.matchRating}/10, me: ${item.userRating}/10). I'd love to hear your perspective on it!`;
+    } else {
+      const item = commonItems[0];
+      return `Hi! I see we both rated "${item.name}". What are your thoughts on it?`;
+    }
+  }
+
+  // Create or get existing chat
+  app.post("/api/chats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { otherUserId } = req.body;
+      
+      if (!otherUserId) {
+        return res.status(400).json({ message: "Other user ID is required" });
+      }
+
+      // Check if chat already exists
+      const existingChat = await storage.getChatBetweenUsers(userId, otherUserId);
+      if (existingChat) {
+        return res.json(existingChat);
+      }
+
+      // Get both users to generate conversation starter
+      const [currentUser, otherUser] = await Promise.all([
+        storage.getUser(userId),
+        storage.getUser(otherUserId)
+      ]);
+
+      if (!currentUser || !otherUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Get rating data for conversation starter
+      const [currentUserRatings, otherUserRatings] = await Promise.all([
+        storage.getUserRatingsForUser(userId),
+        storage.getUserRatingsForUser(otherUserId)
+      ]);
+
+      // Find common items
+      const commonItems = [];
+      for (const currentRating of currentUserRatings) {
+        const otherRating = otherUserRatings.find((r: any) => r.itemId === currentRating.itemId);
+        if (otherRating) {
+          const item = await storage.getItem(currentRating.itemId);
+          if (item) {
+            commonItems.push({
+              id: item.id,
+              name: item.name,
+              userRating: currentRating.rating,
+              matchRating: otherRating.rating
+            });
+          }
+        }
+      }
+
+      // Generate conversation starter
+      const suggestedTopic = generateConversationStarter(currentUser, otherUser, commonItems);
+
+      // Create new chat
+      const chatData = insertChatSchema.parse({
+        user1Id: userId,
+        user2Id: otherUserId,
+        suggestedTopic
+      });
+
+      const newChat = await storage.createChat(chatData);
+      
+      // Return chat with user info
+      const chatWithUsers = {
+        ...newChat,
+        user1: currentUser,
+        user2: otherUser
+      };
+
+      res.json(chatWithUsers);
+    } catch (error) {
+      console.error("Error creating chat:", error);
+      res.status(500).json({ message: "Failed to create chat" });
+    }
+  });
+
+  // Get chat by ID
+  app.get("/api/chats/:chatId", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { chatId } = req.params;
+
+      const chat = await storage.getChatById(parseInt(chatId));
+      if (!chat) {
+        return res.status(404).json({ message: "Chat not found" });
+      }
+
+      // Verify user is part of this chat
+      if (chat.user1Id !== userId && chat.user2Id !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      // Get user info
+      const [user1, user2] = await Promise.all([
+        storage.getUser(chat.user1Id),
+        storage.getUser(chat.user2Id)
+      ]);
+
+      const chatWithUsers = {
+        ...chat,
+        user1: user1!,
+        user2: user2!
+      };
+
+      res.json(chatWithUsers);
+    } catch (error) {
+      console.error("Error fetching chat:", error);
+      res.status(500).json({ message: "Failed to fetch chat" });
+    }
+  });
+
+  // Get chat messages
+  app.get("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { chatId } = req.params;
+
+      // Verify user has access to this chat
+      const chat = await storage.getChatById(parseInt(chatId));
+      if (!chat || (chat.user1Id !== userId && chat.user2Id !== userId)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const messages = await storage.getChatMessages(parseInt(chatId));
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching messages:", error);
+      res.status(500).json({ message: "Failed to fetch messages" });
+    }
+  });
+
+  // Send message
+  app.post("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { chatId } = req.params;
+      const { message } = req.body;
+
+      if (!message?.trim()) {
+        return res.status(400).json({ message: "Message cannot be empty" });
+      }
+
+      // Verify user has access to this chat
+      const chat = await storage.getChatById(parseInt(chatId));
+      if (!chat || (chat.user1Id !== userId && chat.user2Id !== userId)) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const messageData = insertChatMessageSchema.parse({
+        chatId: parseInt(chatId),
+        senderId: userId,
+        message: message.trim()
+      });
+
+      const newMessage = await storage.createChatMessage(messageData);
+      
+      // Update chat's last message timestamp
+      await storage.updateChatLastMessage(parseInt(chatId));
+
+      res.json(newMessage);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      res.status(500).json({ message: "Failed to send message" });
+    }
+  });
+
+  // Get user's chats
+  app.get("/api/user/chats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const chats = await storage.getUserChats(userId);
+      
+      // Get user info for each chat
+      const chatsWithUsers = await Promise.all(
+        chats.map(async (chat) => {
+          const [user1, user2] = await Promise.all([
+            storage.getUser(chat.user1Id),
+            storage.getUser(chat.user2Id)
+          ]);
+          
+          // Get last message
+          const messages = await storage.getChatMessages(chat.id);
+          const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
+          
+          return {
+            ...chat,
+            user1: user1!,
+            user2: user2!,
+            lastMessage
+          };
+        })
+      );
+
+      res.json(chatsWithUsers);
+    } catch (error) {
+      console.error("Error fetching user chats:", error);
+      res.status(500).json({ message: "Failed to fetch chats" });
     }
   });
 

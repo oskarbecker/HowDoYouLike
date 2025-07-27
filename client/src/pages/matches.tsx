@@ -1,11 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { User, Heart, Star, MessageCircle, Info } from 'lucide-react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
+import { apiRequest, queryClient } from '@/lib/queryClient';
+import type { ChatWithUsers } from '@shared/schema';
 
 interface UserMatch {
   id: string;
@@ -26,11 +28,34 @@ interface UserMatch {
 
 export default function Matches() {
   const { user: currentUser } = useCurrentUser();
+  const [, setLocation] = useLocation();
 
   const { data: matches, isLoading } = useQuery<UserMatch[]>({
     queryKey: ['/api/matches'],
     enabled: !!currentUser
   });
+
+  const { data: userChats } = useQuery<ChatWithUsers[]>({
+    queryKey: ['/api/user/chats'],
+    enabled: !!currentUser,
+  });
+
+  const createChatMutation = useMutation({
+    mutationFn: async (otherUserId: string) => {
+      return apiRequest('/api/chats', {
+        method: 'POST',
+        body: { otherUserId },
+      });
+    },
+    onSuccess: (chat) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/user/chats'] });
+      setLocation(`/chat/${chat.id}`);
+    },
+  });
+
+  const handleMatchClick = (matchId: string) => {
+    createChatMutation.mutate(matchId);
+  };
 
   const availableMatches = Math.floor((currentUser?.ratedItemsCount || 0) / 25) * 5;
   const usedMatches = matches?.length || 0;
@@ -106,9 +131,8 @@ export default function Matches() {
             </div>
             <div className="flex gap-4 overflow-x-auto pb-4 pt-2">
               {matches.map((match) => (
-                <Link key={match.id} href={`/item/${match.id}`}>
-                  <div className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
-                    {/* Profile Picture */}
+                <div key={match.id} onClick={() => handleMatchClick(match.id)} className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
+                  {/* Profile Picture */}
                     <div className="relative mb-2">
                       <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden border-3 border-white shadow-lg">
                         {match.profileImageUrl ? (
@@ -140,8 +164,62 @@ export default function Matches() {
                       </p>
                     </div>
                   </div>
-                </Link>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* Existing Chats */}
+        {userChats && userChats.length > 0 && (
+          <div className="mb-6">
+            <h2 className="text-xl font-semibold text-slate-900 mb-3">Your Chats</h2>
+            <div className="space-y-3">
+              {userChats.map((chat) => {
+                const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
+                return (
+                  <Link key={chat.id} href={`/chat/${chat.id}`}>
+                    <Card className="hover:shadow-md transition-shadow cursor-pointer">
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
+                            {otherUser.profileImageUrl ? (
+                              <img 
+                                src={otherUser.profileImageUrl} 
+                                alt={`${otherUser.firstName} ${otherUser.lastName}`}
+                                className="w-full h-full object-cover rounded-full"
+                              />
+                            ) : (
+                              <User className="w-6 h-6 text-slate-500" />
+                            )}
+                          </div>
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between">
+                              <h3 className="font-medium text-slate-900">
+                                {otherUser.firstName} {otherUser.lastName}
+                              </h3>
+                              {chat.lastMessage && (
+                                <span className="text-xs text-slate-500">
+                                  {new Date(chat.lastMessage.createdAt).toLocaleDateString()}
+                                </span>
+                              )}
+                            </div>
+                            {chat.lastMessage ? (
+                              <p className="text-sm text-slate-600 truncate">
+                                {chat.lastMessage.message}
+                              </p>
+                            ) : (
+                              <p className="text-sm text-slate-500">
+                                {chat.suggestedTopic?.substring(0, 80)}...
+                              </p>
+                            )}
+                          </div>
+                          <MessageCircle className="w-5 h-5 text-slate-400" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
             </div>
           </div>
         )}

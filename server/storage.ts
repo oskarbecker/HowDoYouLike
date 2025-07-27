@@ -5,12 +5,16 @@ import {
   userToUserRatings,
   follows,
   feedback,
+  chats,
+  chatMessages,
   type Item, 
   type UserRating, 
   type User,
   type UserToUserRating,
   type Follow,
   type Feedback,
+  type Chat,
+  type ChatMessage,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
@@ -20,11 +24,14 @@ import {
   type UpdateUserToUserRating,
   type InsertFollow,
   type InsertFeedback,
+  type InsertChat,
+  type InsertChatMessage,
   type ItemWithRating,
-  type UserWithRating
+  type UserWithRating,
+  type ChatWithUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, sql, like, ilike } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, like, ilike } from "drizzle-orm";
 
 export interface IStorage {
   // Items management
@@ -79,6 +86,17 @@ export interface IStorage {
   // Feedback management
   createFeedback(feedback: InsertFeedback): Promise<Feedback>;
   getFeedback(userId?: string): Promise<Feedback[]>;
+  
+  // Chat management
+  createChat(chat: InsertChat): Promise<Chat>;
+  getChatById(chatId: number): Promise<Chat | undefined>;
+  getChatBetweenUsers(user1Id: string, user2Id: string): Promise<ChatWithUsers | undefined>;
+  getUserChats(userId: string): Promise<Chat[]>;
+  updateChatLastMessage(chatId: number): Promise<void>;
+  
+  // Chat message management
+  createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  getChatMessages(chatId: number): Promise<ChatMessage[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -475,6 +493,72 @@ export class DatabaseStorage implements IStorage {
       return await db.select().from(feedback).where(eq(feedback.userId, userId)).orderBy(desc(feedback.createdAt));
     }
     return await db.select().from(feedback).orderBy(desc(feedback.createdAt));
+  }
+
+  // Chat management
+  async createChat(chat: InsertChat): Promise<Chat> {
+    const [newChat] = await db.insert(chats).values(chat).returning();
+    return newChat;
+  }
+
+  async getChatById(chatId: number): Promise<Chat | undefined> {
+    const [chat] = await db.select().from(chats).where(eq(chats.id, chatId));
+    return chat;
+  }
+
+  async getChatBetweenUsers(user1Id: string, user2Id: string): Promise<ChatWithUsers | undefined> {
+    const [chat] = await db
+      .select()
+      .from(chats)
+      .where(
+        or(
+          and(eq(chats.user1Id, user1Id), eq(chats.user2Id, user2Id)),
+          and(eq(chats.user1Id, user2Id), eq(chats.user2Id, user1Id))
+        )
+      );
+    
+    if (!chat) return undefined;
+
+    // Get user info
+    const [user1, user2] = await Promise.all([
+      this.getUser(chat.user1Id),
+      this.getUser(chat.user2Id)
+    ]);
+
+    return {
+      ...chat,
+      user1: user1!,
+      user2: user2!
+    };
+  }
+
+  async getUserChats(userId: string): Promise<Chat[]> {
+    return await db
+      .select()
+      .from(chats)
+      .where(or(eq(chats.user1Id, userId), eq(chats.user2Id, userId)))
+      .orderBy(desc(chats.lastMessageAt));
+  }
+
+  async updateChatLastMessage(chatId: number): Promise<void> {
+    await db
+      .update(chats)
+      .set({ lastMessageAt: new Date() })
+      .where(eq(chats.id, chatId));
+  }
+
+  // Chat message management
+  async createChatMessage(message: InsertChatMessage): Promise<ChatMessage> {
+    const [newMessage] = await db.insert(chatMessages).values(message).returning();
+    return newMessage;
+  }
+
+  async getChatMessages(chatId: number): Promise<ChatMessage[]> {
+    return await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.chatId, chatId))
+      .orderBy(asc(chatMessages.createdAt));
   }
 }
 

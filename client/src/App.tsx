@@ -13,6 +13,7 @@ import Settings from "@/pages/settings";
 import Feedback from "@/pages/feedback";
 import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
+import Chat from "@/pages/chat";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -43,6 +44,7 @@ function Router() {
             <Route path="/feedback" component={Feedback} />
             <Route path="/legal" component={Legal} />
             <Route path="/matches" component={Matches} />
+            <Route path="/chat/:chatId" component={Chat} />
             <Route path="/logout" component={Logout} />
             <Route component={NotFound} />
           </Switch>
