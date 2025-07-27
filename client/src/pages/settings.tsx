@@ -350,11 +350,7 @@ export default function Settings() {
               </div>
             </div>
             
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm text-blue-700">
-                <strong>Note:</strong> Gender preferences will be used to personalize your matches when the matching system is active. Your preferences are saved to your profile.
-              </p>
-            </div>
+            
           </div>
 
           {/* Save Button */}
