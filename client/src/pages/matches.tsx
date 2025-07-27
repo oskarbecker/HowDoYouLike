@@ -42,10 +42,8 @@ export default function Matches() {
 
   const createChatMutation = useMutation({
     mutationFn: async (otherUserId: string) => {
-      return apiRequest('/api/chats', {
-        method: 'POST',
-        body: { otherUserId },
-      });
+      const response = await apiRequest('POST', '/api/chats', { otherUserId });
+      return await response.json();
     },
     onSuccess: (chat) => {
       queryClient.invalidateQueries({ queryKey: ['/api/user/chats'] });
