@@ -319,8 +319,26 @@ export default function Home() {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
-                      // TODO: Implement share functionality
-                      alert('Share functionality coming soon');
+                      const appUrl = window.location.origin;
+                      const shareData = {
+                        title: 'HowDoYouLike - Rate & Discover',
+                        text: 'Check out this amazing rating and discovery platform where you can rate anything from 0-10!',
+                        url: appUrl
+                      };
+
+                      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+                        navigator.share(shareData).catch((err) => {
+                          console.error('Error sharing:', err);
+                          navigator.clipboard.writeText(appUrl);
+                        });
+                      } else {
+                        // Fallback to clipboard
+                        navigator.clipboard.writeText(appUrl).then(() => {
+                          // Silent success - no notification per user preference
+                        }).catch((err) => {
+                          console.error('Failed to copy to clipboard:', err);
+                        });
+                      }
                     }}
                     className="flex items-center space-x-2"
                   >
@@ -387,8 +405,26 @@ export default function Home() {
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
-                    // TODO: Implement share functionality
-                    alert('Share functionality coming soon');
+                    const appUrl = window.location.origin;
+                    const shareData = {
+                      title: 'HowDoYouLike - Rate & Discover',
+                      text: 'Check out this amazing rating and discovery platform where you can rate anything from 0-10!',
+                      url: appUrl
+                    };
+
+                    if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+                      navigator.share(shareData).catch((err) => {
+                        console.error('Error sharing:', err);
+                        navigator.clipboard.writeText(appUrl);
+                      });
+                    } else {
+                      // Fallback to clipboard
+                      navigator.clipboard.writeText(appUrl).then(() => {
+                        // Silent success - no notification per user preference
+                      }).catch((err) => {
+                        console.error('Failed to copy to clipboard:', err);
+                      });
+                    }
                   }}
                   className="flex items-center space-x-2"
                 >
