@@ -170,7 +170,7 @@ export default function Settings() {
     });
   };
 
-  // Check if profile is complete
+  // Check if profile is complete (real-time check)
   const isCurrentProfileComplete = () => {
     return firstName.trim() && 
            lastName.trim() && 
@@ -232,7 +232,7 @@ export default function Settings() {
         </CardHeader>
         <CardContent className="space-y-8">
           {/* Profile Completion Warning */}
-          {isProfileIncomplete && (
+          {(isProfileIncomplete || !isCurrentProfileComplete()) && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
               <div className="flex items-start space-x-3">
                 <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5" />
