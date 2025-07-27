@@ -212,11 +212,11 @@ export default function Matches() {
                             </div>
                             {chat.lastMessage ? (
                               <p className="text-sm text-slate-600 truncate">
-                                {chat.lastMessage.message}
+                                {chat.lastMessage.message.substring(0, 50)}...
                               </p>
                             ) : (
                               <p className="text-sm text-slate-500">
-                                {chat.suggestedTopic?.substring(0, 80)}...
+                                {chat.suggestedTopic?.substring(0, 50)}...
                               </p>
                             )}
                           </div>
