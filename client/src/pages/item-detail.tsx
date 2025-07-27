@@ -309,8 +309,34 @@ export default function ItemDetail() {
                 </div>
               </div>
 
-              {/* Wikipedia Content */}
-              {wikipediaContent && (
+              {/* Description/Wikipedia Content */}
+              {(item.description && item.description !== 'Wikipedia article') && (
+                <div className="bg-white border rounded-lg p-6">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
+                  <div className="prose prose-gray max-w-none">
+                    <p className="text-gray-700 leading-relaxed whitespace-pre-line">
+                      {item.description}
+                    </p>
+                  </div>
+                  
+                  {item.wikipediaUrl && (
+                    <div className="mt-6 pt-4 border-t">
+                      <a
+                        href={item.wikipediaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center text-blue-600 hover:text-blue-800 font-medium"
+                      >
+                        Read more on Wikipedia
+                        <ExternalLink className="w-4 h-4 ml-1" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* Fallback Wikipedia Content - only if no description */}
+              {(!item.description || item.description === 'Wikipedia article') && wikipediaContent && (
                 <div className="bg-white border rounded-lg p-6">
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
                   <div className="prose prose-gray max-w-none">

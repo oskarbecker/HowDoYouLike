@@ -74,6 +74,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Wikipedia Search Restoration**: Fixed search functionality by correcting API endpoints and parameter handling for proper Wikipedia integration
 ✓ **Rating System Fix**: Resolved rating acceptance issues by simplifying cache updates to use server responses directly instead of complex client-side calculations
 ✓ **User Avatar Navigation Fix**: Fixed clickable user avatars in both home page and item detail headers to properly navigate to user profile pages
+✓ **Wikipedia Content Display Fix**: Fixed item detail pages to show rich descriptions from database instead of fetching generic Wikipedia content, displaying meaningful biographical information for items like Putin
 
 ## System Architecture
 
