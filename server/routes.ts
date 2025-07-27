@@ -808,7 +808,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ratedItemsCount = currentUserRatings.length;
       const availableMatches = Math.floor(ratedItemsCount / 25) * 5;
       
-      if (availableMatches === 0) {
+      // For trial purposes, always show 5 matches regardless of rating count
+      // TODO: Remove this trial logic later
+      const showTrialMatches = true;
+      
+      if (availableMatches === 0 && !showTrialMatches) {
         return res.json([]);
       }
 
@@ -875,10 +879,89 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
+      // If showing trial matches and no real matches found, generate trial data
+      if (showTrialMatches && userCompatibilities.length === 0) {
+        const trialMatches = [
+          {
+            id: "trial-user-1",
+            firstName: "Emily",
+            lastName: "Chen",
+            profileImageUrl: null,
+            compatibilityPercentage: 87,
+            sharedRatings: 8,
+            averageRating: 7.2,
+            totalRatings: 15,
+            commonItems: [
+              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 9 },
+              { id: 2, name: "Frankfurt", userRating: 6, matchRating: 7 },
+              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 8 }
+            ]
+          },
+          {
+            id: "trial-user-2", 
+            firstName: "Marcus",
+            lastName: "Rodriguez",
+            profileImageUrl: null,
+            compatibilityPercentage: 79,
+            sharedRatings: 6,
+            averageRating: 6.8,
+            totalRatings: 12,
+            commonItems: [
+              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 7 },
+              { id: 4, name: "Film", userRating: 9, matchRating: 8 }
+            ]
+          },
+          {
+            id: "trial-user-3",
+            firstName: "Sophia",
+            lastName: "Kumar", 
+            profileImageUrl: null,
+            compatibilityPercentage: 74,
+            sharedRatings: 5,
+            averageRating: 8.1,
+            totalRatings: 9,
+            commonItems: [
+              { id: 2, name: "Frankfurt", userRating: 6, matchRating: 5 },
+              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 8 }
+            ]
+          },
+          {
+            id: "trial-user-4",
+            firstName: "David",
+            lastName: "Thompson",
+            profileImageUrl: null,
+            compatibilityPercentage: 68,
+            sharedRatings: 4,
+            averageRating: 7.5,
+            totalRatings: 8,
+            commonItems: [
+              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 6 }
+            ]
+          },
+          {
+            id: "trial-user-5",
+            firstName: "Aria",
+            lastName: "Nakamura",
+            profileImageUrl: null,
+            compatibilityPercentage: 63,
+            sharedRatings: 7,
+            averageRating: 6.9,
+            totalRatings: 11,
+            commonItems: [
+              { id: 4, name: "Film", userRating: 9, matchRating: 7 },
+              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 6 }
+            ]
+          }
+        ];
+        
+        return res.json(trialMatches);
+      }
+
       // Sort by compatibility percentage and take top matches
+      const maxMatches = showTrialMatches ? Math.max(5, availableMatches) : availableMatches;
       const topMatches = userCompatibilities
         .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
-        .slice(0, availableMatches);
+        .slice(0, maxMatches);
       
       res.json(topMatches);
     } catch (error) {
