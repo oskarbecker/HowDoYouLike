@@ -22,10 +22,14 @@ export default function Settings() {
   // Update form state when currentUser data is loaded
   useEffect(() => {
     if (currentUser) {
+      console.log('Current user data:', currentUser);
+      console.log('lookingFor from server:', currentUser.lookingFor, typeof currentUser.lookingFor);
       setFirstName(currentUser.firstName || '');
       setLastName(currentUser.lastName || '');
       setGender(currentUser.gender || '');
-      setLookingFor(currentUser.lookingFor || 'everyone');
+      const lookingForValue = currentUser.lookingFor || 'everyone';
+      setLookingFor(lookingForValue);
+      console.log('Set lookingFor to:', lookingForValue, typeof lookingForValue);
     }
   }, [currentUser]);
   
@@ -322,7 +326,11 @@ export default function Settings() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="gender">Your Gender</Label>
-                <Select value={gender || undefined} onValueChange={setGender}>
+                <Select 
+                  key={`gender-${gender}`}
+                  value={gender || undefined} 
+                  onValueChange={setGender}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Select your gender" />
                   </SelectTrigger>
@@ -336,9 +344,16 @@ export default function Settings() {
               
               <div className="space-y-2">
                 <Label htmlFor="lookingFor">Looking For</Label>
-                <Select value={lookingFor || undefined} onValueChange={setLookingFor}>
+                <Select 
+                  key={`looking-for-${lookingFor}`}
+                  value={lookingFor} 
+                  onValueChange={(value) => {
+                    console.log('LookingFor changed to:', value);
+                    setLookingFor(value);
+                  }}
+                >
                   <SelectTrigger>
-                    <SelectValue placeholder="Who are you interested in?" />
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="everyone">Everyone</SelectItem>
