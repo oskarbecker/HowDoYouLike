@@ -270,6 +270,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Anonymous report submission endpoint
+  app.post('/api/reports', async (req: any, res) => {
+    try {
+      const { subject, commentary } = req.body;
+      
+      // Validate input
+      if (!subject?.trim() || !commentary?.trim()) {
+        return res.status(400).json({ message: "Subject and commentary are required" });
+      }
+      
+      if (commentary.trim().length < 10) {
+        return res.status(400).json({ message: "Commentary must be at least 10 characters long" });
+      }
+      
+      // Create anonymous report record
+      const reportId = Date.now();
+      const report = {
+        id: reportId,
+        subject: subject.trim(),
+        commentary: commentary.trim(),
+        timestamp: new Date(),
+        type: 'anonymous_report'
+      };
+      
+      // Log report for moderation team (in production, this would be stored in database)
+      console.log('Anonymous report received:', {
+        id: report.id,
+        subject: report.subject,
+        commentary: report.commentary,
+        timestamp: report.timestamp,
+        type: report.type
+      });
+      
+      res.json({
+        message: "Report submitted successfully",
+        reportId: report.id
+      });
+    } catch (error) {
+      console.error("Error submitting report:", error);
+      res.status(500).json({ message: "Failed to submit report" });
+    }
+  });
+
   // Get all items with user ratings
   app.get("/api/items", isAuthenticated, async (req: any, res) => {
     try {

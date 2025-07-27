@@ -74,8 +74,8 @@ export default function Matches() {
   };
 
   const handleReportMatch = (matchUser: { firstName: string; lastName: string; id: string }) => {
-    const reportTopic = `Report Match: ${matchUser.firstName} ${matchUser.lastName} (ID: ${matchUser.id})`;
-    setLocation(`/settings/feedback?category=Safety&subject=${encodeURIComponent(reportTopic)}`);
+    const subject = `Report Match: ${matchUser.firstName} ${matchUser.lastName} (ID: ${matchUser.id})`;
+    setLocation(`/report?subject=${encodeURIComponent(subject)}`);
   };
 
   const availableMatches = Math.floor((currentUser?.ratedItemsCount || 0) / 25) * 5;

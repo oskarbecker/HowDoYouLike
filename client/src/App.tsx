@@ -11,6 +11,7 @@ import Landing from "@/pages/landing";
 import Logout from "@/pages/logout";
 import Settings from "@/pages/settings";
 import Feedback from "@/pages/feedback";
+import Report from "@/pages/report";
 import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
 import Chat from "@/pages/chat";
@@ -42,6 +43,7 @@ function Router() {
             <Route path="/item/:id" component={ItemDetail} />
             <Route path="/settings" component={Settings} />
             <Route path="/feedback" component={Feedback} />
+            <Route path="/report" component={Report} />
             <Route path="/legal" component={Legal} />
             <Route path="/matches" component={Matches} />
             <Route path="/chat/:chatId" component={Chat} />
