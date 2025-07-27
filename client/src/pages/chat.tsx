@@ -81,8 +81,8 @@ export default function Chat() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Sticky Header */}
-      <div className="sticky top-0 bg-white border-b border-slate-200 shadow-sm z-10">
+      {/* Fixed Header */}
+      <div className="fixed top-0 left-0 right-0 bg-white border-b border-slate-200 shadow-sm z-50">
         <div className="container mx-auto px-4 py-3 max-w-4xl">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" asChild>
@@ -113,7 +113,9 @@ export default function Chat() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-4 max-w-4xl">
+      {/* Content with top padding to account for fixed header */}
+      <div className="pt-20">
+        <div className="container mx-auto px-4 py-4 max-w-4xl">
 
         {/* Suggested Topic */}
         {chat.suggestedTopic && (
@@ -183,6 +185,7 @@ export default function Chat() {
             <Send className="w-4 h-4" />
           </Button>
         </form>
+        </div>
       </div>
     </div>
   );
