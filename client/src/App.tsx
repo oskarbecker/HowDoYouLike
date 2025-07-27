@@ -16,6 +16,7 @@ import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
 import Chat from "@/pages/chat";
 import NotFound from "@/pages/not-found";
+import { ProfileCompletionCheck } from "@/components/profile-completion-check";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -34,6 +35,9 @@ function Router() {
         <Route path="/" component={Landing} />
       ) : (
         <>
+          {/* Profile Completion Check */}
+          <ProfileCompletionCheck />
+          
           {/* Persistent Header */}
           <AppHeader />
           

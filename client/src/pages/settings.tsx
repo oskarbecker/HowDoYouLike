@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function Settings() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
+  const isProfileIncomplete = new URLSearchParams(window.location.search).get('incomplete') === 'true';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -169,6 +170,14 @@ export default function Settings() {
     });
   };
 
+  // Check if profile is complete
+  const isCurrentProfileComplete = () => {
+    return firstName.trim() && 
+           lastName.trim() && 
+           gender && 
+           location.trim();
+  };
+
   const handleUploadImage = () => {
     if (selectedFile) {
       uploadImageMutation.mutate(selectedFile);
@@ -222,6 +231,21 @@ export default function Settings() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-8">
+          {/* Profile Completion Warning */}
+          {isProfileIncomplete && (
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+              <div className="flex items-start space-x-3">
+                <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-semibold text-yellow-800">Complete Your Profile</h4>
+                  <p className="text-sm text-yellow-700 mt-1">
+                    Please complete all required fields below to start using the app and finding matches.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Profile Picture Section */}
           <div className="space-y-4">
             <h3 className="text-lg font-semibold text-gray-900">Profile Picture</h3>
@@ -315,7 +339,7 @@ export default function Settings() {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First Name</Label>
+                <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="firstName"
                   value={firstName}
@@ -325,7 +349,7 @@ export default function Settings() {
               </div>
               
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last Name</Label>
+                <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
                 <Input
                   id="lastName"
                   value={lastName}
@@ -360,7 +384,7 @@ export default function Settings() {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="gender">Your Gender</Label>
+                <Label htmlFor="gender">Your Gender <span className="text-red-500">*</span></Label>
                 <Select 
                   key={`gender-${gender}`}
                   value={gender || undefined} 
@@ -409,7 +433,7 @@ export default function Settings() {
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="location">Your Location</Label>
+                <Label htmlFor="location">Your Location <span className="text-red-500">*</span></Label>
                 <Input
                   id="location"
                   value={location}
@@ -494,7 +518,7 @@ export default function Settings() {
           <div className="flex justify-end">
             <Button
               onClick={handleSaveProfile}
-              disabled={updateProfileMutation.isPending}
+              disabled={updateProfileMutation.isPending || !isCurrentProfileComplete()}
               className="flex items-center space-x-2"
             >
               <span>
@@ -502,6 +526,13 @@ export default function Settings() {
               </span>
             </Button>
           </div>
+          {!isCurrentProfileComplete() && (
+            <div className="mt-2">
+              <p className="text-sm text-red-500">
+                Please fill out all required fields marked with * (First Name, Last Name, Gender, Location)
+              </p>
+            </div>
+          )}
 
           {/* Delete Account Section */}
           <div className="border-t pt-8 mt-8">
@@ -531,19 +562,23 @@ export default function Settings() {
                       <AlertTriangle className="w-5 h-5" />
                       <span>Delete Account</span>
                     </AlertDialogTitle>
-                    <AlertDialogDescription className="space-y-2">
-                      <p>Are you absolutely sure you want to delete your account?</p>
-                      <p className="font-semibold">This action will permanently delete:</p>
-                      <ul className="list-disc list-inside space-y-1 text-sm">
-                        <li>Your profile information and settings</li>
-                        <li>All your ratings and reviews</li>
-                        <li>Your chat messages and conversations</li>
-                        <li>Your matches and connections</li>
-                        <li>All uploaded images</li>
-                      </ul>
-                      <p className="text-red-600 font-semibold mt-4">
-                        This action cannot be undone.
-                      </p>
+                    <AlertDialogDescription>
+                      <div className="space-y-3">
+                        <p>Are you absolutely sure you want to delete your account?</p>
+                        <div>
+                          <p className="font-semibold mb-2">This action will permanently delete:</p>
+                          <ul className="list-disc list-inside space-y-1 text-sm">
+                            <li>Your profile information and settings</li>
+                            <li>All your ratings and reviews</li>
+                            <li>Your chat messages and conversations</li>
+                            <li>Your matches and connections</li>
+                            <li>All uploaded images</li>
+                          </ul>
+                        </div>
+                        <p className="text-red-600 font-semibold">
+                          This action cannot be undone.
+                        </p>
+                      </div>
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
