@@ -238,7 +238,7 @@ export default function Matches() {
                           <DropdownMenuContent align="end">
                             <DropdownMenuItem className="text-red-600">Block user and dissolve match</DropdownMenuItem>
                             <DropdownMenuItem className="text-red-600">
-                              Delete Chat
+                              Report Match
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
