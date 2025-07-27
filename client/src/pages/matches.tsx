@@ -57,9 +57,7 @@ export default function Matches() {
             <Heart className="w-8 h-8 text-red-500 fill-current" />
             Your Matches
           </h1>
-          <p className="text-slate-600">
-            People who share your interests based on similar ratings
-          </p>
+          <p className="text-slate-600">Rate 25 items and get 5 new matches based on your interests.</p>
         </div>
 
         {/* Match Statistics */}
