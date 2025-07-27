@@ -1323,6 +1323,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Reset user progress (clear all ratings)
+  app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Reset all user ratings and user-to-user ratings
+      const updatedUser = await storage.resetUserProgress(userId);
+      
+      res.json({ success: true, message: "Progress reset successfully", user: updatedUser });
+    } catch (error) {
+      console.error("Reset progress error:", error);
+      res.status(500).json({ message: "Failed to reset progress" });
+    }
+  });
+
   // Block user endpoint
   app.post("/api/users/:userId/block", isAuthenticated, async (req: any, res) => {
     try {

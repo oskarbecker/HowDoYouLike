@@ -15,7 +15,10 @@ export function AppHeader() {
 
   // Reset progress mutation
   const resetProgressMutation = useMutation({
-    mutationFn: () => apiRequest("DELETE", "/api/user/reset-progress", {}),
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/user/reset-progress", {});
+      return response.json();
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
@@ -93,33 +96,49 @@ export function AppHeader() {
             {userLoading ? (
               <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
             ) : currentUser ? (
-              <Link href="/matches">
-                <div className="relative cursor-pointer hover:scale-105 transition-transform">
-                  <Heart className="w-10 h-10 text-red-500" />
+              (() => {
+                const isAtMaxProgress = Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100;
+                
+                const HeartComponent = (
                   <div 
-                    className="absolute inset-0 overflow-hidden transition-all duration-300"
-                    style={{
-                      height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
-                      top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
-                    }}
+                    className="relative cursor-pointer hover:scale-105 transition-transform"
+                    onClick={isAtMaxProgress ? (e) => {
+                      e.preventDefault();
+                      resetProgressMutation.mutate();
+                    } : undefined}
                   >
-                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
-                  </div>
-                  {/* Percentage inside heart */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                      {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
-                    </span>
-                  </div>
-                  
-                  {/* Achievement Badge - appears when 100% is reached */}
-                  {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
-                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
-                      <span className="text-xs font-bold text-white">5</span>
+                    <Heart className="w-10 h-10 text-red-500" />
+                    <div 
+                      className="absolute inset-0 overflow-hidden transition-all duration-300"
+                      style={{
+                        height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
+                        top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
+                      }}
+                    >
+                      <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
                     </div>
-                  )}
-                </div>
-              </Link>
+                    {/* Percentage inside heart */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                        {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
+                      </span>
+                    </div>
+                    
+                    {/* Achievement Badge - appears when 100% is reached */}
+                    {isAtMaxProgress && (
+                      <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
+                        <span className="text-xs font-bold text-white">5</span>
+                      </div>
+                    )}
+                  </div>
+                );
+
+                return isAtMaxProgress ? HeartComponent : (
+                  <Link href="/matches">
+                    {HeartComponent}
+                  </Link>
+                );
+              })()
             ) : null}
           </div>
         </div>
