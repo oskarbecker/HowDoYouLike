@@ -234,11 +234,7 @@ export default function Matches() {
                                   </span>
                                 )}
                               </div>
-                              {chat.lastMessage && (
-                                <span className="text-xs text-slate-500">
-                                  {new Date(chat.lastMessage.createdAt).toLocaleDateString()}
-                                </span>
-                              )}
+                              
                             </div>
                             {chat.lastMessage ? (
                               <p className="text-sm text-slate-600 truncate">
