@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import * as React from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,7 +20,7 @@ export default function Settings() {
   const [lookingFor, setLookingFor] = useState('everyone');
 
   // Update form state when currentUser data is loaded
-  React.useEffect(() => {
+  useEffect(() => {
     if (currentUser) {
       setFirstName(currentUser.firstName || '');
       setLastName(currentUser.lastName || '');
@@ -325,7 +324,7 @@ export default function Settings() {
                 <Label htmlFor="gender">Your Gender</Label>
                 <Select value={gender} onValueChange={setGender}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select your gender" />
+                    <SelectValue placeholder={gender ? (gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Divers') : "Select your gender"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="male">Male</SelectItem>
@@ -339,7 +338,7 @@ export default function Settings() {
                 <Label htmlFor="lookingFor">Looking For</Label>
                 <Select value={lookingFor} onValueChange={setLookingFor}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Who are you interested in?" />
+                    <SelectValue placeholder={lookingFor ? (lookingFor === 'everyone' ? 'Everyone' : lookingFor === 'men' ? 'Men' : 'Women') : "Who are you interested in?"} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="everyone">Everyone</SelectItem>
@@ -349,8 +348,6 @@ export default function Settings() {
                 </Select>
               </div>
             </div>
-            
-            
           </div>
 
           {/* Save Button */}
