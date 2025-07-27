@@ -51,10 +51,10 @@ export default function Matches() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="container mx-auto px-4 py-4 max-w-4xl">
         {/* Header - Only show when no matches */}
         {(!matches || matches.length === 0) && (
-          <div className="mb-8">
+          <div className="mb-4">
             <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center gap-3">
               <Heart className="w-8 h-8 text-red-500 fill-current" />
               Your Matches
@@ -63,12 +63,10 @@ export default function Matches() {
           </div>
         )}
 
-        
-
         {/* Progress to Next Matches */}
         {remainingMatches > 0 && (
-          <Card className="mb-6 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-            <CardContent className="pt-6">
+          <Card className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
+            <CardContent className="pt-4">
               <div className="text-center">
                 <h3 className="text-lg font-semibold text-blue-900 mb-2">
                   Rate {25 - ((currentUser?.ratedItemsCount || 0) % 25)} more items
@@ -90,8 +88,8 @@ export default function Matches() {
 
         {/* New Matches - Horizontal Layout */}
         {matches && matches.length > 0 && (
-          <div className="mb-8">
-            <div className="flex items-center gap-2 mb-4">
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-3">
               <h2 className="text-xl font-semibold text-slate-900">New Matches</h2>
               <TooltipProvider>
                 <Tooltip>
