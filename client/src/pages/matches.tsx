@@ -240,9 +240,7 @@ export default function Matches() {
                               <MessageCircle className="w-4 h-4 mr-2" />
                               View Chat
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600">
-                              Block User
-                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-600">Block user and dissolve match</DropdownMenuItem>
                             <DropdownMenuItem className="text-red-600">
                               Delete Chat
                             </DropdownMenuItem>
