@@ -81,34 +81,39 @@ export default function Chat() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <div className="container mx-auto px-4 py-4 max-w-4xl">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-4">
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/matches">
-              <ArrowLeft className="w-4 h-4" />
-            </Link>
-          </Button>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
-              {otherUser.profileImageUrl ? (
-                <img 
-                  src={otherUser.profileImageUrl} 
-                  alt={`${otherUser.firstName} ${otherUser.lastName}`}
-                  className="w-full h-full object-cover rounded-full"
-                />
-              ) : (
-                <User className="w-6 h-6 text-slate-500" />
-              )}
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-slate-900">
-                {otherUser.firstName} {otherUser.lastName}
-              </h1>
-              <p className="text-sm text-slate-500">Chat conversation</p>
+      {/* Sticky Header */}
+      <div className="sticky top-0 bg-white border-b border-slate-200 shadow-sm z-10">
+        <div className="container mx-auto px-4 py-3 max-w-4xl">
+          <div className="flex items-center gap-4">
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/matches">
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+            </Button>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
+                {otherUser.profileImageUrl ? (
+                  <img 
+                    src={otherUser.profileImageUrl} 
+                    alt={`${otherUser.firstName} ${otherUser.lastName}`}
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                ) : (
+                  <User className="w-6 h-6 text-slate-500" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-xl font-semibold text-slate-900">
+                  {otherUser.firstName} {otherUser.lastName}
+                </h1>
+                <p className="text-sm text-slate-500">Chat conversation</p>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-4 max-w-4xl">
 
         {/* Suggested Topic */}
         {chat.suggestedTopic && (
