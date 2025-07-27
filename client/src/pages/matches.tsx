@@ -98,7 +98,7 @@ export default function Matches() {
                       <Info className="w-4 h-4" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>
+                  <TooltipContent side="bottom" className="max-w-xs">
                     <p>Rate 25 items and get 5 new matches based on your interests.</p>
                   </TooltipContent>
                 </Tooltip>
