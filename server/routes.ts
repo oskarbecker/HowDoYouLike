@@ -1001,6 +1001,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Other user ID is required" });
       }
 
+      // Handle trial users - create mock chat for testing
+      if (otherUserId.startsWith('trial-user-')) {
+        // Generate a mock conversation starter for trial users
+        const trialUserNames: Record<string, string> = {
+          'trial-user-1': 'Emily Chen',
+          'trial-user-2': 'Marcus Rodriguez', 
+          'trial-user-3': 'Sophia Kumar',
+          'trial-user-4': 'David Thompson',
+          'trial-user-5': 'Aria Nakamura'
+        };
+        
+        const userName = trialUserNames[otherUserId] || 'Trial User';
+        const mockChat = {
+          id: Date.now(), // Use timestamp as mock ID
+          user1Id: userId,
+          user2Id: otherUserId,
+          suggestedTopic: `Hi! This is a trial conversation with ${userName}. In the full version, this would be personalized based on your rating similarities!`,
+          createdAt: new Date(),
+          lastMessageAt: new Date(),
+          user1: await storage.getUser(userId),
+          user2: {
+            id: otherUserId,
+            firstName: userName.split(' ')[0],
+            lastName: userName.split(' ')[1],
+            email: `${otherUserId}@trial.com`,
+            profileImageUrl: null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }
+        };
+        
+        return res.json(mockChat);
+      }
+
       // Check if chat already exists
       const existingChat = await storage.getChatBetweenUsers(userId, otherUserId);
       if (existingChat) {
@@ -1072,7 +1106,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { chatId } = req.params;
 
-      const chat = await storage.getChatById(parseInt(chatId));
+      // Handle trial chat IDs (timestamps)
+      const numericChatId = parseInt(chatId);
+      if (numericChatId > 1000000000000) { // Timestamp-based trial chat ID
+        // Generate mock trial chat data
+        const trialUserNames: Record<string, string> = {
+          'trial-user-1': 'Emily Chen',
+          'trial-user-2': 'Marcus Rodriguez', 
+          'trial-user-3': 'Sophia Kumar',
+          'trial-user-4': 'David Thompson',
+          'trial-user-5': 'Aria Nakamura'
+        };
+        
+        const currentUser = await storage.getUser(userId);
+        const mockChat = {
+          id: numericChatId,
+          user1Id: userId,
+          user2Id: 'trial-user-1', // Default to first trial user
+          suggestedTopic: "Hi! This is a trial conversation. In the full version, this would be personalized based on your rating similarities!",
+          createdAt: new Date(),
+          lastMessageAt: new Date(),
+          user1: currentUser,
+          user2: {
+            id: 'trial-user-1',
+            firstName: 'Emily',
+            lastName: 'Chen',
+            email: 'trial-user-1@trial.com',
+            profileImageUrl: null,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          }
+        };
+        
+        return res.json(mockChat);
+      }
+
+      const chat = await storage.getChatById(numericChatId);
       if (!chat) {
         return res.status(404).json({ message: "Chat not found" });
       }
@@ -1106,14 +1175,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const { chatId } = req.params;
+      const numericChatId = parseInt(chatId);
+
+      // Handle trial chat messages (return empty array for now)
+      if (numericChatId > 1000000000000) {
+        return res.json([]);
+      }
 
       // Verify user has access to this chat
-      const chat = await storage.getChatById(parseInt(chatId));
+      const chat = await storage.getChatById(numericChatId);
       if (!chat || (chat.user1Id !== userId && chat.user2Id !== userId)) {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const messages = await storage.getChatMessages(parseInt(chatId));
+      const messages = await storage.getChatMessages(numericChatId);
       res.json(messages);
     } catch (error) {
       console.error("Error fetching messages:", error);
@@ -1132,14 +1207,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Message cannot be empty" });
       }
 
+      const numericChatId = parseInt(chatId);
+
+      // Handle trial chat messages (return mock message)
+      if (numericChatId > 1000000000000) {
+        const mockMessage = {
+          id: Date.now(),
+          chatId: numericChatId,
+          senderId: userId,
+          message: message.trim(),
+          createdAt: new Date()
+        };
+        return res.json(mockMessage);
+      }
+
       // Verify user has access to this chat
-      const chat = await storage.getChatById(parseInt(chatId));
+      const chat = await storage.getChatById(numericChatId);
       if (!chat || (chat.user1Id !== userId && chat.user2Id !== userId)) {
         return res.status(403).json({ message: "Access denied" });
       }
 
       const messageData = insertChatMessageSchema.parse({
-        chatId: parseInt(chatId),
+        chatId: numericChatId,
         senderId: userId,
         message: message.trim()
       });
@@ -1147,7 +1236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const newMessage = await storage.createChatMessage(messageData);
       
       // Update chat's last message timestamp
-      await storage.updateChatLastMessage(parseInt(chatId));
+      await storage.updateChatLastMessage(numericChatId);
 
       res.json(newMessage);
     } catch (error) {
