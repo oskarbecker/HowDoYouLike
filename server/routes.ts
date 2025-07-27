@@ -420,9 +420,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Title is required" });
       }
 
+      // Try to get better Wikipedia description if the current one is generic
+      let finalDescription = description || '';
+      if (!description || description === 'Wikipedia article') {
+        try {
+          const wikipediaData = await WikipediaService.enrichItemWithWikipediaData(title);
+          if (wikipediaData?.description) {
+            finalDescription = wikipediaData.description;
+          }
+        } catch (error) {
+          console.log('Could not enhance Wikipedia description:', error);
+        }
+      }
+
       const itemData = insertItemSchema.parse({
         name: title,
-        description: description || '',
+        description: finalDescription,
         imageUrl: imageUrl || null,
         wikipediaUrl: wikipediaUrl || null,
         isUser: false,
