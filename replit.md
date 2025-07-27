@@ -105,6 +105,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Persistent Rating System (July 2025)**: Modified progress system to preserve all user ratings permanently while allowing heart progress to cycle every 25 ratings for new matches
 ✓ **Enhanced Heart Progress Logic**: Heart progress now cycles 0-25 repeatedly (using modulo) while maintaining complete rating history in database
 ✓ **Rating Preservation**: All user ratings and rating history are now permanently saved and never deleted, ensuring data integrity and user investment protection
+✓ **Gender Preferences Persistence Fix (July 2025)**: Resolved gender and looking for selection persistence issues by updating backend API to properly handle these fields in profile updates
+✓ **Select Component Display Fix**: Fixed React Select components to correctly display selected values using key props for proper re-rendering and value synchronization
 
 ## System Architecture
 
