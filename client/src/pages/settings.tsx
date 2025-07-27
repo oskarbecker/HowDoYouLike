@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { User, Upload, Trash2, Camera, Filter } from 'lucide-react';
+import { User, Upload, Trash2, Camera, Filter, MapPin, Sliders } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
@@ -18,6 +18,10 @@ export default function Settings() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [gender, setGender] = useState('');
   const [lookingFor, setLookingFor] = useState('everyone');
+  const [location, setLocation] = useState('');
+  const [distanceLimit, setDistanceLimit] = useState(50);
+  const [minAge, setMinAge] = useState(18);
+  const [maxAge, setMaxAge] = useState(100);
 
   // Update form state when currentUser data is loaded
   useEffect(() => {
@@ -26,6 +30,10 @@ export default function Settings() {
       setLastName(currentUser.lastName || '');
       setGender(currentUser.gender || '');
       setLookingFor(currentUser.lookingFor || 'everyone');
+      setLocation(currentUser.location || '');
+      setDistanceLimit(currentUser.distanceLimit || 50);
+      setMinAge(currentUser.minAge || 18);
+      setMaxAge(currentUser.maxAge || 100);
     }
   }, [currentUser]);
   
@@ -34,7 +42,7 @@ export default function Settings() {
 
   // Update user profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; gender?: string; lookingFor?: string; profileImageUrl?: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; gender?: string; lookingFor?: string; location?: string; distanceLimit?: number; minAge?: number; maxAge?: number; profileImageUrl?: string }) => {
       return await apiRequest('PATCH', '/api/user/profile', data);
     },
     onSuccess: () => {
@@ -152,6 +160,10 @@ export default function Settings() {
       lastName: lastName.trim(),
       gender: gender || undefined,
       lookingFor: lookingFor || 'everyone',
+      location: location.trim(),
+      distanceLimit,
+      minAge,
+      maxAge,
     });
   };
 
@@ -352,6 +364,98 @@ export default function Settings() {
                     <SelectItem value="everyone">Everyone</SelectItem>
                     <SelectItem value="men">Men</SelectItem>
                     <SelectItem value="women">Women</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {/* Location & Distance Preferences */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+              <MapPin className="w-5 h-5" />
+              Location & Distance
+            </h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Set your location and preferred maximum distance for matches.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="location">Your Location</Label>
+                <Input
+                  id="location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Enter your city or location"
+                  className="w-full"
+                />
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="distanceLimit">Maximum Distance</Label>
+                <div className="space-y-2">
+                  <Select 
+                    value={distanceLimit.toString()}
+                    onValueChange={(value) => setDistanceLimit(parseInt(value))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 km</SelectItem>
+                      <SelectItem value="25">25 km</SelectItem>
+                      <SelectItem value="50">50 km</SelectItem>
+                      <SelectItem value="75">75 km</SelectItem>
+                      <SelectItem value="100">100 km</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Age Preferences */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center space-x-2">
+              <Sliders className="w-5 h-5" />
+              Age Preferences
+            </h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Set your preferred age range for potential matches.
+            </p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="minAge">Minimum Age</Label>
+                <Select 
+                  value={minAge.toString()}
+                  onValueChange={(value) => setMinAge(parseInt(value))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 83 }, (_, i) => i + 18).map(age => (
+                      <SelectItem key={age} value={age.toString()}>{age}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div className="space-y-2">
+                <Label htmlFor="maxAge">Maximum Age</Label>
+                <Select 
+                  value={maxAge.toString()}
+                  onValueChange={(value) => setMaxAge(parseInt(value))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 83 }, (_, i) => i + 18).map(age => (
+                      <SelectItem key={age} value={age.toString()}>{age === 100 ? '100+' : age.toString()}</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

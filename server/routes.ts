@@ -150,7 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { firstName, lastName, gender, lookingFor } = req.body;
+      const { firstName, lastName, gender, lookingFor, location, distanceLimit, minAge, maxAge } = req.body;
       
       // Validate input
       if (!firstName?.trim() || !lastName?.trim()) {
@@ -167,17 +167,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid lookingFor value" });
       }
       
+      // Validate distance limit if provided
+      if (distanceLimit !== undefined && (distanceLimit < 10 || distanceLimit > 100)) {
+        return res.status(400).json({ message: "Distance limit must be between 10 and 100 km" });
+      }
+      
+      // Validate age range if provided
+      if (minAge !== undefined && (minAge < 18 || minAge > 100)) {
+        return res.status(400).json({ message: "Minimum age must be between 18 and 100" });
+      }
+      if (maxAge !== undefined && (maxAge < 18 || maxAge > 100)) {
+        return res.status(400).json({ message: "Maximum age must be between 18 and 100" });
+      }
+      if (minAge !== undefined && maxAge !== undefined && minAge > maxAge) {
+        return res.status(400).json({ message: "Minimum age cannot be greater than maximum age" });
+      }
+      
       const updateData: any = { 
         firstName: firstName.trim(), 
         lastName: lastName.trim() 
       };
       
-      // Add gender and lookingFor if provided
+      // Add optional fields if provided
       if (gender !== undefined) {
         updateData.gender = gender;
       }
       if (lookingFor !== undefined) {
         updateData.lookingFor = lookingFor;
+      }
+      if (location !== undefined) {
+        updateData.location = location.trim();
+      }
+      if (distanceLimit !== undefined) {
+        updateData.distanceLimit = distanceLimit;
+      }
+      if (minAge !== undefined) {
+        updateData.minAge = minAge;
+      }
+      if (maxAge !== undefined) {
+        updateData.maxAge = maxAge;
       }
       
       const updatedUser = await storage.updateUser(userId, updateData);

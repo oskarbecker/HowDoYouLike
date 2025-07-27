@@ -50,6 +50,12 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   gender: varchar("gender"), // 'male', 'female', 'divers'
   lookingFor: varchar("looking_for").default('everyone'), // 'everyone', 'men', 'women'
+  location: varchar("location"), // User's city/location
+  latitude: real("latitude"), // User's latitude
+  longitude: real("longitude"), // User's longitude
+  distanceLimit: integer("distance_limit").default(50), // Distance limit in km (10-100)
+  minAge: integer("min_age").default(18), // Minimum age preference
+  maxAge: integer("max_age").default(100), // Maximum age preference
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
