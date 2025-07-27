@@ -244,7 +244,9 @@ export function RatingCard({ item }: RatingCardProps) {
               </div>
               
               {item.description && item.description !== 'Wikipedia article' && (
-                <p className="text-sm text-slate-600 mb-3 line-clamp-3">{item.description}</p>
+                <p className="text-sm text-slate-600 mb-3 line-clamp-2">
+                  {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
+                </p>
               )}
             </div>
             
