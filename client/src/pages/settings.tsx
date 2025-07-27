@@ -322,9 +322,9 @@ export default function Settings() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="gender">Your Gender</Label>
-                <Select value={gender} onValueChange={setGender}>
+                <Select value={gender || undefined} onValueChange={setGender}>
                   <SelectTrigger>
-                    <SelectValue placeholder={gender ? (gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Divers') : "Select your gender"} />
+                    <SelectValue placeholder="Select your gender" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="male">Male</SelectItem>
@@ -336,9 +336,9 @@ export default function Settings() {
               
               <div className="space-y-2">
                 <Label htmlFor="lookingFor">Looking For</Label>
-                <Select value={lookingFor} onValueChange={setLookingFor}>
+                <Select value={lookingFor || undefined} onValueChange={setLookingFor}>
                   <SelectTrigger>
-                    <SelectValue placeholder={lookingFor ? (lookingFor === 'everyone' ? 'Everyone' : lookingFor === 'men' ? 'Men' : 'Women') : "Who are you interested in?"} />
+                    <SelectValue placeholder="Who are you interested in?" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="everyone">Everyone</SelectItem>
