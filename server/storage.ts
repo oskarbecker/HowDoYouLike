@@ -430,6 +430,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userToUserRatings.ratedUserId, userId));
   }
 
+  async getUserToUserRatingsGiven(userId: string): Promise<UserToUserRating[]> {
+    return await db
+      .select()
+      .from(userToUserRatings)
+      .where(eq(userToUserRatings.raterId, userId));
+  }
+
   // Follow management
   async isUserFollowing(followerId: string, itemId: number): Promise<boolean> {
     const [follow] = await db
@@ -479,18 +486,44 @@ export class DatabaseStorage implements IStorage {
     const itemsWithRatings: ItemWithRating[] = [];
 
     for (const item of allItems) {
-      const userRating = await this.getUserRating(userId, item.id);
-      
-      // Get all ratings for this item to calculate average
-      const allRatings = await db
-        .select()
-        .from(userRatings)
-        .where(eq(userRatings.itemId, item.id));
-      
+      let userRating: any = undefined;
       let averageRating: number | undefined = undefined;
-      if (allRatings.length > 0) {
-        const sum = allRatings.reduce((acc, rating) => acc + rating.rating, 0);
-        averageRating = sum / allRatings.length;
+      let totalRatings = 0;
+      
+      if (item.isUser && item.userId) {
+        // For user items, use user-to-user ratings
+        const userToUserRating = await this.getUserToUserRating(userId, item.userId);
+        if (userToUserRating) {
+          userRating = {
+            id: userToUserRating.id,
+            itemId: item.id,
+            rating: userToUserRating.rating,
+            createdAt: userToUserRating.createdAt,
+            updatedAt: userToUserRating.updatedAt
+          };
+        }
+        
+        // Get all user-to-user ratings for this user item to calculate average
+        const allUserRatings = await this.getUserRatingsReceived(item.userId);
+        if (allUserRatings.length > 0) {
+          const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          averageRating = sum / allUserRatings.length;
+          totalRatings = allUserRatings.length;
+        }
+      } else {
+        // For regular items, use regular ratings
+        userRating = await this.getUserRating(userId, item.id);
+        
+        const allRatings = await db
+          .select()
+          .from(userRatings)
+          .where(eq(userRatings.itemId, item.id));
+        
+        if (allRatings.length > 0) {
+          const sum = allRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          averageRating = sum / allRatings.length;
+          totalRatings = allRatings.length;
+        }
       }
 
       const isFollowing = await this.isUserFollowing(userId, item.id);
@@ -514,7 +547,7 @@ export class DatabaseStorage implements IStorage {
         userRating,
         hasRated: !!userRating,
         averageRating,
-        totalRatings: allRatings.length,
+        totalRatings,
         isFollowing,
         followerCount,
         userLocation,
@@ -526,9 +559,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getRatedItems(userId: string): Promise<ItemWithRating[]> {
+    // Get both regular ratings and user-to-user ratings
     const userRatingsList = await this.getUserRatings(userId);
+    const userToUserRatingsList = await this.getUserToUserRatingsGiven(userId);
     const ratedItems: ItemWithRating[] = [];
 
+    // Process regular item ratings
     for (const rating of userRatingsList) {
       const item = await this.getItem(rating.itemId);
       if (item) {
@@ -566,6 +602,58 @@ export class DatabaseStorage implements IStorage {
           hasRated: true,
           averageRating,
           totalRatings: allRatings.length,
+          isFollowing,
+          followerCount,
+          userLocation,
+          showLocation
+        });
+      }
+    }
+
+    // Process user-to-user ratings (user items)
+    for (const userRating of userToUserRatingsList) {
+      const userItem = await this.getUserItem(userRating.ratedUserId);
+      if (userItem) {
+        // Get all user-to-user ratings for this user item to calculate average
+        const allUserRatings = await this.getUserRatingsReceived(userRating.ratedUserId);
+        let averageRating: number | undefined = undefined;
+        let totalRatings = 0;
+        
+        if (allUserRatings.length > 0) {
+          const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          averageRating = sum / allUserRatings.length;
+          totalRatings = allUserRatings.length;
+        }
+
+        const isFollowing = await this.isUserFollowing(userId, userItem.id);
+        const followerCount = await this.getFollowerCount(userItem.id);
+
+        // Get user location data
+        let userLocation: string | undefined = undefined;
+        let showLocation: boolean | undefined = undefined;
+        const userProfile = await this.getUser(userRating.ratedUserId);
+        if (userProfile) {
+          showLocation = userProfile.showLocation !== false;
+          if (showLocation && userProfile.location) {
+            userLocation = userProfile.location;
+          }
+        }
+
+        // Convert user-to-user rating to item rating format
+        const itemRating = {
+          id: userRating.id,
+          itemId: userItem.id,
+          rating: userRating.rating,
+          createdAt: userRating.createdAt,
+          updatedAt: userRating.updatedAt
+        };
+
+        ratedItems.push({
+          ...userItem,
+          userRating: itemRating,
+          hasRated: true,
+          averageRating,
+          totalRatings,
           isFollowing,
           followerCount,
           userLocation,
