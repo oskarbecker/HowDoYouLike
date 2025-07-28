@@ -4,6 +4,7 @@ import { useRoute } from 'wouter';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { apiRequest } from '@/lib/queryClient';
 import { User, Send, ArrowLeft } from 'lucide-react';
 import { Link } from 'wouter';
@@ -142,9 +143,16 @@ export default function Chat() {
           </div>
           
           <div className="flex-1">
-            <h1 className="text-lg font-semibold text-gray-900">
-              {otherUser.firstName}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-semibold text-gray-900">
+                {otherUser.firstName}
+              </h1>
+              {otherUser.isAI && (
+                <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
+                  AI
+                </Badge>
+              )}
+            </div>
             <div className="flex items-center gap-2 text-sm text-gray-600">
               {otherUser.dateOfBirth && (
                 <span>
