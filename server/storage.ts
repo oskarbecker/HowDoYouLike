@@ -299,11 +299,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserItem(userId: string): Promise<Item | undefined> {
+    console.log(`getUserItem called with userId: ${userId}`);
     const [userItem] = await db
       .select()
       .from(items)
       .where(and(eq(items.isUser, true), eq(items.userId, userId)))
       .limit(1);
+    console.log(`getUserItem result:`, userItem);
     return userItem;
   }
 

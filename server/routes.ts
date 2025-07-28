@@ -850,7 +850,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         actualItemId = numericId;
       } else {
         // It's likely a user ID string, find the corresponding user item
+        console.log(`Looking for user item with userId: ${idParam}`);
         const userItem = await storage.getUserItem(idParam);
+        console.log(`Found user item:`, userItem);
         if (userItem) {
           item = userItem;
           actualItemId = userItem.id;
