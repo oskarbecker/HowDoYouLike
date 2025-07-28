@@ -14,6 +14,9 @@ export function AppHeader() {
     if (location === '/') {
       // Already on home page - refresh data
       queryClient.clear();
+      // Force refetch of main page data
+      queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     }
     // Navigate to home page (or stay if already there)
     setLocation('/');
