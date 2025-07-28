@@ -123,12 +123,12 @@ export default function Chat() {
         </div>
       </div>
       {/* Content with proper layout */}
-      <div className="flex flex-col h-screen pt-16 pb-20">
-        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col">
+      <div className="flex flex-col h-screen pt-16 pb-24">
+        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col min-h-0">
           
           {/* Conversation Starter - Always visible at top */}
           {chat.suggestedTopic && (
-            <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
+            <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4 flex-shrink-0">
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
                   <span className="text-blue-600 text-sm">💡</span>
@@ -146,7 +146,7 @@ export default function Chat() {
           )}
 
           {/* Messages Container - Takes remaining space */}
-          <div className="flex-1 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col">
+          <div className="flex-1 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col min-h-0">
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages?.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center text-slate-500 py-8">
@@ -163,7 +163,7 @@ export default function Chat() {
                   {messages?.map((message) => (
                     <div
                       key={message.id}
-                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
+                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'} mb-3`}
                     >
                       <div
                         className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
@@ -184,6 +184,8 @@ export default function Chat() {
                       </div>
                     </div>
                   ))}
+                  {/* Extra padding to ensure last message is visible above input */}
+                  <div className="h-4" />
                   {/* Invisible element to scroll to */}
                   <div ref={messagesEndRef} />
                 </>
