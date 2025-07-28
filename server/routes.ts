@@ -1314,6 +1314,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (availableMatches === 0) {
         return res.json([]);
       }
+      
+      // Always provide exactly 5 matches when user has earned them
+      const targetMatches = 5;
 
       // Calculate compatibility with each user
       const userCompatibilities = [];
@@ -1404,10 +1407,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
 
 
-      // Sort by compatibility percentage and take top matches
+      // Sort by compatibility percentage and take exactly 5 matches
       const topMatches = userCompatibilities
         .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
-        .slice(0, availableMatches);
+        .slice(0, targetMatches);
       
       res.json(topMatches);
     } catch (error) {
