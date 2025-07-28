@@ -842,20 +842,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let item: any = undefined;
       let actualItemId: number | undefined = undefined;
       
-      // Check if it's a numeric ID or a user ID string
-      const numericId = parseInt(idParam);
-      if (!isNaN(numericId)) {
-        // It's a numeric item ID
-        item = await storage.getItem(numericId);
-        actualItemId = numericId;
+      // First try to find user item by userId (for user profile pages)
+      const userItem = await storage.getUserItem(idParam);
+      
+      if (userItem) {
+        // Found a user item
+        item = userItem;
+        actualItemId = userItem.id;
       } else {
-        // It's likely a user ID string, find the corresponding user item
-        console.log(`Looking for user item with userId: ${idParam}`);
-        const userItem = await storage.getUserItem(idParam);
-        console.log(`Found user item:`, userItem);
-        if (userItem) {
-          item = userItem;
-          actualItemId = userItem.id;
+        // Not a user ID, try as a numeric item ID
+        const numericId = parseInt(idParam);
+        if (!isNaN(numericId)) {
+          item = await storage.getItem(numericId);
+          actualItemId = numericId;
         }
       }
       
