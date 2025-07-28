@@ -183,12 +183,12 @@ export default function Matches() {
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <div className="flex gap-6 justify-start overflow-x-auto pb-4 pt-2 px-8 max-w-full">
+            <div className="flex gap-4 justify-start overflow-x-auto pb-3 pt-2 px-6 max-w-full">
               {newMatches.map((match) => (
                 <div key={match.id} onClick={() => handleMatchClick(match.id)} className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
                   {/* Profile Picture */}
-                    <div className="relative mb-3">
-                      <div className="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden border-4 border-white shadow-lg">
+                    <div className="relative mb-2">
+                      <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden border-3 border-white shadow-lg">
                         {match.profileImageUrl ? (
                           <img 
                             src={match.profileImageUrl} 
@@ -196,11 +196,11 @@ export default function Matches() {
                             className="w-full h-full object-cover rounded-full"
                           />
                         ) : (
-                          <User className="w-12 h-12 text-slate-500" />
+                          <User className="w-10 h-10 text-slate-500" />
                         )}
                       </div>
                       {/* Percentage Badge */}
-                      <div className={`absolute top-0 -right-1 w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
+                      <div className={`absolute top-0 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
                         match.compatibilityPercentage >= 80 ? 'bg-green-500' :
                         match.compatibilityPercentage >= 60 ? 'bg-yellow-500' :
                         'bg-orange-500'
@@ -209,7 +209,7 @@ export default function Matches() {
                       </div>
                     </div>
                     {/* Name */}
-                    <div className="w-28">
+                    <div className="w-24">
                       <p className="text-sm font-medium text-slate-900 truncate">
                         {match.firstName}
                       </p>
