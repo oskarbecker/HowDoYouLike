@@ -277,13 +277,9 @@ export default function Matches() {
                                 )}
                               </div>
                             </div>
-                            {chat.lastMessage ? (
+                            {chat.lastMessage && (
                               <p className="text-sm text-slate-600 truncate">
                                 {chat.lastMessage.message.substring(0, 50)}...
-                              </p>
-                            ) : (
-                              <p className="text-sm text-slate-500">
-                                {chat.suggestedTopic?.substring(0, 50)}...
                               </p>
                             )}
                           </div>
