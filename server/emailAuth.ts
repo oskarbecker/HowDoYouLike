@@ -11,12 +11,18 @@ import type { User } from "@shared/schema";
 const createEmailTransporter = () => {
   // For development, use Ethereal Email (fake SMTP service)
   // In production, you would configure with a real SMTP service like SendGrid, Mailgun, etc.
+  // Use environment variables for SMTP configuration
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    throw new Error('SMTP configuration is incomplete');
+  }
+
   return nodemailer.createTransport({
-    host: "smtp.ethereal.email",
-    port: 587,
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT || '587'),
+    secure: process.env.SMTP_PORT === '465',
     auth: {
-      user: "ethereal.user@ethereal.email",
-      pass: "ethereal.pass"
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS
     }
   });
 };
@@ -47,7 +53,7 @@ export const sendVerificationEmail = async (email: string, token: string): Promi
   const verificationUrl = `${process.env.APP_URL || 'http://localhost:5000'}/verify-email?token=${token}`;
   
   const mailOptions = {
-    from: '"Your App" <noreply@yourapp.com>',
+    from: process.env.FROM_EMAIL || '"Your App" <noreply@yourapp.com>',
     to: email,
     subject: "Verify your email address",
     html: `
@@ -78,7 +84,7 @@ export const sendPasswordResetEmail = async (email: string, token: string): Prom
   const resetUrl = `${process.env.APP_URL || 'http://localhost:5000'}/reset-password?token=${token}`;
   
   const mailOptions = {
-    from: '"Your App" <noreply@yourapp.com>',
+    from: process.env.FROM_EMAIL || '"Your App" <noreply@yourapp.com>',
     to: email,
     subject: "Reset your password",
     html: `
