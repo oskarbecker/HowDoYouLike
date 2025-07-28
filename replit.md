@@ -179,6 +179,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Simplified Authentication**: Temporarily removed email authentication system (saved as backup) to use only Replit Auth for streamlined testing
 ✓ **Database Schema Enhancement**: Added isAI boolean field to users table and extended storage layer for AI user management
 ✓ **Heart Progress System Fix (July 2025)**: Fixed getUserRatedItemsCount to return actual total instead of modulo value, allowing heart to properly display 100% at completion
+✓ **AI User Location Fix (July 2025)**: Updated AI user profiles to be located near Frankfurt, Germany to match user's location preferences and enable proper matching
 ✓ **AI User Profile Fix (July 2025)**: Fixed broken AI user images by replacing non-working Unsplash URLs with reliable RandomUser.me portraits
 ✓ **Purple AI Badge Persistence**: Fixed AI user badges to remain purple after rating by properly including isAI field in API responses
 

@@ -13,12 +13,12 @@ interface MatchingPreferences {
 const AI_USER_PROFILES = [
   {
     firstName: "Emma",
-    lastName: "Johnson",
+    lastName: "Müller",
     gender: "female",
     age: 28,
-    location: { lat: 40.7128, lng: -74.0060 }, // New York
+    location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
     bio: "Coffee enthusiast and book lover",
-    profileImageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/women/1.jpg"
   },
   {
     firstName: "James",
@@ -31,12 +31,12 @@ const AI_USER_PROFILES = [
   },
   {
     firstName: "Sophia",
-    lastName: "Garcia",
+    lastName: "Weber",
     gender: "female",
     age: 26,
-    location: { lat: 41.8781, lng: -87.6298 }, // Chicago
+    location: { lat: 50.0833, lng: 8.2400 }, // Wiesbaden (nearby)
     bio: "Artist and yoga instructor",
-    profileImageUrl: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/women/2.jpg"
   },
   {
     firstName: "Michael",
@@ -49,12 +49,12 @@ const AI_USER_PROFILES = [
   },
   {
     firstName: "Isabella",
-    lastName: "Martinez",
+    lastName: "Fischer",
     gender: "female",
     age: 24,
-    location: { lat: 25.7617, lng: -80.1918 }, // Miami
-    bio: "Fashion designer and beach lover",
-    profileImageUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop&crop=face"
+    location: { lat: 50.0379, lng: 8.5622 }, // Offenbach (nearby)
+    bio: "Fashion designer and creative",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/3.jpg"
   },
   {
     firstName: "David",
@@ -67,12 +67,12 @@ const AI_USER_PROFILES = [
   },
   {
     firstName: "Olivia",
-    lastName: "Anderson",
+    lastName: "Schmidt",
     gender: "female",
     age: 27,
-    location: { lat: 42.3601, lng: -71.0589 }, // Boston
+    location: { lat: 50.1213, lng: 8.6654 }, // Frankfurt am Main
     bio: "Doctor and fitness enthusiast",
-    profileImageUrl: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/women/4.jpg"
   },
   {
     firstName: "Christopher",
