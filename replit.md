@@ -125,6 +125,11 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Click-to-Upload Interface**: Redesigned settings page with individual clickable fields for photo uploads
 ✓ **Profile Image Migration**: Added automatic migration system to convert single profile images to array format
 ✓ **Visual Indicators**: Added numbered badges (1-6) on each photo field and maintained "Main" label for first image
+✓ **Photo Carousel System (July 2025)**: Implemented comprehensive image carousel for items with multiple pictures
+✓ **Interactive Navigation**: Added left/right arrow buttons and dot indicators for seamless photo browsing
+✓ **Smart Image Counter**: Displays current position indicator (e.g., "1 / 3") for multi-image items
+✓ **User Profile Integration**: Carousel automatically displays all user profile images when viewing user items
+✓ **Responsive Design**: Maintains single image display for items with only one picture, activates carousel for multiple images
 
 ## System Architecture
 
