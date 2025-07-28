@@ -289,12 +289,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserRatedItemsCount(userId: string): Promise<number> {
-    const ratings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
-    const userToUserRatingsCount = await db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
+    const [ratings, userToUserRatingsCount, user] = await Promise.all([
+      db.select().from(userRatings).where(eq(userRatings.userId, userId)),
+      db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId)),
+      db.select().from(users).where(eq(users.id, userId)).limit(1)
+    ]);
     
-    // Return the actual total count - heart component will handle modulo logic
-    const totalRatings = ratings.length + userToUserRatingsCount.length;
-    return totalRatings;
+    // If user has never reset progress, return total ratings for heart display
+    if (!user[0]?.progressResetAt) {
+      return ratings.length + userToUserRatingsCount.length;
+    }
+    
+    // Count ratings made after the last progress reset
+    const resetTime = user[0].progressResetAt;
+    const ratingsAfterReset = ratings.filter(r => r.createdAt > resetTime);
+    const userRatingsAfterReset = userToUserRatingsCount.filter(r => r.createdAt > resetTime);
+    
+    return ratingsAfterReset.length + userRatingsAfterReset.length;
   }
 
   async getUserItem(userId: string): Promise<Item | undefined> {
@@ -675,13 +686,21 @@ export class DatabaseStorage implements IStorage {
 
   // Progress management
   async resetUserProgress(userId: string): Promise<UserWithRating> {
-    // NOTE: We preserve all ratings but reset the progress counter
-    // This allows users to keep their rating history while unlocking new matches
+    // The heart progress should reset to start a new 25-rating cycle
+    // We preserve all ratings permanently but add a progress reset timestamp
+    // This allows the heart to show 0% progress and start a new cycle for new matches
     
-    // In the future, we could add a separate progress tracking field
-    // For now, we just return the current user data without clearing ratings
+    // Add a progress reset field to track when user claimed their matches
+    const now = new Date();
+    await db
+      .update(users)
+      .set({ 
+        progressResetAt: now,
+        updatedAt: now
+      })
+      .where(eq(users.id, userId));
     
-    // Return updated user data (ratings are preserved)
+    // Return updated user data (all ratings preserved)
     return await this.getCurrentUser(userId);
   }
 

@@ -66,6 +66,7 @@ export const users = pgTable("users", {
   maxAge: integer("max_age").default(100), // Maximum age preference
   showLocation: boolean("show_location").default(true), // Privacy setting for location display
   isAI: boolean("is_ai").default(false), // Mark AI-generated users
+  progressResetAt: timestamp("progress_reset_at"), // When user last reset progress for new matches
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
