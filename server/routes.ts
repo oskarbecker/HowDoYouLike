@@ -1248,11 +1248,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ratedItemsCount = currentUserRatings.length;
       const availableMatches = Math.floor(ratedItemsCount / 25) * 5;
       
-      // For trial purposes, always show 5 matches regardless of rating count
-      // TODO: Remove this trial logic later
-      const showTrialMatches = true;
-      
-      if (availableMatches === 0 && !showTrialMatches) {
+      if (availableMatches === 0) {
         return res.json([]);
       }
 
@@ -1319,106 +1315,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // If showing trial matches and no real matches found, generate trial data
-      if (showTrialMatches && userCompatibilities.length === 0) {
-        const trialMatches = [
-          {
-            id: "trial-user-1",
-            firstName: "Emily",
-            lastName: "Chen",
-            profileImageUrl: null,
-            gender: "female",
-            compatibilityPercentage: 87,
-            sharedRatings: 8,
-            averageRating: 7.2,
-            totalRatings: 15,
-            commonItems: [
-              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 9 },
-              { id: 2, name: "Frankfurt", userRating: 6, matchRating: 7 },
-              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 8 }
-            ]
-          },
-          {
-            id: "trial-user-2", 
-            firstName: "Marcus",
-            lastName: "Rodriguez",
-            profileImageUrl: null,
-            gender: "male",
-            compatibilityPercentage: 79,
-            sharedRatings: 6,
-            averageRating: 6.8,
-            totalRatings: 12,
-            commonItems: [
-              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 7 },
-              { id: 4, name: "Film", userRating: 9, matchRating: 8 }
-            ]
-          },
-          {
-            id: "trial-user-3",
-            firstName: "Sophia",
-            lastName: "Kumar", 
-            profileImageUrl: null,
-            gender: "female",
-            compatibilityPercentage: 74,
-            sharedRatings: 5,
-            averageRating: 8.1,
-            totalRatings: 9,
-            commonItems: [
-              { id: 2, name: "Frankfurt", userRating: 6, matchRating: 5 },
-              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 8 }
-            ]
-          },
-          {
-            id: "trial-user-4",
-            firstName: "David",
-            lastName: "Thompson",
-            profileImageUrl: null,
-            gender: "male",
-            compatibilityPercentage: 68,
-            sharedRatings: 4,
-            averageRating: 7.5,
-            totalRatings: 8,
-            commonItems: [
-              { id: 1, name: "Los Angeles", userRating: 8, matchRating: 6 }
-            ]
-          },
-          {
-            id: "trial-user-5",
-            firstName: "Aria",
-            lastName: "Nakamura",
-            profileImageUrl: null,
-            gender: "female",
-            compatibilityPercentage: 63,
-            sharedRatings: 7,
-            averageRating: 6.9,
-            totalRatings: 11,
-            commonItems: [
-              { id: 4, name: "Film", userRating: 9, matchRating: 7 },
-              { id: 3, name: "Brad Pitt", userRating: 7, matchRating: 6 }
-            ]
-          }
-        ];
-        
-        // Use userId hash to create consistent but different match sets each reset cycle
-        const userIdHash = userId.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
-        const timeBasedSeed = Math.floor(Date.now() / (1000 * 60 * 5)); // Changes every 5 minutes
-        const combinedSeed = userIdHash + timeBasedSeed;
-        
-        // Simple shuffle based on combined seed to get different combinations
-        const shuffledMatches = [...trialMatches];
-        for (let i = shuffledMatches.length - 1; i > 0; i--) {
-          const j = (combinedSeed + i) % (i + 1);
-          [shuffledMatches[i], shuffledMatches[j]] = [shuffledMatches[j], shuffledMatches[i]];
-        }
-        
-        return res.json(shuffledMatches);
-      }
+
 
       // Sort by compatibility percentage and take top matches
-      const maxMatches = showTrialMatches ? Math.max(5, availableMatches) : availableMatches;
       const topMatches = userCompatibilities
         .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
-        .slice(0, maxMatches);
+        .slice(0, availableMatches);
       
       res.json(topMatches);
     } catch (error) {
@@ -1456,39 +1358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Other user ID is required" });
       }
 
-      // Handle trial users - create database chat for persistence
-      if (otherUserId.startsWith('trial-user-')) {
-        // Check if chat already exists between these users
-        const existingChat = await storage.getChatBetweenUsers(userId, otherUserId);
-        if (existingChat) {
-          return res.json(existingChat);
-        }
 
-        // Generate a conversation starter for trial users
-        const trialUserNames: Record<string, string> = {
-          'trial-user-1': 'Emily Chen',
-          'trial-user-2': 'Marcus Rodriguez', 
-          'trial-user-3': 'Sophia Kumar',
-          'trial-user-4': 'David Thompson',
-          'trial-user-5': 'Aria Nakamura'
-        };
-        
-        const userName = trialUserNames[otherUserId] || 'Trial User';
-        
-        // Create actual database chat for persistence
-        const chatData = {
-          user1Id: userId,
-          user2Id: otherUserId,
-          suggestedTopic: `Hi! This is a trial conversation with ${userName}. In the full version, this would be personalized based on your rating similarities!`
-        };
-
-        const newChat = await storage.createChat(chatData);
-        
-        // Get the chat with user information
-        const chatWithUsers = await storage.getChatBetweenUsers(userId, otherUserId);
-        
-        return res.json(chatWithUsers);
-      }
 
       // Check if chat already exists
       const existingChat = await storage.getChatBetweenUsers(userId, otherUserId);
@@ -1658,44 +1528,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Skip if current user has blocked the other user
         if (blockedUserIds.has(otherUserId)) continue;
         
-        // Skip if the other user has blocked current user (only check for real users)
-        if (!otherUserId.startsWith('trial-user-')) {
-          const isBlockedByUser = await storage.isUserBlocked(otherUserId, userId);
-          if (isBlockedByUser) continue;
-        }
+        // Skip if the other user has blocked current user
+        const isBlockedByUser = await storage.isUserBlocked(otherUserId, userId);
+        if (isBlockedByUser) continue;
         
         eligibleChats.push(chat);
       }
       
-      // Get user info for each eligible chat - handle trial users
-      const getTrialUser = (userId: string) => {
-        if (userId.startsWith('trial-user-')) {
-          const trialUserNames: Record<string, string> = {
-            'trial-user-1': 'Emily Chen',
-            'trial-user-2': 'Marcus Rodriguez', 
-            'trial-user-3': 'Sophia Kumar',
-            'trial-user-4': 'David Thompson',
-            'trial-user-5': 'Aria Nakamura'
-          };
-          const userName = trialUserNames[userId] || 'Trial User';
-          return Promise.resolve({
-            id: userId,
-            firstName: userName.split(' ')[0],
-            lastName: userName.split(' ')[1],
-            email: `${userId}@trial.com`,
-            profileImageUrl: null,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          });
-        }
-        return storage.getUser(userId);
-      };
-
       const chatsWithUsers = await Promise.all(
         eligibleChats.map(async (chat) => {
           const [user1, user2] = await Promise.all([
-            getTrialUser(chat.user1Id),
-            getTrialUser(chat.user2Id)
+            storage.getUser(chat.user1Id),
+            storage.getUser(chat.user2Id)
           ]);
           
           // Get last message
