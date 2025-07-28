@@ -72,15 +72,17 @@ export default function Matches() {
     );
   }
 
-  const { data: matches, isLoading } = useQuery<UserMatch[]>({
+  const { data: matches, isLoading: matchesLoading } = useQuery<UserMatch[]>({
     queryKey: ['/api/matches'],
     enabled: !!currentUser
   });
 
-  const { data: userChats } = useQuery<ChatWithUsers[]>({
+  const { data: userChats, isLoading: chatsLoading } = useQuery<ChatWithUsers[]>({
     queryKey: ['/api/user/chats'],
     enabled: !!currentUser,
   });
+
+  const isLoading = matchesLoading || chatsLoading;
 
   const createChatMutation = useMutation({
     mutationFn: async (otherUserId: string) => {
@@ -358,8 +360,8 @@ export default function Matches() {
           </div>
         )}
 
-        {/* No Matches State */}
-        {(!newMatches || newMatches.length === 0) && (!userChats || userChats.length === 0) && (
+        {/* No Matches State - Only show when data is loaded and there are no matches or chats */}
+        {!isLoading && (!newMatches || newMatches.length === 0) && (!userChats || userChats.length === 0) && (
           <Card>
             <CardContent className="text-center py-12">
               <Heart className="w-16 h-16 text-slate-300 mx-auto mb-4" />
