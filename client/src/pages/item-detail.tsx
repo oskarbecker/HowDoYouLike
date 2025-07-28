@@ -263,11 +263,7 @@ export default function ItemDetail() {
                       </Badge>
                     )}
                   </div>
-                  {item.description && item.description !== 'Wikipedia article' && (
-                    <p className="text-gray-600 text-base lg:text-lg mb-4">
-                      {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
-                    </p>
-                  )}
+                  
                   {item.isUser && item.userLocation && item.showLocation !== false && (
                     <p className="text-sm text-slate-500 mb-4 flex items-center">
                       <span className="mr-2">📍</span>
