@@ -37,16 +37,10 @@ export function AppHeader() {
     },
   });
 
-  // Handle heart click
+  // Handle heart click - just navigation, no reset
   const handleHeartClick = (e: React.MouseEvent) => {
-    const isAtMaxProgress = Math.min(100, ((currentUser?.ratedItemsCount || 0) / 25) * 100) >= 100;
-    
-    if (isAtMaxProgress) {
-      e.preventDefault();
-      resetProgressMutation.mutate();
-    } else {
-      // Navigation handled by Link component
-    }
+    // Always navigate to matches page, no reset functionality
+    // Navigation handled by Link component
   };
 
   return (
@@ -128,16 +122,16 @@ export function AppHeader() {
                   <div 
                     className="absolute inset-0 overflow-hidden transition-all duration-300"
                     style={{
-                      height: `${Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`,
-                      top: `${Math.max(0, 100 - ((currentUser.ratedItemsCount || 0) / 25) * 100)}%`
+                      height: `${((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%`,
+                      top: `${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%`
                     }}
                   >
-                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${Math.max(0, 100 - Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100))}%)` }} />
+                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%)` }} />
                   </div>
-                  {/* Percentage inside heart */}
+                  {/* Count inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                      {Math.min(100, Math.round(((currentUser.ratedItemsCount || 0) / 25) * 100))}%
+                      {(currentUser.ratedItemsCount || 0) % 25}
                     </span>
                   </div>
                   

@@ -178,6 +178,9 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Smart Compatibility Scoring**: AI users generate realistic rating patterns for compatibility calculations with enhanced base ratings
 ✓ **Simplified Authentication**: Temporarily removed email authentication system (saved as backup) to use only Replit Auth for streamlined testing
 ✓ **Database Schema Enhancement**: Added isAI boolean field to users table and extended storage layer for AI user management
+✓ **Heart Progress Restoration (July 2025)**: Restored original heart functionality with cycling 0-25 progress display and navigation-only behavior
+✓ **AI User Profile Fix (July 2025)**: Fixed broken AI user images by replacing non-working Unsplash URLs with reliable RandomUser.me portraits
+✓ **Purple AI Badge Persistence**: Fixed AI user badges to remain purple after rating by properly including isAI field in API responses
 
 ## System Architecture
 
