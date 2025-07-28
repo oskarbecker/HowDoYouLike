@@ -532,6 +532,7 @@ export class DatabaseStorage implements IStorage {
       // Get user location data for user items (if privacy allows)
       let userLocation: string | undefined = undefined;
       let showLocation: boolean | undefined = undefined;
+      let isAI: boolean | undefined = undefined;
       if (item.isUser && item.userId) {
         const userProfile = await this.getUser(item.userId);
         if (userProfile) {
@@ -539,6 +540,7 @@ export class DatabaseStorage implements IStorage {
           if (showLocation && userProfile.location) {
             userLocation = userProfile.location;
           }
+          isAI = userProfile.isAI || false;
         }
       }
 
@@ -551,7 +553,8 @@ export class DatabaseStorage implements IStorage {
         isFollowing,
         followerCount,
         userLocation,
-        showLocation
+        showLocation,
+        isAI
       });
     }
 
@@ -586,6 +589,7 @@ export class DatabaseStorage implements IStorage {
         // Get user location data for user items (if privacy allows)
         let userLocation: string | undefined = undefined;
         let showLocation: boolean | undefined = undefined;
+        let isAI: boolean | undefined = undefined;
         if (item.isUser && item.userId) {
           const userProfile = await this.getUser(item.userId);
           if (userProfile) {
@@ -593,6 +597,7 @@ export class DatabaseStorage implements IStorage {
             if (showLocation && userProfile.location) {
               userLocation = userProfile.location;
             }
+            isAI = userProfile.isAI || false;
           }
         }
 
@@ -605,7 +610,8 @@ export class DatabaseStorage implements IStorage {
           isFollowing,
           followerCount,
           userLocation,
-          showLocation
+          showLocation,
+          isAI
         });
       }
     }
@@ -628,15 +634,17 @@ export class DatabaseStorage implements IStorage {
         const isFollowing = await this.isUserFollowing(userId, userItem.id);
         const followerCount = await this.getFollowerCount(userItem.id);
 
-        // Get user location data
+        // Get user location and AI data
         let userLocation: string | undefined = undefined;
         let showLocation: boolean | undefined = undefined;
+        let isAI: boolean | undefined = undefined;
         const userProfile = await this.getUser(userRating.ratedUserId);
         if (userProfile) {
           showLocation = userProfile.showLocation !== false;
           if (showLocation && userProfile.location) {
             userLocation = userProfile.location;
           }
+          isAI = userProfile.isAI || false;
         }
 
         // Convert user-to-user rating to item rating format
@@ -657,7 +665,8 @@ export class DatabaseStorage implements IStorage {
           isFollowing,
           followerCount,
           userLocation,
-          showLocation
+          showLocation,
+          isAI
         });
       }
     }

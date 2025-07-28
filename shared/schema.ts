@@ -286,6 +286,7 @@ export type ItemWithRating = Item & {
   followerCount?: number;
   userLocation?: string; // Location of user (for user items only, when privacy allows)
   showLocation?: boolean; // Privacy setting for location display
+  isAI?: boolean; // Whether this is an AI user (for user items)
 };
 
 // Combined type for users with their average rating

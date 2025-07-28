@@ -188,7 +188,10 @@ export function RatingCard({ item }: RatingCardProps) {
             </div>
             
             <div className="flex items-center space-x-2">
-              {item.isUser && (
+              {item.isUser && item.isAI && (
+                <Badge variant="secondary" className="bg-purple-100 text-purple-700">AI</Badge>
+              )}
+              {item.isUser && !item.isAI && (
                 <Badge variant="secondary">User</Badge>
               )}
             </div>
@@ -245,7 +248,10 @@ export function RatingCard({ item }: RatingCardProps) {
                     {item.name}
                   </h3>
                 </Link>
-                {item.isUser && (
+                {item.isUser && item.isAI && (
+                  <Badge variant="secondary" className="ml-2 flex-shrink-0 bg-purple-100 text-purple-700">AI</Badge>
+                )}
+                {item.isUser && !item.isAI && (
                   <Badge variant="secondary" className="ml-2 flex-shrink-0">User</Badge>
                 )}
               </div>
