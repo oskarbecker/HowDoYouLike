@@ -56,7 +56,9 @@ export const generateResetToken = (): string => {
 export const sendVerificationEmail = async (email: string, token: string): Promise<void> => {
   const transporter = createEmailTransporter();
   
-  const verificationUrl = `${process.env.APP_URL || 'http://localhost:5000'}/verify-email?token=${token}`;
+  // Use the Replit domain if APP_URL is not set
+  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` || 'http://localhost:5000';
+  const verificationUrl = `${baseUrl}/verify-email?token=${token}`;
   
   const mailOptions = {
     from: process.env.FROM_EMAIL || '"Your App" <noreply@yourapp.com>',
@@ -87,7 +89,9 @@ export const sendVerificationEmail = async (email: string, token: string): Promi
 export const sendPasswordResetEmail = async (email: string, token: string): Promise<void> => {
   const transporter = createEmailTransporter();
   
-  const resetUrl = `${process.env.APP_URL || 'http://localhost:5000'}/reset-password?token=${token}`;
+  // Use the Replit domain if APP_URL is not set
+  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` || 'http://localhost:5000';
+  const resetUrl = `${baseUrl}/reset-password?token=${token}`;
   
   const mailOptions = {
     from: process.env.FROM_EMAIL || '"Your App" <noreply@yourapp.com>',
