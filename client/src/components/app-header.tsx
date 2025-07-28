@@ -7,13 +7,15 @@ import { queryClient, apiRequest } from '@/lib/queryClient';
 
 export function AppHeader() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
 
   // Logo click for navigation to home and refresh
   const handleLogoClick = () => {
-    // Clear all cached data
-    queryClient.clear();
-    // Navigate to home page
+    if (location === '/') {
+      // Already on home page - refresh data
+      queryClient.clear();
+    }
+    // Navigate to home page (or stay if already there)
     setLocation('/');
   };
 
@@ -104,7 +106,7 @@ export function AppHeader() {
               src={logoImage}
               alt="HowDoYouLike"
               className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-              title="Refresh and go to home"
+              title="Home"
               onClick={handleLogoClick}
             />
           </div>
