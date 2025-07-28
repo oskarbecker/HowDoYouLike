@@ -267,7 +267,11 @@ export default function Matches() {
                                   </Badge>
                                 )}
                                 {matchData && (
-                                  <span className="text-xs text-green-600 font-medium">
+                                  <span className={`text-xs font-medium ${
+                                    matchData.compatibilityPercentage >= 80 ? 'text-green-600' :
+                                    matchData.compatibilityPercentage >= 50 ? 'text-yellow-600' :
+                                    'text-red-600'
+                                  }`}>
                                     {matchData.compatibilityPercentage}%
                                   </span>
                                 )}
