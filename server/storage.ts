@@ -292,10 +292,9 @@ export class DatabaseStorage implements IStorage {
     const ratings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
     const userToUserRatingsCount = await db.select().from(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
     
-    // For progress tracking, we'll use modulo to cycle every 25 ratings
-    // This preserves ratings while allowing heart progress to reset
+    // Return the actual total count - heart component will handle modulo logic
     const totalRatings = ratings.length + userToUserRatingsCount.length;
-    return totalRatings % 25; // Reset progress every 25 ratings but keep all ratings
+    return totalRatings;
   }
 
   async getUserItem(userId: string): Promise<Item | undefined> {
