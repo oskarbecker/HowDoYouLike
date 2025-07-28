@@ -162,6 +162,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Email Delivery Fix**: Resolved SMTP hostname issues and successfully configured email system to send verification emails with clickable links
 ✓ **Custom Domain Configuration (July 2025)**: Successfully added www.howdoyoulike.net to Replit deployments with domain verification in progress
 ✓ **React Hooks Fix (July 2025)**: Resolved React hooks order error in Home component by ensuring all hooks are called before conditional returns
+✓ **Password Field UI Fix (July 2025)**: Removed duplicate eye icons in password fields by removing custom visibility toggles, letting browser handle natively
 
 ## System Architecture
 
