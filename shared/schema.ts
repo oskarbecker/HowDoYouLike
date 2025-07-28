@@ -45,6 +45,12 @@ export const sessions = pgTable(
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   email: varchar("email").unique(),
+  passwordHash: varchar("password_hash"), // For email-based authentication
+  emailVerified: boolean("email_verified").default(false), // Email verification status
+  emailVerificationToken: varchar("email_verification_token"), // For email verification
+  resetPasswordToken: varchar("reset_password_token"), // For password reset
+  resetPasswordExpires: timestamp("reset_password_expires"), // Password reset expiration
+  authProvider: varchar("auth_provider").default('replit'), // 'replit' or 'email'
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
   dateOfBirth: varchar("date_of_birth"), // YYYY-MM-DD format
@@ -151,6 +157,38 @@ export const updateUserProfileSchema = z.object({
   maxAge: z.number().optional(),
   profileImageUrl: z.string().optional(),
   profileImages: z.array(z.string()).max(7, "Maximum 7 images allowed").optional(),
+});
+
+// Email registration schema
+export const emailRegistrationSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters long")
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "Password must contain at least one lowercase letter, one uppercase letter, and one number"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+});
+
+// Email login schema
+export const emailLoginSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+// Password reset request schema
+export const passwordResetRequestSchema = z.object({
+  email: z.string().email("Please enter a valid email address"),
+});
+
+// Password reset schema
+export const passwordResetSchema = z.object({
+  token: z.string().min(1, "Reset token is required"),
+  password: z.string().min(8, "Password must be at least 8 characters long")
+    .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, "Password must contain at least one lowercase letter, one uppercase letter, and one number"),
+});
+
+// Email verification schema
+export const emailVerificationSchema = z.object({
+  token: z.string().min(1, "Verification token is required"),
 });
 
 export const insertUserToUserRatingSchema = createInsertSchema(userToUserRatings).omit({

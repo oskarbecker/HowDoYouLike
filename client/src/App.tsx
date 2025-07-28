@@ -16,6 +16,8 @@ import Report from "@/pages/report";
 import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
 import Chat from "@/pages/chat";
+import VerifyEmail from "@/pages/verify-email";
+import ResetPassword from "@/pages/reset-password";
 import NotFound from "@/pages/not-found";
 import { ProfileCompletionCheck } from "@/components/profile-completion-check";
 
@@ -37,7 +39,12 @@ function Router() {
   return (
     <div className="min-h-screen bg-slate-50">
       {!isAuthenticated ? (
-        <Route path="/" component={Landing} />
+        <Switch>
+          <Route path="/" component={Landing} />
+          <Route path="/verify-email" component={VerifyEmail} />
+          <Route path="/reset-password" component={ResetPassword} />
+          <Route component={Landing} />
+        </Switch>
       ) : (
         <>
           {/* Profile Completion Check */}

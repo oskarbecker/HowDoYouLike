@@ -1,9 +1,21 @@
 import type { Express } from "express";
 import express from "express";
+import passport from "passport";
 import { createServer, type Server } from "http";
 import { eq, and, desc, asc, ne, like, or, sql } from "drizzle-orm";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated as replitIsAuthenticated } from "./replitAuth";
+import { 
+  setupEmailAuth, 
+  isAuthenticated, 
+  getUserIdFromRequest,
+  hashPassword,
+  generateVerificationToken,
+  generateResetToken,
+  sendVerificationEmail,
+  sendPasswordResetEmail,
+  verifyPassword
+} from "./emailAuth";
 import { 
   insertItemSchema, 
   insertUserRatingSchema, 
@@ -12,7 +24,12 @@ import {
   updateUserToUserRatingSchema,
   insertFollowSchema,
   insertChatSchema,
-  insertChatMessageSchema
+  insertChatMessageSchema,
+  emailRegistrationSchema,
+  emailLoginSchema,
+  passwordResetRequestSchema,
+  passwordResetSchema,
+  emailVerificationSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
@@ -120,14 +137,135 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+  setupEmailAuth(app);
   
   // Serve uploaded files
   app.use('/uploads', express.static('public/uploads'));
 
-  // Auth routes
+  // Email Authentication Routes
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const validatedData = emailRegistrationSchema.parse(req.body);
+      const { email, password, firstName, lastName } = validatedData;
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: 'An account with this email already exists' });
+      }
+
+      // Hash password and generate verification token
+      const passwordHash = await hashPassword(password);
+      const verificationToken = generateVerificationToken();
+
+      // Create user
+      const user = await storage.createEmailUser(email, passwordHash, firstName, lastName, verificationToken);
+
+      // Send verification email
+      await sendVerificationEmail(email, verificationToken);
+
+      res.status(201).json({ 
+        message: 'Account created successfully. Please check your email to verify your account.',
+        userId: user.id
+      });
+    } catch (error: any) {
+      console.error('Registration error:', error);
+      if (error.code === 'P2002') {
+        return res.status(400).json({ message: 'An account with this email already exists' });
+      }
+      res.status(400).json({ message: error.message || 'Registration failed' });
+    }
+  });
+
+  app.post('/api/auth/login', (req, res, next) => {
+    try {
+      const validatedData = emailLoginSchema.parse(req.body);
+      
+      passport.authenticate('local', (err: any, user: any, info: any) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ message: 'Login failed' });
+        }
+        
+        if (!user) {
+          return res.status(401).json({ message: info?.message || 'Invalid credentials' });
+        }
+
+        req.logIn(user, (err) => {
+          if (err) {
+            console.error('Session error:', err);
+            return res.status(500).json({ message: 'Login failed' });
+          }
+          
+          res.json({ message: 'Login successful', user: { id: user.id, email: user.email } });
+        });
+      })(req, res, next);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || 'Invalid request data' });
+    }
+  });
+
+  app.get('/api/auth/verify-email', async (req, res) => {
+    try {
+      const { token } = emailVerificationSchema.parse(req.query);
+      
+      const user = await storage.verifyEmail(token);
+      if (!user) {
+        return res.status(400).json({ message: 'Invalid or expired verification token' });
+      }
+
+      res.json({ message: 'Email verified successfully' });
+    } catch (error: any) {
+      console.error('Email verification error:', error);
+      res.status(400).json({ message: error.message || 'Email verification failed' });
+    }
+  });
+
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { email } = passwordResetRequestSchema.parse(req.body);
+      
+      const resetToken = generateResetToken();
+      const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+
+      const user = await storage.setPasswordResetToken(email, resetToken, expires);
+      if (!user) {
+        // Don't reveal if email exists for security
+        return res.json({ message: 'If an account with this email exists, a password reset link has been sent.' });
+      }
+
+      await sendPasswordResetEmail(email, resetToken);
+      res.json({ message: 'If an account with this email exists, a password reset link has been sent.' });
+    } catch (error: any) {
+      console.error('Password reset request error:', error);
+      res.status(400).json({ message: error.message || 'Password reset request failed' });
+    }
+  });
+
+  app.post('/api/auth/reset-password', async (req, res) => {
+    try {
+      const { token, password } = passwordResetSchema.parse(req.body);
+      
+      const user = await storage.getUserByResetToken(token);
+      if (!user) {
+        return res.status(400).json({ message: 'Invalid or expired reset token' });
+      }
+
+      const passwordHash = await hashPassword(password);
+      await storage.updatePassword(user.id, passwordHash);
+      await storage.clearPasswordResetToken(user.id);
+
+      res.json({ message: 'Password reset successfully' });
+    } catch (error: any) {
+      console.error('Password reset error:', error);
+      res.status(400).json({ message: error.message || 'Password reset failed' });
+    }
+  });
+
+  // Auth routes (works for both Replit and email auth)
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.getUser(userId);
       res.json(user);
     } catch (error) {
@@ -139,7 +277,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User profile routes
   app.get('/api/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.getCurrentUser(userId);
       res.json(user);
     } catch (error) {
@@ -177,7 +315,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { firstName, lastName, dateOfBirth, gender, lookingFor, location, distanceLimit, minAge, maxAge, showLocation } = req.body;
       
       // Validate input
@@ -296,7 +434,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Upload multiple profile images
   app.post('/api/user/upload-profile-images', isAuthenticated, upload.array('profileImages', 7), async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       
       if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
         return res.status(400).json({ message: "No image files provided" });
@@ -342,7 +480,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete specific profile image
   app.delete('/api/user/profile-image/:index', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const imageIndex = parseInt(req.params.index);
       
       const user = await storage.getUser(userId);
@@ -388,7 +526,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reorder profile images
   app.patch('/api/user/profile-images/reorder', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { imageOrder } = req.body;
       
       if (!Array.isArray(imageOrder)) {
@@ -426,7 +564,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/user/profile-image', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
@@ -453,7 +591,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete user account completely
   app.delete('/api/user/account', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.getUser(userId);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
@@ -487,7 +625,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Feedback submission endpoint
   app.post('/api/feedback', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { category, subject, message } = req.body;
       
       // Validate input
@@ -582,7 +720,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all items with user ratings
   app.get("/api/items", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const filter = req.query.filter as string;
       const sort = req.query.sort as string;
       const search = req.query.search as string;
@@ -654,7 +792,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user's rated items only
   app.get("/api/my-ratings", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const items = await storage.getRatedItems(userId);
       res.json(items);
     } catch (error) {
@@ -665,7 +803,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get single item
   app.get("/api/items/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const idParam = req.params.id;
       
       let item: any = undefined;
@@ -773,7 +911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Rate an item
   app.post("/api/items/:id/rate", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const itemId = parseInt(req.params.id);
       const { rating } = req.body;
       
@@ -871,7 +1009,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete a rating
   app.delete("/api/items/:id/rate", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const itemId = parseInt(req.params.id);
       
       if (isNaN(itemId)) {
@@ -972,7 +1110,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reset user progress (clear all ratings)
   app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.resetUserProgress(userId);
       res.json(user);
     } catch (error) {
@@ -984,7 +1122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Follow/unfollow an item
   app.post("/api/items/:id/follow", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const itemId = parseInt(req.params.id);
       
       if (isNaN(itemId)) {
@@ -1076,7 +1214,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create item from barcode
   app.post("/api/items/from-barcode", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { barcode, name, description, imageUrl } = req.body;
       
       if (!barcode || !name) {
@@ -1132,7 +1270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Migrate single profile image to array format
   app.post('/api/user/migrate-profile-image', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -1164,7 +1302,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user matches based on rating similarity
   app.get("/api/matches", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const currentUser = await storage.getUser(userId);
       
       if (!currentUser) {
@@ -1369,7 +1507,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create or get existing chat
   app.post("/api/chats", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { otherUserId } = req.body;
       
       if (!otherUserId) {
@@ -1446,7 +1584,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get chat by ID
   app.get("/api/chats/:chatId", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { chatId } = req.params;
 
       const numericChatId = parseInt(chatId);
@@ -1473,7 +1611,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get chat messages
   app.get("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { chatId } = req.params;
       const numericChatId = parseInt(chatId);
 
@@ -1494,7 +1632,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Send message
   app.post("/api/chats/:chatId/messages", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const { chatId } = req.params;
       const { message } = req.body;
 
@@ -1531,7 +1669,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user's chats
   app.get("/api/user/chats", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       const chats = await storage.getUserChats(userId);
       
       // Get blocked users to filter out chats
@@ -1583,7 +1721,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Reset user progress (clear all ratings) and generate new matches
   app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = getUserIdFromRequest(req);
       
       // Get current user to check if they have 25+ ratings (100%)
       const currentUser = await storage.getCurrentUser(userId);
@@ -1614,7 +1752,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/users/:userId/block", isAuthenticated, async (req: any, res) => {
     try {
       const { userId: blockedUserId } = req.params;
-      const blockerId = req.user.claims.sub;
+      const blockerId = getUserIdFromRequest(req);
 
       if (blockerId === blockedUserId) {
         return res.status(400).json({ message: "Cannot block yourself" });

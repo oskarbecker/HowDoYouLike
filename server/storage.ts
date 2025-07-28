@@ -34,7 +34,8 @@ import {
   type ChatWithUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, sql, like, ilike } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, like, ilike, gt } from "drizzle-orm";
+import crypto from "crypto";
 
 export interface IStorage {
   // Items management
@@ -106,6 +107,15 @@ export interface IStorage {
   blockUser(block: InsertBlockedUser): Promise<BlockedUser>;
   isUserBlocked(blockerId: string, blockedUserId: string): Promise<boolean>;
   getBlockedUsers(userId: string): Promise<BlockedUser[]>;
+  
+  // Email authentication operations
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createEmailUser(email: string, passwordHash: string, firstName: string, lastName: string, verificationToken: string): Promise<User>;
+  verifyEmail(token: string): Promise<User | undefined>;
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
+  setPasswordResetToken(email: string, token: string, expires: Date): Promise<User | undefined>;
+  getUserByResetToken(token: string): Promise<User | undefined>;
+  clearPasswordResetToken(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -658,6 +668,124 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(blockedUsers)
       .where(eq(blockedUsers.blockerId, userId));
+  }
+
+  // Email authentication operations
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+    return user;
+  }
+
+  async createEmailUser(email: string, passwordHash: string, firstName: string, lastName: string, verificationToken: string): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: crypto.randomUUID(),
+        email,
+        passwordHash,
+        firstName,
+        lastName,
+        authProvider: 'email',
+        emailVerified: false,
+        emailVerificationToken: verificationToken,
+      })
+      .returning();
+
+    // Create user item for email-based users
+    const userName = `${firstName} ${lastName}`.trim();
+    await db.insert(items).values({
+      name: userName,
+      description: `User profile for ${userName}`,
+      imageUrl: null,
+      isUser: true,
+      userId: user.id,
+    });
+
+    return user;
+  }
+
+  async verifyEmail(token: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.emailVerificationToken, token))
+      .limit(1);
+
+    if (!user) return undefined;
+
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        emailVerified: true,
+        emailVerificationToken: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+
+    return updatedUser;
+  }
+
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        passwordHash,
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async setPasswordResetToken(email: string, token: string, expires: Date): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (!user) return undefined;
+
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        resetPasswordToken: token,
+        resetPasswordExpires: expires,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, user.id))
+      .returning();
+
+    return updatedUser;
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(and(
+        eq(users.resetPasswordToken, token),
+        gt(users.resetPasswordExpires, new Date())
+      ))
+      .limit(1);
+
+    return user;
+  }
+
+  async clearPasswordResetToken(userId: string): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        resetPasswordToken: null,
+        resetPasswordExpires: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId));
   }
 }
 
