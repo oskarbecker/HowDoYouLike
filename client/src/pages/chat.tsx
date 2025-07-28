@@ -86,9 +86,9 @@ export default function Chat() {
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col">
-      {/* HEADER - ALWAYS VISIBLE */}
-      <header className="bg-white border-b border-gray-200 p-4 flex-shrink-0">
+    <div className="fixed inset-0 bg-white flex flex-col">
+      {/* HEADER - ALWAYS VISIBLE AT TOP */}
+      <header className="fixed top-0 left-0 right-0 bg-white border-b border-gray-200 p-4 z-50">
         <div className="flex items-center gap-3">
           <Button 
             variant="ghost" 
@@ -121,8 +121,8 @@ export default function Chat() {
         </div>
       </header>
 
-      {/* MESSAGES - SCROLLABLE AREA */}
-      <main className="flex-1 overflow-y-auto p-4">
+      {/* MESSAGES - SCROLLABLE AREA BETWEEN FIXED HEADER AND INPUT */}
+      <main className="pt-20 pb-20 flex-1 overflow-y-auto p-4">
         <div className="max-w-2xl mx-auto space-y-4">
           
           {/* Conversation Starter */}
@@ -176,8 +176,8 @@ export default function Chat() {
         </div>
       </main>
 
-      {/* INPUT BAR - ALWAYS VISIBLE */}
-      <footer className="bg-white border-t border-gray-200 p-4 flex-shrink-0">
+      {/* INPUT BAR - ALWAYS VISIBLE AT BOTTOM */}
+      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4 z-50">
         <form onSubmit={handleSendMessage} className="max-w-2xl mx-auto">
           <div className="flex gap-3 items-center">
             <div className="flex-1 relative">
