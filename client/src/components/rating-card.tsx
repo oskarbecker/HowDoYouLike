@@ -260,7 +260,7 @@ export function RatingCard({ item }: RatingCardProps) {
               </div>
               
               {item.description && !item.isUser && (
-                <p className="text-sm text-slate-600 mb-2 line-clamp-1">{item.description}</p>
+                <p className="text-sm text-slate-600 mb-2 line-clamp-3">{item.description}</p>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
