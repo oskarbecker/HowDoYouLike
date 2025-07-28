@@ -136,8 +136,8 @@ export default function Matches() {
       <div className="container mx-auto px-4 py-4 max-w-4xl">
         {/* Header - Only show when no matches */}
         {(!matches || matches.length === 0) && (
-          <div className="mb-4">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center gap-3">
+          <div className="mb-4 text-center">
+            <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center justify-center gap-3">
               <Heart className="w-8 h-8 text-red-500 fill-current" />
               Your Matches
             </h1>
@@ -172,8 +172,8 @@ export default function Matches() {
 
         {/* New Matches - Horizontal Layout */}
         {newMatches && newMatches.length > 0 && (
-          <div className="mb-6">
-            <div className="flex items-center gap-2 mb-3">
+          <div className="mb-6 text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
               <h2 className="text-xl font-semibold text-slate-900">New Matches</h2>
               <TooltipProvider>
                 <Tooltip>
@@ -188,7 +188,7 @@ export default function Matches() {
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-4 pt-2">
+            <div className="flex gap-4 justify-center overflow-x-auto pb-4 pt-2">
               {newMatches.map((match) => (
                 <div key={match.id} onClick={() => handleMatchClick(match.id)} className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
                   {/* Profile Picture */}
@@ -230,9 +230,9 @@ export default function Matches() {
 
         {/* Existing Chats */}
         {((userChats && userChats.filter(chat => chat.user1 && chat.user2).length > 0) || (matchesWithChats && matchesWithChats.length > 0)) && (
-          <div className="mb-6">
+          <div className="mb-6 text-center">
             <h2 className="text-xl font-semibold text-slate-900 mb-3">Your Chats</h2>
-            <div className="space-y-3">
+            <div className="space-y-3 max-w-2xl mx-auto">
               {userChats?.filter(chat => chat.user1 && chat.user2).map((chat) => {
                 const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
                 const matchData = matchesWithChats.find(m => m.id === otherUser.id);
