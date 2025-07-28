@@ -183,6 +183,10 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **AI User Profile Fix (July 2025)**: Fixed broken AI user images by replacing non-working Unsplash URLs with reliable RandomUser.me portraits
 ✓ **Dual Conversation Starter System (July 2025)**: AI users get simple fixed conversation starters, real users get rating-based conversation topics from shared item ratings
 ✓ **Purple AI Badge Persistence**: Fixed AI user badges to remain purple after rating by properly including isAI field in API responses
+✓ **Enhanced Wikipedia Descriptions (July 2025)**: Improved Wikipedia search to extract 3-sentence page content instead of generic search snippets, removing "Wikipedia article" references
+✓ **Fight Club Poster Fix**: Updated Fight Club item with correct Wikipedia poster image URL for proper display
+✓ **Item Information Restoration**: Added descriptions back to main page cards for non-user items, showing 2 lines on desktop and 3 lines on mobile
+✓ **Location Display Cleanup**: Removed location pin icons from user profiles, showing plain text location for cleaner appearance
 
 ## System Architecture
 
