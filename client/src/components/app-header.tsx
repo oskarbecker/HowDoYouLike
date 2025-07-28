@@ -130,16 +130,46 @@ export function AppHeader() {
                   <div 
                     className="absolute inset-0 overflow-hidden transition-all duration-300"
                     style={{
-                      height: `${((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%`,
-                      top: `${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%`
+                      height: `${(() => {
+                        const currentCount = currentUser.ratedItemsCount || 0;
+                        const progressInCycle = currentCount % 25;
+                        // If at exactly 25, 50, 75... stay at 100%
+                        if (progressInCycle === 0 && currentCount >= 25) return 100;
+                        // Otherwise show progress within current cycle
+                        return (progressInCycle / 25) * 100;
+                      })()}%`,
+                      top: `${(() => {
+                        const currentCount = currentUser.ratedItemsCount || 0;
+                        const progressInCycle = currentCount % 25;
+                        // If at exactly 25, 50, 75... stay at 100%
+                        if (progressInCycle === 0 && currentCount >= 25) return 0;
+                        // Otherwise show progress within current cycle
+                        return 100 - (progressInCycle / 25) * 100;
+                      })()}%`
                     }}
                   >
-                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%)` }} />
+                    <Heart className="w-10 h-10 text-red-500 fill-current" style={{ 
+                      transform: `translateY(-${(() => {
+                        const currentCount = currentUser.ratedItemsCount || 0;
+                        const progressInCycle = currentCount % 25;
+                        // If at exactly 25, 50, 75... stay at 100%
+                        if (progressInCycle === 0 && currentCount >= 25) return 0;
+                        // Otherwise show progress within current cycle
+                        return 100 - (progressInCycle / 25) * 100;
+                      })()}%)` 
+                    }} />
                   </div>
                   {/* Percentage display inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                      {Math.round(((currentUser.ratedItemsCount || 0) % 25) / 25 * 100)}%
+                      {(() => {
+                        const currentCount = currentUser.ratedItemsCount || 0;
+                        const progressInCycle = currentCount % 25;
+                        // If at exactly 25, 50, 75... show 100%
+                        if (progressInCycle === 0 && currentCount >= 25) return '100%';
+                        // Otherwise show progress within current cycle
+                        return Math.round((progressInCycle / 25) * 100) + '%';
+                      })()}
                     </span>
                   </div>
                   
