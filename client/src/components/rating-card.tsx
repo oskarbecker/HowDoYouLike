@@ -170,7 +170,7 @@ export function RatingCard({ item }: RatingCardProps) {
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <Link href={`/item/${item.id}`}>
+              <Link href={`/item/${item.isUser && item.userId ? item.userId : item.id}`}>
                 <h3 className="text-lg font-semibold text-slate-900 mb-2 hover:text-blue-600 cursor-pointer transition-colors">
                   {item.name}
                 </h3>
@@ -233,7 +233,7 @@ export function RatingCard({ item }: RatingCardProps) {
             {/* Left side - content */}
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between mb-2">
-                <Link href={`/item/${item.id}`} className="flex-1">
+                <Link href={`/item/${item.isUser && item.userId ? item.userId : item.id}`} className="flex-1">
                   <h3 className="text-lg font-semibold text-slate-900 hover:text-blue-600 cursor-pointer transition-colors line-clamp-2">
                     {item.name}
                   </h3>
@@ -251,7 +251,7 @@ export function RatingCard({ item }: RatingCardProps) {
             
             {/* Right side - smaller image with rating below */}
             <div className="flex flex-col flex-shrink-0">
-              <Link href={`/item/${item.id}`} className="block">
+              <Link href={`/item/${item.isUser && item.userId ? item.userId : item.id}`} className="block">
                 <div className="w-20 h-20 overflow-hidden rounded-lg bg-gray-100 flex items-center justify-center mb-2 ml-auto hover:bg-gray-50 transition-colors cursor-pointer">
                   {item.imageUrl ? (
                     <img
