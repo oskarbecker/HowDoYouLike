@@ -16,13 +16,19 @@ const createEmailTransporter = () => {
     throw new Error('SMTP configuration is incomplete');
   }
 
+  // Use smtp.webspace.bz instead of mail.webspace.bz for TLS certificate compatibility
+  const host = process.env.SMTP_HOST === 'mail.webspace.bz' ? 'smtp.webspace.bz' : process.env.SMTP_HOST;
+  
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
+    host: host,
     port: parseInt(process.env.SMTP_PORT || '587'),
     secure: process.env.SMTP_PORT === '465',
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS
+    },
+    tls: {
+      rejectUnauthorized: true
     }
   });
 };

@@ -262,6 +262,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Resend verification email
+  app.post('/api/auth/resend-verification', async (req, res) => {
+    try {
+      const { email } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: 'Email is required' });
+      }
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        // Don't reveal if email exists for security
+        return res.json({ message: 'If an account with this email exists, a verification email has been sent.' });
+      }
+
+      if (user.emailVerified) {
+        return res.json({ message: 'Email is already verified' });
+      }
+
+      // Use existing verification token
+      const token = user.emailVerificationToken;
+      if (!token) {
+        return res.status(400).json({ message: 'No verification token found' });
+      }
+
+      await sendVerificationEmail(email, token);
+      res.json({ message: 'Verification email sent successfully' });
+    } catch (error: any) {
+      console.error('Resend verification error:', error);
+      res.status(500).json({ message: 'Failed to send verification email' });
+    }
+  });
+
   // Auth routes (works for both Replit and email auth)
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
