@@ -16,8 +16,7 @@ import Report from "@/pages/report";
 import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
 import Chat from "@/pages/chat";
-import VerifyEmail from "@/pages/verify-email";
-import ResetPassword from "@/pages/reset-password";
+// Email auth pages temporarily removed
 import NotFound from "@/pages/not-found";
 import { ProfileCompletionCheck } from "@/components/profile-completion-check";
 
@@ -41,8 +40,6 @@ function Router() {
       {!isAuthenticated ? (
         <Switch>
           <Route path="/" component={Landing} />
-          <Route path="/verify-email" component={VerifyEmail} />
-          <Route path="/reset-password" component={ResetPassword} />
           <Route component={Landing} />
         </Switch>
       ) : (
