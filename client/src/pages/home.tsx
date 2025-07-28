@@ -43,26 +43,6 @@ export default function Home() {
            user?.location?.trim();
   };
 
-  // Show message if profile is incomplete (but don't redirect here, let ProfileCompletionCheck handle it)
-  if (currentUser && !isProfileComplete(currentUser)) {
-    return (
-      <div className="max-w-4xl mx-auto p-6 pt-8">
-        <div className="text-center py-16">
-          <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <User className="w-8 h-8 text-yellow-600" />
-          </div>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Complete Your Profile</h2>
-          <p className="text-gray-600 mb-6">
-            Please complete your profile setup to start discovering and rating items.
-          </p>
-          <Button asChild>
-            <Link href="/settings?incomplete=true">Complete Profile</Link>
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   // Reset progress mutation
   const resetProgressMutation = useMutation({
     mutationFn: async () => {
@@ -255,6 +235,25 @@ export default function Home() {
     return filtered;
   }, [allItems, searchQuery, filterRating, sortBy, wikipediaSearchQuery.data]);
 
+  // Show message if profile is incomplete (but don't redirect here, let ProfileCompletionCheck handle it)
+  if (currentUser && !isProfileComplete(currentUser)) {
+    return (
+      <div className="max-w-4xl mx-auto p-6 pt-8">
+        <div className="text-center py-16">
+          <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <User className="w-8 h-8 text-yellow-600" />
+          </div>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Complete Your Profile</h2>
+          <p className="text-gray-600 mb-6">
+            Please complete your profile setup to start discovering and rating items.
+          </p>
+          <Button asChild>
+            <Link href="/settings?incomplete=true">Complete Profile</Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
 
 
