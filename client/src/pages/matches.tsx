@@ -207,6 +207,14 @@ export default function Matches() {
                       }`}>
                         {match.compatibilityPercentage}%
                       </div>
+                      {/* AI Badge */}
+                      {match.isAI && (
+                        <div className="absolute bottom-0 -right-1">
+                          <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700 px-1 py-0">
+                            AI
+                          </Badge>
+                        </div>
+                      )}
                     </div>
                     {/* Name */}
                     <div className="w-24">
@@ -216,11 +224,6 @@ export default function Matches() {
                       <p className="text-sm font-medium text-slate-900 truncate">
                         {match.lastName}
                       </p>
-                      {match.isAI && (
-                        <Badge variant="secondary" className="text-xs mt-1 bg-purple-100 text-purple-700">
-                          AI
-                        </Badge>
-                      )}
                     </div>
                   </div>
               ))}
