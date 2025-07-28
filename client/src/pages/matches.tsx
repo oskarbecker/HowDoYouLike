@@ -161,28 +161,7 @@ export default function Matches() {
           </div>
         )}
 
-        {/* Progress to Next Matches */}
-        {remainingMatches > 0 && (
-          <Card className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-            <CardContent className="pt-4">
-              <div className="text-center">
-                <h3 className="text-lg font-semibold text-blue-900 mb-2">
-                  Rate {25 - ((currentUser?.ratedItemsCount || 0) % 25)} more items
-                </h3>
-                <p className="text-blue-700 mb-4">to unlock 5 additional matches!</p>
-                <div className="w-full bg-blue-200 rounded-full h-3">
-                  <div 
-                    className="bg-blue-600 h-3 rounded-full transition-all duration-300"
-                    style={{ width: `${((currentUser?.ratedItemsCount || 0) % 25) * 4}%` }}
-                  ></div>
-                </div>
-                <p className="text-sm text-blue-600 mt-2">
-                  {((currentUser?.ratedItemsCount || 0) % 25)}/25 progress to next matches
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        
 
 
 
