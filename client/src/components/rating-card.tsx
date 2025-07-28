@@ -181,7 +181,7 @@ export function RatingCard({ item }: RatingCardProps) {
                 </p>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
-                <p className="text-xs text-slate-500 mb-2">📍 {item.userLocation}</p>
+                <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
               )}
             </div>
             
@@ -254,7 +254,7 @@ export function RatingCard({ item }: RatingCardProps) {
                 </p>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
-                <p className="text-xs text-slate-500 mb-2">📍 {item.userLocation}</p>
+                <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
               )}
             </div>
             

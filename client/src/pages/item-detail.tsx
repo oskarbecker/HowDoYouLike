@@ -91,6 +91,22 @@ export default function ItemDetail() {
         });
       });
       
+      // Update all items queries with search/random parameters
+      const allQueries = queryClient.getQueryCache().getAll();
+      allQueries.forEach((query) => {
+        if (query.queryKey[0] === "/api/items" && query.state.data) {
+          queryClient.setQueryData(query.queryKey, (oldData: any) => {
+            if (!oldData || !Array.isArray(oldData)) return oldData;
+            return oldData.map((oldItem: any) => {
+              if (oldItem.id === parseInt(id!) || oldItem.id === result.id) {
+                return result;
+              }
+              return oldItem;
+            });
+          });
+        }
+      });
+      
       // Also update current user rating count
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
     },
