@@ -106,8 +106,15 @@ export function RatingCard({ item }: RatingCardProps) {
         });
       }
       
-      // Always invalidate user data for progress tracking
+      // Always invalidate user data for progress tracking and header updates
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
+      
+      // For user items, also invalidate the specific user item detail page
+      if (item.isUser && item.userId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/items", item.userId] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["/api/items", item.id] });
+      }
     },
     onError: (error) => {
       toast({

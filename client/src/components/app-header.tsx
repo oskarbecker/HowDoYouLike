@@ -60,7 +60,7 @@ export function AppHeader() {
             ) : currentUser ? (
               <div className="flex items-center space-x-3">
                 {/* User Avatar - Clickable */}
-                <Link href={`/item/2`}>
+                <Link href={`/item/${currentUser.id}`}>
                   <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center cursor-pointer hover:bg-slate-300 transition-colors overflow-hidden">
                     {currentUser.profileImageUrl ? (
                       <img 
