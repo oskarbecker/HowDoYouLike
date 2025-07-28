@@ -19,8 +19,7 @@ export default function Settings() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [gender, setGender] = useState('');
   const [lookingFor, setLookingFor] = useState('everyone');
   const [userLocation, setUserLocation] = useState('');
@@ -88,13 +87,11 @@ export default function Settings() {
     },
   });
 
-  // Upload multiple profile images mutation
-  const uploadImagesMutation = useMutation({
-    mutationFn: async (files: File[]) => {
+  // Upload single profile image mutation
+  const uploadImageMutation = useMutation({
+    mutationFn: async ({ file, index }: { file: File; index: number }) => {
       const formData = new FormData();
-      files.forEach(file => {
-        formData.append('profileImages', file);
-      });
+      formData.append('profileImages', file);
       
       const response = await fetch('/api/user/upload-profile-images', {
         method: 'POST',
@@ -110,18 +107,18 @@ export default function Settings() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
-      setSelectedFiles([]);
-      setPreviewUrls([]);
+      setUploadingIndex(null);
       toast({
-        title: "Images Uploaded",
-        description: data.message,
+        title: "Image Uploaded",
+        description: "Your profile image has been uploaded successfully.",
       });
     },
     onError: (error) => {
-      console.error('Images upload failed:', error);
+      console.error('Image upload failed:', error);
+      setUploadingIndex(null);
       toast({
         title: "Upload Failed",
-        description: error.message || "Failed to upload images. Please try again.",
+        description: error.message || "Failed to upload image. Please try again.",
         variant: "destructive",
       });
     },
@@ -157,62 +154,35 @@ export default function Settings() {
     },
   });
 
-  const handleFilesSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) return;
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>, index: number) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
     
-    const currentImageCount = currentUser?.profileImages?.length || 0;
-    const totalImages = currentImageCount + selectedFiles.length + files.length;
-    
-    if (totalImages > 7) {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
       toast({
-        title: "Too Many Images",
-        description: `You can only have up to 7 images. You currently have ${currentImageCount} images and ${selectedFiles.length} selected.`,
+        title: "Invalid File Type",
+        description: "Please select an image file.",
         variant: "destructive",
       });
       return;
     }
     
-    const validFiles: File[] = [];
-    const newPreviewUrls: string[] = [];
-    
-    for (const file of files) {
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        toast({
-          title: "Invalid File Type",
-          description: `${file.name} is not an image file.`,
-          variant: "destructive",
-        });
-        continue;
-      }
-      
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast({
-          title: "File Too Large",
-          description: `${file.name} is larger than 5MB.`,
-          variant: "destructive",
-        });
-        continue;
-      }
-      
-      validFiles.push(file);
-      
-      // Create preview URL
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        newPreviewUrls.push(e.target?.result as string);
-        if (newPreviewUrls.length === validFiles.length) {
-          setPreviewUrls(prev => [...prev, ...newPreviewUrls]);
-        }
-      };
-      reader.readAsDataURL(file);
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please select an image smaller than 5MB.",
+        variant: "destructive",
+      });
+      return;
     }
     
-    if (validFiles.length > 0) {
-      setSelectedFiles(prev => [...prev, ...validFiles]);
-    }
+    setUploadingIndex(index);
+    uploadImageMutation.mutate({ file, index });
+    
+    // Reset the input
+    event.target.value = '';
   };
 
   const handleSaveProfile = () => {
@@ -299,19 +269,87 @@ export default function Settings() {
     };
   }, []);
 
-  const handleUploadImages = () => {
-    if (selectedFiles.length > 0) {
-      uploadImagesMutation.mutate(selectedFiles);
-    }
-  };
-
   const handleDeleteImage = (imageIndex: number) => {
     deleteImageMutation.mutate(imageIndex);
   };
 
-  const handleRemoveSelectedImage = (index: number) => {
-    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-    setPreviewUrls(prev => prev.filter((_, i) => i !== index));
+  const renderImageSlot = (index: number) => {
+    const currentImages = currentUser?.profileImages || [];
+    const hasImage = currentImages[index];
+    const isUploading = uploadingIndex === index;
+    const isDeleting = deleteImageMutation.isPending;
+
+    return (
+      <div key={index} className="relative group">
+        <input
+          type="file"
+          id={`profile-image-${index}`}
+          accept="image/*"
+          onChange={(e) => handleFileSelect(e, index)}
+          className="hidden"
+          disabled={isUploading || isDeleting}
+        />
+        
+        <Label 
+          htmlFor={`profile-image-${index}`} 
+          className="cursor-pointer block"
+        >
+          <div className="w-full aspect-square bg-gray-200 rounded-lg overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center relative">
+            {hasImage ? (
+              <>
+                <img
+                  src={currentImages[index]}
+                  alt={`Profile ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+                {isUploading && (
+                  <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
+                    <div className="text-white text-sm">Uploading...</div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center">
+                {isUploading ? (
+                  <div className="text-gray-500">
+                    <Upload className="w-6 h-6 mx-auto mb-2 animate-pulse" />
+                    <div className="text-sm">Uploading...</div>
+                  </div>
+                ) : (
+                  <div className="text-gray-500">
+                    <Upload className="w-6 h-6 mx-auto mb-2" />
+                    <div className="text-sm">Add Photo</div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </Label>
+        
+        {hasImage && !isUploading && (
+          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button
+              size="sm"
+              variant="destructive"
+              className="w-6 h-6 p-0"
+              onClick={(e) => {
+                e.preventDefault();
+                handleDeleteImage(index);
+              }}
+              disabled={isDeleting}
+            >
+              <Trash2 className="w-3 h-3" />
+            </Button>
+          </div>
+        )}
+        
+        {index === 0 && hasImage && (
+          <div className="absolute bottom-2 left-2 bg-blue-600 text-white text-xs px-2 py-1 rounded">
+            Main
+          </div>
+        )}
+      </div>
+    );
   };
 
   // Delete account mutation
@@ -374,125 +412,15 @@ export default function Settings() {
 
           {/* Profile Pictures Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-gray-900">Profile Pictures (up to 7)</h3>
+            <h3 className="text-lg font-semibold text-gray-900">Profile Pictures</h3>
             
-            {/* Current Profile Images */}
-            {currentUser?.profileImages && currentUser.profileImages.length > 0 && (
-              <div className="space-y-4">
-                <h4 className="text-md font-medium text-gray-700">Current Images</h4>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {currentUser.profileImages.map((imageUrl, index) => (
-                    <div key={index} className="relative group">
-                      <div className="w-full aspect-square bg-gray-200 rounded-lg overflow-hidden">
-                        <img
-                          src={imageUrl}
-                          alt={`Profile ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          className="w-6 h-6 p-0"
-                          onClick={() => handleDeleteImage(index)}
-                          disabled={deleteImageMutation.isPending}
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                      {index === 0 && (
-                        <div className="absolute bottom-2 left-2 bg-blue-600 text-white text-xs px-2 py-1 rounded">
-                          Main
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {/* Selected Images Preview */}
-            {previewUrls.length > 0 && (
-              <div className="space-y-4">
-                <h4 className="text-md font-medium text-gray-700">Selected Images</h4>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {previewUrls.map((previewUrl, index) => (
-                    <div key={index} className="relative group">
-                      <div className="w-full aspect-square bg-gray-200 rounded-lg overflow-hidden">
-                        <img
-                          src={previewUrl}
-                          alt={`Preview ${index + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="w-6 h-6 p-0 bg-white"
-                          onClick={() => handleRemoveSelectedImage(index)}
-                        >
-                          <X className="w-3 h-3" />
-                        </Button>
-                      </div>
-                      <div className="absolute inset-0 bg-black bg-opacity-20 rounded-lg flex items-center justify-center">
-                        <span className="text-white text-xs bg-black bg-opacity-50 px-2 py-1 rounded">Preview</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            {/* Upload Controls */}
-            <div className="space-y-3">
-              <div>
-                <input
-                  type="file"
-                  id="profile-images"
-                  accept="image/*"
-                  multiple
-                  onChange={handleFilesSelect}
-                  className="hidden"
-                />
-                <Label htmlFor="profile-images">
-                  <Button 
-                    asChild 
-                    variant="outline" 
-                    className="cursor-pointer"
-                    disabled={(currentUser?.profileImages?.length || 0) + selectedFiles.length >= 7}
-                  >
-                    <span className="flex items-center space-x-2">
-                      <Upload className="w-4 h-4" />
-                      <span>
-                        Choose Images ({(currentUser?.profileImages?.length || 0) + selectedFiles.length}/7)
-                      </span>
-                    </span>
-                  </Button>
-                </Label>
-              </div>
-              
-              {/* Upload Button (if files selected) */}
-              {selectedFiles.length > 0 && (
-                <Button
-                  onClick={handleUploadImages}
-                  disabled={uploadImagesMutation.isPending}
-                  className="flex items-center space-x-2"
-                >
-                  <Camera className="w-4 h-4" />
-                  <span>
-                    {uploadImagesMutation.isPending 
-                      ? 'Uploading...' 
-                      : `Upload ${selectedFiles.length} Image${selectedFiles.length > 1 ? 's' : ''}`
-                    }
-                  </span>
-                </Button>
-              )}
+            {/* 6-field grid */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {Array.from({ length: 6 }, (_, index) => renderImageSlot(index))}
             </div>
             
             <p className="text-sm text-gray-500">
-              Supported formats: JPG, PNG, GIF. Maximum size: 5MB per image. First image will be your main profile picture.
+              Click on any field to upload a photo. Supported formats: JPG, PNG, GIF. Maximum size: 5MB per image. The first image will be your main profile picture.
             </p>
           </div>
 
