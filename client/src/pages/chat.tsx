@@ -122,7 +122,7 @@ export default function Chat() {
       </header>
 
       {/* MESSAGES - SCROLLABLE AREA BETWEEN FIXED HEADER AND INPUT */}
-      <main className="pt-36 pb-20 flex-1 overflow-y-auto p-4">
+      <main className="pt-36 pb-20 flex-1 overflow-y-auto p-4 scrollbar-hide">
         <div className="max-w-2xl mx-auto space-y-4">
           
           {/* Conversation Starter */}
