@@ -178,7 +178,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { firstName, lastName, dateOfBirth, gender, lookingFor, location, distanceLimit, minAge, maxAge } = req.body;
+      const { firstName, lastName, dateOfBirth, gender, lookingFor, location, distanceLimit, minAge, maxAge, showLocation } = req.body;
       
       // Validate input
       if (!firstName?.trim() || !lastName?.trim()) {
@@ -279,6 +279,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (maxAge !== undefined) {
         updateData.maxAge = maxAge;
+      }
+      if (showLocation !== undefined) {
+        updateData.showLocation = showLocation;
       }
       
       const updatedUser = await storage.updateUser(userId, updateData);
@@ -735,6 +738,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFollowing = await storage.isUserFollowing(userId, item.id);
       const followerCount = await storage.getFollowerCount(item.id);
       
+      // Get user location data for user items (if privacy allows)
+      let userLocation: string | undefined = undefined;
+      let showLocation: boolean | undefined = undefined;
+      if (item.isUser && item.userId) {
+        const userProfile = await storage.getUser(item.userId);
+        if (userProfile) {
+          showLocation = userProfile.showLocation !== false; // Default to true if undefined
+          if (showLocation && userProfile.location) {
+            userLocation = userProfile.location;
+          }
+        }
+      }
+      
       const itemWithRating = {
         ...item,
         userRating,
@@ -742,7 +758,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         averageRating,
         totalRatings,
         isFollowing,
-        followerCount
+        followerCount,
+        userLocation,
+        showLocation
       };
 
       res.json(itemWithRating);

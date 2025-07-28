@@ -58,6 +58,7 @@ export const users = pgTable("users", {
   distanceLimit: integer("distance_limit").default(50), // Distance limit in km (10-100)
   minAge: integer("min_age").default(18), // Minimum age preference
   maxAge: integer("max_age").default(100), // Maximum age preference
+  showLocation: boolean("show_location").default(true), // Privacy setting for location display
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -244,6 +245,8 @@ export type ItemWithRating = Item & {
   totalRatings?: number;
   isFollowing?: boolean;
   followerCount?: number;
+  userLocation?: string; // Location of user (for user items only, when privacy allows)
+  showLocation?: boolean; // Privacy setting for location display
 };
 
 // Combined type for users with their average rating

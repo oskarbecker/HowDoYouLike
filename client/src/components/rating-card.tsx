@@ -180,6 +180,9 @@ export function RatingCard({ item }: RatingCardProps) {
                   {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
                 </p>
               )}
+              {item.isUser && item.userLocation && item.showLocation !== false && (
+                <p className="text-xs text-slate-500 mb-2">📍 {item.userLocation}</p>
+              )}
             </div>
             
             <div className="flex items-center space-x-2">
@@ -249,6 +252,9 @@ export function RatingCard({ item }: RatingCardProps) {
                 <p className="text-sm text-slate-600 mb-3 line-clamp-2">
                   {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
                 </p>
+              )}
+              {item.isUser && item.userLocation && item.showLocation !== false && (
+                <p className="text-xs text-slate-500 mb-2">📍 {item.userLocation}</p>
               )}
             </div>
             

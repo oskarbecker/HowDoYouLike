@@ -268,6 +268,12 @@ export default function ItemDetail() {
                       {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
                     </p>
                   )}
+                  {item.isUser && item.userLocation && item.showLocation !== false && (
+                    <p className="text-sm text-slate-500 mb-4 flex items-center">
+                      <span className="mr-2">📍</span>
+                      {item.userLocation}
+                    </p>
+                  )}
                 </div>
                 
                 <div className="flex flex-col items-start lg:items-end space-y-2 w-full lg:w-auto">
@@ -457,7 +463,12 @@ export default function ItemDetail() {
                 <div className="space-y-2 text-sm text-gray-600">
                   <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
                   {item.isUser && (
-                    <p><span className="font-medium">Type:</span> User Profile</p>
+                    <>
+                      <p><span className="font-medium">Type:</span> User Profile</p>
+                      {userProfileData && userProfileData.showLocation !== false && userProfileData.location && (
+                        <p><span className="font-medium">Location:</span> {userProfileData.location}</p>
+                      )}
+                    </>
                   )}
                   {!item.isUser && item.wikipediaUrl && (
                     <p><span className="font-medium">Source:</span> Wikipedia</p>

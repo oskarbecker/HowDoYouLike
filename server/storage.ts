@@ -468,6 +468,19 @@ export class DatabaseStorage implements IStorage {
       const isFollowing = await this.isUserFollowing(userId, item.id);
       const followerCount = await this.getFollowerCount(item.id);
 
+      // Get user location data for user items (if privacy allows)
+      let userLocation: string | undefined = undefined;
+      let showLocation: boolean | undefined = undefined;
+      if (item.isUser && item.userId) {
+        const userProfile = await this.getUser(item.userId);
+        if (userProfile) {
+          showLocation = userProfile.showLocation !== false; // Default to true if undefined
+          if (showLocation && userProfile.location) {
+            userLocation = userProfile.location;
+          }
+        }
+      }
+
       itemsWithRatings.push({
         ...item,
         userRating,
@@ -475,7 +488,9 @@ export class DatabaseStorage implements IStorage {
         averageRating,
         totalRatings: allRatings.length,
         isFollowing,
-        followerCount
+        followerCount,
+        userLocation,
+        showLocation
       });
     }
 
@@ -504,6 +519,19 @@ export class DatabaseStorage implements IStorage {
         const isFollowing = await this.isUserFollowing(userId, item.id);
         const followerCount = await this.getFollowerCount(item.id);
 
+        // Get user location data for user items (if privacy allows)
+        let userLocation: string | undefined = undefined;
+        let showLocation: boolean | undefined = undefined;
+        if (item.isUser && item.userId) {
+          const userProfile = await this.getUser(item.userId);
+          if (userProfile) {
+            showLocation = userProfile.showLocation !== false; // Default to true if undefined
+            if (showLocation && userProfile.location) {
+              userLocation = userProfile.location;
+            }
+          }
+        }
+
         ratedItems.push({
           ...item,
           userRating: rating,
@@ -511,7 +539,9 @@ export class DatabaseStorage implements IStorage {
           averageRating,
           totalRatings: allRatings.length,
           isFollowing,
-          followerCount
+          followerCount,
+          userLocation,
+          showLocation
         });
       }
     }

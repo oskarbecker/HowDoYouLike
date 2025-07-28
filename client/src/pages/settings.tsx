@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { User, Upload, Trash2, Camera, Filter, MapPin, Sliders, AlertTriangle, X } from 'lucide-react';
 import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -26,6 +27,7 @@ export default function Settings() {
   const [distanceLimit, setDistanceLimit] = useState(50);
   const [minAge, setMinAge] = useState(18);
   const [maxAge, setMaxAge] = useState(100);
+  const [showLocation, setShowLocation] = useState(true);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   
   // Location autocomplete state
@@ -46,6 +48,7 @@ export default function Settings() {
       setDistanceLimit(currentUser.distanceLimit || 50);
       setMinAge(currentUser.minAge || 18);
       setMaxAge(currentUser.maxAge || 100);
+      setShowLocation(currentUser.showLocation !== false); // Default to true if undefined
       
       // Migrate single profile image to array format if needed
       if (currentUser.profileImageUrl && (!currentUser.profileImages || currentUser.profileImages.length === 0)) {
@@ -74,7 +77,7 @@ export default function Settings() {
 
   // Update user profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; dateOfBirth?: string; gender?: string; lookingFor?: string; location?: string; distanceLimit?: number; minAge?: number; maxAge?: number; profileImageUrl?: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; dateOfBirth?: string; gender?: string; lookingFor?: string; location?: string; distanceLimit?: number; minAge?: number; maxAge?: number; showLocation?: boolean; profileImageUrl?: string }) => {
       return await apiRequest('PATCH', '/api/user/profile', data);
     },
     onSuccess: () => {
@@ -216,6 +219,7 @@ export default function Settings() {
       distanceLimit,
       minAge,
       maxAge,
+      showLocation,
     });
   };
 
@@ -617,6 +621,23 @@ export default function Settings() {
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+            </div>
+            
+            {/* Location Privacy Setting */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label htmlFor="showLocation">Show location in your profile</Label>
+                  <p className="text-sm text-gray-500">
+                    When enabled, your location will be visible to other users on your profile. When disabled, your location remains private.
+                  </p>
+                </div>
+                <Switch
+                  id="showLocation"
+                  checked={showLocation}
+                  onCheckedChange={setShowLocation}
+                />
               </div>
             </div>
           </div>
