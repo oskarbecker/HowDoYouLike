@@ -111,7 +111,7 @@ export default function Matches() {
   const remainingMatches = Math.max(0, availableMatches - usedMatches);
 
   // Filter matches based on whether user has chatted with them
-  const chatUserIds = new Set(userChats?.map(chat => 
+  const chatUserIds = new Set(userChats?.filter(chat => chat.user1 && chat.user2).map(chat => 
     chat.user1.id === currentUser?.id ? chat.user2.id : chat.user1.id
   ));
 
@@ -229,11 +229,11 @@ export default function Matches() {
         )}
 
         {/* Existing Chats */}
-        {((userChats && userChats.length > 0) || (matchesWithChats && matchesWithChats.length > 0)) && (
+        {((userChats && userChats.filter(chat => chat.user1 && chat.user2).length > 0) || (matchesWithChats && matchesWithChats.length > 0)) && (
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-slate-900 mb-3">Your Chats</h2>
             <div className="space-y-3">
-              {userChats?.map((chat) => {
+              {userChats?.filter(chat => chat.user1 && chat.user2).map((chat) => {
                 const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
                 const matchData = matchesWithChats.find(m => m.id === otherUser.id);
                 return (
