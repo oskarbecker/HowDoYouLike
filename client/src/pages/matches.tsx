@@ -202,8 +202,8 @@ export default function Matches() {
                       {/* Percentage Badge */}
                       <div className={`absolute top-0 -right-1 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-md ${
                         match.compatibilityPercentage >= 80 ? 'bg-green-500' :
-                        match.compatibilityPercentage >= 60 ? 'bg-yellow-500' :
-                        'bg-orange-500'
+                        match.compatibilityPercentage >= 50 ? 'bg-yellow-500' :
+                        'bg-red-500'
                       }`}>
                         {match.compatibilityPercentage}%
                       </div>
