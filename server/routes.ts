@@ -863,9 +863,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Increment view count
       await storage.incrementItemViews(actualItemId);
-      if (!item) {
-        return res.status(404).json({ message: "Item not found" });
-      }
 
       let userRating: any = undefined;
       let averageRating: number | undefined = undefined;
