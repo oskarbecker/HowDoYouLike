@@ -90,9 +90,9 @@ export default function Chat() {
   };
 
   return (
-    <div className="h-screen bg-slate-50 flex flex-col overflow-hidden">
-      {/* Fixed Header */}
-      <div className="bg-white border-b border-slate-200 shadow-sm z-50 flex-shrink-0">
+    <div className="h-screen bg-slate-50 flex flex-col">
+      {/* Header - Fixed at top */}
+      <div className="bg-white border-b border-slate-200 shadow-sm flex-shrink-0">
         <div className="container mx-auto px-4 py-3 max-w-4xl">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" asChild>
@@ -123,13 +123,13 @@ export default function Chat() {
         </div>
       </div>
       
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-h-0">
-        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col min-h-0 py-4">
+      {/* Middle Section - Chat field with single scroll */}
+      <div className="flex-1 container mx-auto px-4 max-w-4xl py-4 overflow-hidden">
+        <div className="h-full bg-white rounded-lg border border-slate-200 flex flex-col">
           
-          {/* Conversation Starter - Always visible at top */}
+          {/* Conversation Starter at top of chat field */}
           {chat.suggestedTopic && (
-            <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4 flex-shrink-0">
+            <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-b border-blue-200 flex-shrink-0">
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
                   <span className="text-blue-600 text-sm">💡</span>
@@ -146,57 +146,53 @@ export default function Chat() {
             </div>
           )}
 
-          {/* Messages Container - Single scroll area */}
-          <div className="flex-1 bg-white rounded-lg border border-slate-200 flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto p-4">
-              {messages?.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center text-slate-500">
-                  <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                    <User className="w-8 h-8 text-slate-400" />
-                  </div>
-                  <p className="text-lg font-medium mb-2">Start your conversation</p>
-                  <p className="text-sm">
-                    {chat.suggestedTopic ? 'Use the conversation starter above or write your own message!' : 'Send a message to begin chatting!'}
-                  </p>
+          {/* Messages area - only scrollable section */}
+          <div className="flex-1 overflow-y-auto p-4">
+            {messages?.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-full text-center text-slate-500">
+                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                  <User className="w-8 h-8 text-slate-400" />
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  {messages?.map((message) => (
+                <p className="text-lg font-medium mb-2">Start your conversation</p>
+                <p className="text-sm">
+                  {chat.suggestedTopic ? 'Use the conversation starter above or write your own message!' : 'Send a message to begin chatting!'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {messages?.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
+                  >
                     <div
-                      key={message.id}
-                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
+                      className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
+                        message.senderId === currentUser.id
+                          ? 'bg-blue-600 text-white rounded-br-md'
+                          : 'bg-slate-100 text-slate-900 rounded-bl-md'
+                      }`}
                     >
-                      <div
-                        className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
-                          message.senderId === currentUser.id
-                            ? 'bg-blue-600 text-white rounded-br-md'
-                            : 'bg-slate-100 text-slate-900 rounded-bl-md'
-                        }`}
-                      >
-                        <p className="text-sm">{message.message}</p>
-                        <p className={`text-xs mt-1 ${
-                          message.senderId === currentUser.id ? 'text-blue-100' : 'text-slate-500'
-                        }`}>
-                          {new Date(message.createdAt).toLocaleTimeString([], { 
-                            hour: '2-digit', 
-                            minute: '2-digit' 
-                          })}
-                        </p>
-                      </div>
+                      <p className="text-sm">{message.message}</p>
+                      <p className={`text-xs mt-1 ${
+                        message.senderId === currentUser.id ? 'text-blue-100' : 'text-slate-500'
+                      }`}>
+                        {new Date(message.createdAt).toLocaleTimeString([], { 
+                          hour: '2-digit', 
+                          minute: '2-digit' 
+                        })}
+                      </p>
                     </div>
-                  ))}
-                  {/* Extra padding to ensure last message is visible above input */}
-                  <div className="h-4" />
-                  {/* Invisible element to scroll to */}
-                  <div ref={messagesEndRef} />
-                </div>
-              )}
-            </div>
+                  </div>
+                ))}
+                {/* Scroll target */}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Message Input - Bottom fixed */}
+      {/* Input Bar - Fixed at bottom */}
       <div className="bg-white border-t border-slate-200 shadow-lg flex-shrink-0">
         <div className="container mx-auto px-4 py-4 max-w-4xl">
           <form onSubmit={handleSendMessage} className="flex gap-3 items-end">
