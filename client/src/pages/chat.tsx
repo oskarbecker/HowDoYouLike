@@ -91,8 +91,8 @@ export default function Chat() {
 
   return (
     <div className="h-screen bg-white flex flex-col overflow-hidden relative">
-      {/* Header - Fixed at top, never scrolls */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 flex-shrink-0 sticky top-0 z-10">
+      {/* Header - Always visible at top */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 fixed top-0 left-0 right-0 z-10">
         <Button variant="ghost" size="sm" asChild className="p-2">
           <Link href="/matches">
             <ArrowLeft className="w-5 h-5 text-gray-600" />
