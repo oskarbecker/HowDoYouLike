@@ -116,13 +116,6 @@ export default function Home() {
     },
   });
 
-  const clearAllCaches = async () => {
-    // Force clear ALL cached data
-    queryClient.clear();
-    // Force refetch all data
-    window.location.reload();
-  };
-
   const getRandomItems = async () => {
     // Clear any existing search and filters to show fresh random items
     setSearchQuery("");

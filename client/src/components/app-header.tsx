@@ -9,12 +9,9 @@ export function AppHeader() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const [, setLocation] = useLocation();
 
-  // Logo click for cache refresh and random items
-  const clearAllCaches = () => {
-    // Force clear ALL cached data
-    queryClient.clear();
-    // Force refetch all data
-    window.location.reload();
+  // Logo click for navigation to home
+  const handleLogoClick = () => {
+    setLocation('/');
   };
 
   // Reset progress and generate matches mutation
@@ -104,8 +101,8 @@ export function AppHeader() {
               src={logoImage}
               alt="HowDoYouLike"
               className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-              title="Refresh data and go to home"
-              onClick={clearAllCaches}
+              title="Back to home"
+              onClick={handleLogoClick}
             />
           </div>
 
