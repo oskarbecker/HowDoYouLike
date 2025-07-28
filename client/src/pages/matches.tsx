@@ -277,11 +277,12 @@ export default function Matches() {
                                 )}
                               </div>
                             </div>
-                            {chat.lastMessage && (
-                              <p className="text-sm text-slate-600 truncate">
-                                {chat.lastMessage.message.substring(0, 50)}...
-                              </p>
-                            )}
+                            <p className="text-sm text-slate-600 truncate">
+                              {chat.lastMessage 
+                                ? `${chat.lastMessage.message.substring(0, 50)}...`
+                                : "..."
+                              }
+                            </p>
                           </div>
                         </Link>
                         <DropdownMenu>
