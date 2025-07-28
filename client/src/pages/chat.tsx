@@ -90,133 +90,101 @@ export default function Chat() {
   };
 
   return (
-    <div className="h-screen bg-slate-50 flex flex-col">
-      {/* Header - Fixed at top */}
-      <div className="bg-white border-b border-slate-200 shadow-sm flex-shrink-0">
-        <div className="container mx-auto px-4 py-3 max-w-4xl">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" asChild>
-              <Link href="/matches">
-                <ArrowLeft className="w-4 h-4" />
-              </Link>
-            </Button>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center overflow-hidden">
-                {otherUser.profileImageUrl ? (
-                  <img 
-                    src={otherUser.profileImageUrl} 
-                    alt={`${otherUser.firstName} ${otherUser.lastName}`}
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                ) : (
-                  <User className="w-6 h-6 text-slate-500" />
-                )}
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-slate-900">
-                  {otherUser.firstName} {otherUser.lastName}
-                </h1>
-                <p className="text-sm text-slate-500">Chat conversation</p>
-              </div>
+    <div className="h-screen bg-white flex flex-col">
+      {/* Header - Tinder style */}
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 flex-shrink-0">
+        <Button variant="ghost" size="sm" asChild className="p-2">
+          <Link href="/matches">
+            <ArrowLeft className="w-5 h-5 text-gray-600" />
+          </Link>
+        </Button>
+        <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+          {otherUser.profileImageUrl ? (
+            <img 
+              src={otherUser.profileImageUrl} 
+              alt={`${otherUser.firstName}`}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full bg-gray-200 flex items-center justify-center">
+              <User className="w-6 h-6 text-gray-400" />
             </div>
-          </div>
+          )}
+        </div>
+        <div className="flex-1">
+          <h1 className="text-lg font-semibold text-gray-900">
+            {otherUser.firstName}
+          </h1>
         </div>
       </div>
       
-      {/* Middle Section - Chat field with single scroll */}
-      <div className="flex-1 container mx-auto px-4 max-w-4xl py-4 overflow-hidden">
-        <div className="h-full bg-white rounded-lg border border-slate-200 flex flex-col">
-          
-          {/* Conversation Starter at top of chat field */}
-          {chat.suggestedTopic && (
-            <div className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-b border-blue-200 flex-shrink-0">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
-                  <span className="text-blue-600 text-sm">💡</span>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-sm font-semibold text-blue-900 mb-1">
-                    Conversation Starter
-                  </h3>
-                  <p className="text-blue-800 text-sm leading-relaxed">
-                    {chat.suggestedTopic}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Messages area - only scrollable section */}
-          <div className="flex-1 overflow-y-auto p-4">
-            {messages?.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center text-slate-500">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
-                  <User className="w-8 h-8 text-slate-400" />
-                </div>
-                <p className="text-lg font-medium mb-2">Start your conversation</p>
-                <p className="text-sm">
-                  {chat.suggestedTopic ? 'Use the conversation starter above or write your own message!' : 'Send a message to begin chatting!'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {messages?.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
-                        message.senderId === currentUser.id
-                          ? 'bg-blue-600 text-white rounded-br-md'
-                          : 'bg-slate-100 text-slate-900 rounded-bl-md'
-                      }`}
-                    >
-                      <p className="text-sm">{message.message}</p>
-                      <p className={`text-xs mt-1 ${
-                        message.senderId === currentUser.id ? 'text-blue-100' : 'text-slate-500'
-                      }`}>
-                        {new Date(message.createdAt).toLocaleTimeString([], { 
-                          hour: '2-digit', 
-                          minute: '2-digit' 
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {/* Scroll target */}
-                <div ref={messagesEndRef} />
-              </div>
-            )}
+      {/* Chat Messages - Scrollable area */}
+      <div className="flex-1 overflow-y-auto px-4 py-2">
+        {/* Conversation Starter */}
+        {chat.suggestedTopic && (
+          <div className="mb-6 p-4 bg-gray-50 rounded-2xl mx-auto max-w-sm text-center">
+            <div className="text-2xl mb-2">💭</div>
+            <p className="text-sm text-gray-700 leading-relaxed">
+              {chat.suggestedTopic}
+            </p>
           </div>
-        </div>
+        )}
+
+        {/* Messages */}
+        {messages?.length === 0 && !chat.suggestedTopic ? (
+          <div className="flex flex-col items-center justify-center h-full text-center text-gray-500">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+              <User className="w-8 h-8 text-gray-400" />
+            </div>
+            <p className="text-lg font-medium mb-2">Say hello!</p>
+            <p className="text-sm text-gray-400">Start the conversation</p>
+          </div>
+        ) : (
+          <div className="space-y-4 pb-4">
+            {messages?.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-xs px-4 py-2 rounded-2xl ${
+                    message.senderId === currentUser.id
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-gray-100 text-gray-900'
+                  }`}
+                >
+                  <p className="text-base leading-relaxed">{message.message}</p>
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+        )}
       </div>
 
-      {/* Input Bar - Fixed at bottom */}
-      <div className="bg-white border-t border-slate-200 shadow-lg flex-shrink-0">
-        <div className="container mx-auto px-4 py-4 max-w-4xl">
-          <form onSubmit={handleSendMessage} className="flex gap-3 items-end">
-            <div className="flex-1">
-              <Input
-                value={newMessage}
-                onChange={(e) => setNewMessage(e.target.value)}
-                placeholder="Type your message..."
-                className="w-full px-4 py-3 text-base rounded-full border-2 border-slate-200 focus:border-blue-500 focus:ring-0"
-                disabled={sendMessageMutation.isPending}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (newMessage.trim()) {
-                      handleSendMessage(e);
-                    }
+      {/* Input - Tinder style */}
+      <div className="px-4 py-3 bg-white border-t border-gray-200 flex-shrink-0">
+        <form onSubmit={handleSendMessage} className="flex items-center gap-3">
+          <div className="flex-1 relative">
+            <Input
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Type a message"
+              className="w-full pl-4 pr-12 py-3 text-base border border-gray-300 rounded-full focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              disabled={sendMessageMutation.isPending}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  if (newMessage.trim()) {
+                    handleSendMessage(e);
                   }
-                }}
-              />
-            </div>
+                }
+              }}
+            />
             <Button 
               type="submit" 
               disabled={!newMessage.trim() || sendMessageMutation.isPending}
-              className="w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 flex-shrink-0"
+              className="absolute right-1 top-1/2 transform -translate-y-1/2 w-10 h-10 rounded-full bg-blue-500 hover:bg-blue-600 disabled:bg-gray-300 p-0"
               size="sm"
             >
               {sendMessageMutation.isPending ? (
@@ -225,8 +193,8 @@ export default function Chat() {
                 <Send className="w-4 h-4" />
               )}
             </Button>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
     </div>
   );
