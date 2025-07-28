@@ -13,6 +13,7 @@ export function ProfileCompletionCheck() {
     const isProfileIncomplete = (
       !user.firstName?.trim() ||
       !user.lastName?.trim() ||
+      !user.dateOfBirth ||
       !user.gender ||
       !user.location?.trim()
     );

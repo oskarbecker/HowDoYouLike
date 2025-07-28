@@ -151,11 +151,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch('/api/user/profile', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const { firstName, lastName, gender, lookingFor, location, distanceLimit, minAge, maxAge } = req.body;
+      const { firstName, lastName, dateOfBirth, gender, lookingFor, location, distanceLimit, minAge, maxAge } = req.body;
       
       // Validate input
       if (!firstName?.trim() || !lastName?.trim()) {
         return res.status(400).json({ message: "First name and last name are required" });
+      }
+      
+      // Validate date of birth
+      if (dateOfBirth) {
+        const birthDate = new Date(dateOfBirth);
+        const today = new Date();
+        const age = today.getFullYear() - birthDate.getFullYear();
+        const monthDiff = today.getMonth() - birthDate.getMonth();
+        
+        if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+          age--;
+        }
+        
+        if (age < 18) {
+          return res.status(400).json({ message: "You must be at least 18 years old to use this app" });
+        }
+        
+        if (birthDate > today) {
+          return res.status(400).json({ message: "Date of birth cannot be in the future" });
+        }
       }
       
       // Validate gender if provided
@@ -190,6 +210,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       // Add optional fields if provided
+      if (dateOfBirth !== undefined) {
+        updateData.dateOfBirth = dateOfBirth;
+      }
       if (gender !== undefined) {
         updateData.gender = gender;
       }

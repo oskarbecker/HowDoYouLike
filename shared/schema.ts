@@ -47,6 +47,7 @@ export const users = pgTable("users", {
   email: varchar("email").unique(),
   firstName: varchar("first_name"),
   lastName: varchar("last_name"),
+  dateOfBirth: varchar("date_of_birth"), // YYYY-MM-DD format
   profileImageUrl: varchar("profile_image_url"),
   gender: varchar("gender"), // 'male', 'female', 'divers'
   lookingFor: varchar("looking_for").default('everyone'), // 'everyone', 'men', 'women'

@@ -16,6 +16,7 @@ export default function Settings() {
   const isProfileIncomplete = new URLSearchParams(window.location.search).get('incomplete') === 'true';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [gender, setGender] = useState('');
@@ -37,6 +38,7 @@ export default function Settings() {
     if (currentUser) {
       setFirstName(currentUser.firstName || '');
       setLastName(currentUser.lastName || '');
+      setDateOfBirth(currentUser.dateOfBirth || '');
       setGender(currentUser.gender || '');
       setLookingFor(currentUser.lookingFor || 'everyone');
       setLocation(currentUser.location || '');
@@ -51,7 +53,7 @@ export default function Settings() {
 
   // Update user profile mutation
   const updateProfileMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; gender?: string; lookingFor?: string; location?: string; distanceLimit?: number; minAge?: number; maxAge?: number; profileImageUrl?: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; dateOfBirth?: string; gender?: string; lookingFor?: string; location?: string; distanceLimit?: number; minAge?: number; maxAge?: number; profileImageUrl?: string }) => {
       return await apiRequest('PATCH', '/api/user/profile', data);
     },
     onSuccess: () => {
@@ -167,6 +169,7 @@ export default function Settings() {
     updateProfileMutation.mutate({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
+      dateOfBirth: dateOfBirth || undefined,
       gender: gender || undefined,
       lookingFor: lookingFor || 'everyone',
       location: location.trim(),
@@ -180,6 +183,7 @@ export default function Settings() {
   const isCurrentProfileComplete = () => {
     return firstName.trim() && 
            lastName.trim() && 
+           dateOfBirth &&
            gender && 
            location.trim();
   };
@@ -427,6 +431,21 @@ export default function Settings() {
             </div>
             
             <div className="space-y-2">
+              <Label htmlFor="dateOfBirth">Date of Birth <span className="text-red-500">*</span></Label>
+              <Input
+                id="dateOfBirth"
+                type="date"
+                value={dateOfBirth}
+                onChange={(e) => setDateOfBirth(e.target.value)}
+                max={new Date(new Date().setFullYear(new Date().getFullYear() - 18)).toISOString().split('T')[0]}
+                className="w-full"
+              />
+              <p className="text-sm text-gray-500">
+                Must be at least 18 years old to use this app.
+              </p>
+            </div>
+            
+            <div className="space-y-2">
               <Label>Email Address</Label>
               <Input
                 value={currentUser?.email || ''}
@@ -617,7 +636,7 @@ export default function Settings() {
           {!isCurrentProfileComplete() && (
             <div className="mt-2">
               <p className="text-sm text-red-500">
-                Please fill out all required fields marked with * (First Name, Last Name, Gender, Location)
+                Please fill out all required fields marked with * (First Name, Last Name, Date of Birth, Gender, Location)
               </p>
             </div>
           )}
