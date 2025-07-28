@@ -88,7 +88,7 @@ export default function Chat() {
   return (
     <div className="fixed inset-0 bg-white flex flex-col">
       {/* HEADER - ALWAYS VISIBLE AT TOP */}
-      <header className="fixed top-8 left-0 right-0 bg-white border-b border-gray-200 p-4 z-50">
+      <header className="fixed top-16 left-0 right-0 bg-white border-b border-gray-200 p-4 z-50">
         <div className="flex items-center gap-3">
           <Button 
             variant="ghost" 
@@ -122,7 +122,7 @@ export default function Chat() {
       </header>
 
       {/* MESSAGES - SCROLLABLE AREA BETWEEN FIXED HEADER AND INPUT */}
-      <main className="pt-28 pb-20 flex-1 overflow-y-auto p-4">
+      <main className="pt-36 pb-20 flex-1 overflow-y-auto p-4">
         <div className="max-w-2xl mx-auto space-y-4">
           
           {/* Conversation Starter */}
