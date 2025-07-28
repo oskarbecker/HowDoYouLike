@@ -73,7 +73,9 @@ export default function ItemDetail() {
   // Rating mutation
   const rateMutation = useMutation({
     mutationFn: async (rating: number) => {
-      const response = await apiRequest("POST", `/api/items/${id}/rate`, { rating });
+      if (!item) throw new Error("Item not found");
+      // Always use the actual item ID, not the URL parameter ID
+      const response = await apiRequest("POST", `/api/items/${item.id}/rate`, { rating });
       return await response.json();
     },
     onSuccess: (result) => {
@@ -114,8 +116,10 @@ export default function ItemDetail() {
 
   // Follow mutation
   const followMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("POST", `/api/items/${id}/follow`, {}),
+    mutationFn: () => {
+      if (!item) throw new Error("Item not found");
+      return apiRequest("POST", `/api/items/${item.id}/follow`, {});
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
@@ -124,8 +128,10 @@ export default function ItemDetail() {
 
   // Unfollow mutation
   const unfollowMutation = useMutation({
-    mutationFn: () =>
-      apiRequest("DELETE", `/api/items/${id}/follow`, {}),
+    mutationFn: () => {
+      if (!item) throw new Error("Item not found");
+      return apiRequest("DELETE", `/api/items/${item.id}/follow`, {});
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items", id] });
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
