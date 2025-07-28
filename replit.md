@@ -181,7 +181,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Heart Progress System Fix (July 2025)**: Fixed getUserRatedItemsCount to return actual total instead of modulo value, allowing heart to properly display 100% at completion
 ✓ **AI User Location Fix (July 2025)**: Updated AI user profiles to be located near Frankfurt, Germany to match user's location preferences and enable proper matching
 ✓ **AI User Profile Fix (July 2025)**: Fixed broken AI user images by replacing non-working Unsplash URLs with reliable RandomUser.me portraits
-✓ **Compatibility Color System (July 2025)**: Applied consistent color scheme across all compatibility displays - green (80%+), yellow (50-79%), red (<50%)
+✓ **Chat Header Enhancement (July 2025)**: Added age and location display in chat headers with privacy controls and location icon
 ✓ **Purple AI Badge Persistence**: Fixed AI user badges to remain purple after rating by properly including isAI field in API responses
 
 ## System Architecture
