@@ -90,9 +90,9 @@ export default function Chat() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="h-screen bg-slate-50 flex flex-col overflow-hidden">
       {/* Fixed Header */}
-      <div className="fixed top-0 left-0 right-0 bg-white border-b border-slate-200 shadow-sm z-50">
+      <div className="bg-white border-b border-slate-200 shadow-sm z-50 flex-shrink-0">
         <div className="container mx-auto px-4 py-3 max-w-4xl">
           <div className="flex items-center gap-4">
             <Button variant="ghost" size="sm" asChild>
@@ -122,9 +122,10 @@ export default function Chat() {
           </div>
         </div>
       </div>
-      {/* Content with proper layout */}
-      <div className="flex flex-col h-screen pt-16 pb-24">
-        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col min-h-0">
+      
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col min-h-0 py-4">
           
           {/* Conversation Starter - Always visible at top */}
           {chat.suggestedTopic && (
@@ -145,11 +146,11 @@ export default function Chat() {
             </div>
           )}
 
-          {/* Messages Container - Takes remaining space */}
-          <div className="flex-1 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col min-h-0">
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {/* Messages Container - Single scroll area */}
+          <div className="flex-1 bg-white rounded-lg border border-slate-200 flex flex-col min-h-0">
+            <div className="flex-1 overflow-y-auto p-4">
               {messages?.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center text-slate-500 py-8">
+                <div className="flex flex-col items-center justify-center h-full text-center text-slate-500">
                   <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
                     <User className="w-8 h-8 text-slate-400" />
                   </div>
@@ -159,11 +160,11 @@ export default function Chat() {
                   </p>
                 </div>
               ) : (
-                <>
+                <div className="space-y-3">
                   {messages?.map((message) => (
                     <div
                       key={message.id}
-                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'} mb-3`}
+                      className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
                         className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
@@ -188,15 +189,15 @@ export default function Chat() {
                   <div className="h-4" />
                   {/* Invisible element to scroll to */}
                   <div ref={messagesEndRef} />
-                </>
+                </div>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Fixed Message Input - Improved styling */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-50">
+      {/* Message Input - Bottom fixed */}
+      <div className="bg-white border-t border-slate-200 shadow-lg flex-shrink-0">
         <div className="container mx-auto px-4 py-4 max-w-4xl">
           <form onSubmit={handleSendMessage} className="flex gap-3 items-end">
             <div className="flex-1">
@@ -204,7 +205,7 @@ export default function Chat() {
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder="Type your message..."
-                className="w-full px-4 py-3 text-base rounded-full border-2 border-slate-200 focus:border-blue-500 focus:ring-0 resize-none"
+                className="w-full px-4 py-3 text-base rounded-full border-2 border-slate-200 focus:border-blue-500 focus:ring-0"
                 disabled={sendMessageMutation.isPending}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
