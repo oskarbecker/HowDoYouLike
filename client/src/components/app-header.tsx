@@ -39,9 +39,10 @@ export function AppHeader() {
 
   // Handle heart click
   const handleHeartClick = (e: React.MouseEvent) => {
-    const progress = ((currentUser?.ratedItemsCount || 0) % 25) / 25 * 100;
+    const currentCount = currentUser?.ratedItemsCount || 0;
+    const isAtMaxProgress = currentCount >= 25 && (currentCount % 25) === 0;
     
-    if (progress >= 100 || (currentUser?.ratedItemsCount || 0) % 25 === 0 && (currentUser?.ratedItemsCount || 0) > 0) {
+    if (isAtMaxProgress) {
       e.preventDefault();
       resetProgressMutation.mutate();
     } else {
@@ -136,7 +137,7 @@ export function AppHeader() {
                   </div>
                   {/* Percentage or badge inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) > 0 ? (
+                    {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) >= 25 ? (
                       <span className="text-xs font-bold text-white bg-red-500 rounded-full w-4 h-4 flex items-center justify-center leading-none">
                         5
                       </span>
