@@ -253,8 +253,8 @@ class AIUsersService {
   private async generateAIUserRatings(userId: string): Promise<void> {
     try {
       // Get some existing items to rate
-      const allItems = await storage.getAllItems();
-      const regularItems = allItems.filter(item => !item.isUser);
+      const allItems = await storage.getItems();
+      const regularItems = allItems.filter((item: any) => !item.isUser);
       
       if (regularItems.length === 0) return;
 
