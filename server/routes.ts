@@ -4,18 +4,7 @@ import passport from "passport";
 import { createServer, type Server } from "http";
 import { eq, and, desc, asc, ne, like, or, sql } from "drizzle-orm";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated as replitIsAuthenticated } from "./replitAuth";
-import { 
-  setupEmailAuth, 
-  isAuthenticated, 
-  getUserIdFromRequest,
-  hashPassword,
-  generateVerificationToken,
-  generateResetToken,
-  sendVerificationEmail,
-  sendPasswordResetEmail,
-  verifyPassword
-} from "./emailAuth";
+import { setupAuth, isAuthenticated, getUserIdFromRequest } from "./replitAuth";
 import { 
   insertItemSchema, 
   insertUserRatingSchema, 
@@ -24,12 +13,7 @@ import {
   updateUserToUserRatingSchema,
   insertFollowSchema,
   insertChatSchema,
-  insertChatMessageSchema,
-  emailRegistrationSchema,
-  emailLoginSchema,
-  passwordResetRequestSchema,
-  passwordResetSchema,
-  emailVerificationSchema
+  insertChatMessageSchema
 } from "@shared/schema";
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
@@ -138,165 +122,11 @@ const upload = multer({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
-  setupEmailAuth(app);
   
   // Serve uploaded files
   app.use('/uploads', express.static('public/uploads'));
 
-  // Email Authentication Routes
-  app.post('/api/auth/register', async (req, res) => {
-    try {
-      const validatedData = emailRegistrationSchema.parse(req.body);
-      const { email, password, firstName, lastName } = validatedData;
-
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
-        return res.status(400).json({ message: 'An account with this email already exists' });
-      }
-
-      // Hash password and generate verification token
-      const passwordHash = await hashPassword(password);
-      const verificationToken = generateVerificationToken();
-
-      // Create user
-      const user = await storage.createEmailUser(email, passwordHash, firstName, lastName, verificationToken);
-
-      // Send verification email
-      await sendVerificationEmail(email, verificationToken);
-
-      res.status(201).json({ 
-        message: 'Account created successfully. Please check your email to verify your account.',
-        userId: user.id
-      });
-    } catch (error: any) {
-      console.error('Registration error:', error);
-      if (error.code === 'P2002') {
-        return res.status(400).json({ message: 'An account with this email already exists' });
-      }
-      res.status(400).json({ message: error.message || 'Registration failed' });
-    }
-  });
-
-  app.post('/api/auth/login', (req, res, next) => {
-    try {
-      const validatedData = emailLoginSchema.parse(req.body);
-      
-      passport.authenticate('local', (err: any, user: any, info: any) => {
-        if (err) {
-          console.error('Login error:', err);
-          return res.status(500).json({ message: 'Login failed' });
-        }
-        
-        if (!user) {
-          return res.status(401).json({ message: info?.message || 'Invalid credentials' });
-        }
-
-        req.logIn(user, (err) => {
-          if (err) {
-            console.error('Session error:', err);
-            return res.status(500).json({ message: 'Login failed' });
-          }
-          
-          res.json({ message: 'Login successful', user: { id: user.id, email: user.email } });
-        });
-      })(req, res, next);
-    } catch (error: any) {
-      res.status(400).json({ message: error.message || 'Invalid request data' });
-    }
-  });
-
-  app.get('/api/auth/verify-email', async (req, res) => {
-    try {
-      const { token } = emailVerificationSchema.parse(req.query);
-      
-      const user = await storage.verifyEmail(token);
-      if (!user) {
-        return res.status(400).json({ message: 'Invalid or expired verification token' });
-      }
-
-      res.json({ message: 'Email verified successfully' });
-    } catch (error: any) {
-      console.error('Email verification error:', error);
-      res.status(400).json({ message: error.message || 'Email verification failed' });
-    }
-  });
-
-  app.post('/api/auth/forgot-password', async (req, res) => {
-    try {
-      const { email } = passwordResetRequestSchema.parse(req.body);
-      
-      const resetToken = generateResetToken();
-      const expires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
-
-      const user = await storage.setPasswordResetToken(email, resetToken, expires);
-      if (!user) {
-        // Don't reveal if email exists for security
-        return res.json({ message: 'If an account with this email exists, a password reset link has been sent.' });
-      }
-
-      await sendPasswordResetEmail(email, resetToken);
-      res.json({ message: 'If an account with this email exists, a password reset link has been sent.' });
-    } catch (error: any) {
-      console.error('Password reset request error:', error);
-      res.status(400).json({ message: error.message || 'Password reset request failed' });
-    }
-  });
-
-  app.post('/api/auth/reset-password', async (req, res) => {
-    try {
-      const { token, password } = passwordResetSchema.parse(req.body);
-      
-      const user = await storage.getUserByResetToken(token);
-      if (!user) {
-        return res.status(400).json({ message: 'Invalid or expired reset token' });
-      }
-
-      const passwordHash = await hashPassword(password);
-      await storage.updatePassword(user.id, passwordHash);
-      await storage.clearPasswordResetToken(user.id);
-
-      res.json({ message: 'Password reset successfully' });
-    } catch (error: any) {
-      console.error('Password reset error:', error);
-      res.status(400).json({ message: error.message || 'Password reset failed' });
-    }
-  });
-
-  // Resend verification email
-  app.post('/api/auth/resend-verification', async (req, res) => {
-    try {
-      const { email } = req.body;
-      
-      if (!email) {
-        return res.status(400).json({ message: 'Email is required' });
-      }
-
-      const user = await storage.getUserByEmail(email);
-      if (!user) {
-        // Don't reveal if email exists for security
-        return res.json({ message: 'If an account with this email exists, a verification email has been sent.' });
-      }
-
-      if (user.emailVerified) {
-        return res.json({ message: 'Email is already verified' });
-      }
-
-      // Use existing verification token
-      const token = user.emailVerificationToken;
-      if (!token) {
-        return res.status(400).json({ message: 'No verification token found' });
-      }
-
-      await sendVerificationEmail(email, token);
-      res.json({ message: 'Verification email sent successfully' });
-    } catch (error: any) {
-      console.error('Resend verification error:', error);
-      res.status(500).json({ message: 'Failed to send verification email' });
-    }
-  });
-
-  // Auth routes (works for both Replit and email auth)
+  // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const userId = getUserIdFromRequest(req);
@@ -1452,7 +1282,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         await aiUsersService.ensureAIUsersExist();
         
         const aiUsers = await aiUsersService.getAIUsersForMatching(userId, {
-          gender: currentUser.lookingFor === 'everyone' ? undefined : currentUser.lookingFor,
+          gender: currentUser.lookingFor === 'everyone' ? undefined : 
+                  currentUser.lookingFor === 'men' ? 'male' : 
+                  currentUser.lookingFor === 'women' ? 'female' : undefined,
           minAge: currentUser.minAge || 18,
           maxAge: currentUser.maxAge || 100,
           location: currentUser.latitude && currentUser.longitude 

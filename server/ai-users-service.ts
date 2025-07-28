@@ -180,9 +180,10 @@ class AIUsersService {
   ): Promise<User[]> {
     const allAIUsers = await storage.getAIUsers();
     
-    return allAIUsers.filter(user => {
+    const filteredUsers = allAIUsers.filter(user => {
       // Skip if user doesn't match gender preference
       if (preferences.gender && user.gender !== preferences.gender) {
+        console.log(`Filtering out AI user ${user.firstName} - gender mismatch: ${user.gender} vs preferred ${preferences.gender}`);
         return false;
       }
       
@@ -190,12 +191,13 @@ class AIUsersService {
       if (user.dateOfBirth) {
         const age = this.calculateAge(user.dateOfBirth);
         if (age < preferences.minAge || age > preferences.maxAge) {
+          console.log(`Filtering out AI user ${user.firstName} - age mismatch: ${age} vs range ${preferences.minAge}-${preferences.maxAge}`);
           return false;
         }
       }
       
-      // Check distance if location is provided
-      if (preferences.location && user.latitude && user.longitude) {
+      // Check distance if location is provided - be more lenient for AI users
+      if (preferences.location && user.latitude && user.longitude && preferences.distanceLimit < 999999) {
         const distance = this.calculateDistance(
           preferences.location.lat,
           preferences.location.lng,
@@ -204,12 +206,17 @@ class AIUsersService {
         );
         
         if (distance > preferences.distanceLimit) {
+          console.log(`Filtering out AI user ${user.firstName} - distance: ${distance.toFixed(1)}km > ${preferences.distanceLimit}km`);
           return false;
         }
       }
       
+      console.log(`AI user ${user.firstName} passed all filters`);
       return true;
-    }).slice(0, 5); // Return up to 5 AI users
+    });
+
+    console.log(`Found ${filteredUsers.length} matching AI users out of ${allAIUsers.length} total`);
+    return filteredUsers.slice(0, 5); // Return up to 5 AI users
   }
 
   private calculateAge(dateOfBirth: string): number {

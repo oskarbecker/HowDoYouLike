@@ -181,3 +181,10 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     return;
   }
 };
+
+export function getUserIdFromRequest(req: any): string {
+  if (req.user?.claims?.sub) {
+    return req.user.claims.sub;
+  }
+  throw new Error('User not authenticated');
+}
