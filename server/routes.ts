@@ -263,26 +263,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/user/upload-profile-image', isAuthenticated, upload.single('profileImage'), async (req: any, res) => {
+  // Upload multiple profile images
+  app.post('/api/user/upload-profile-images', isAuthenticated, upload.array('profileImages', 7), async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       
-      if (!req.file) {
-        return res.status(400).json({ message: "No image file provided" });
+      if (!req.files || !Array.isArray(req.files) || req.files.length === 0) {
+        return res.status(400).json({ message: "No image files provided" });
       }
       
-      const profileImageUrl = `/uploads/${req.file.filename}`;
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
       
-      // Update user with new profile image URL
-      const updatedUser = await storage.updateUser(userId, { profileImageUrl });
+      // Get current profile images or initialize empty array
+      const currentImages = user.profileImages || [];
+      
+      // Check if adding new images would exceed the limit
+      if (currentImages.length + req.files.length > 7) {
+        return res.status(400).json({ 
+          message: `Cannot upload ${req.files.length} images. Maximum 7 images allowed. You currently have ${currentImages.length} images.` 
+        });
+      }
+      
+      // Create URLs for new images
+      const newImageUrls = req.files.map((file: any) => `/uploads/${file.filename}`);
+      
+      // Combine current images with new ones
+      const updatedImages = [...currentImages, ...newImageUrls];
+      
+      // Update user with new profile images array
+      const updatedUser = await storage.updateUser(userId, { 
+        profileImages: updatedImages,
+        profileImageUrl: updatedImages[0] // Keep first image as main profile image for backward compatibility
+      });
       
       res.json({ 
-        profileImageUrl,
-        message: "Profile image uploaded successfully" 
+        profileImages: updatedImages,
+        message: `${req.files.length} profile image(s) uploaded successfully` 
       });
     } catch (error) {
-      console.error("Error uploading profile image:", error);
-      res.status(500).json({ message: "Failed to upload profile image" });
+      console.error("Error uploading profile images:", error);
+      res.status(500).json({ message: "Failed to upload profile images" });
+    }
+  });
+
+  // Delete specific profile image
+  app.delete('/api/user/profile-image/:index', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const imageIndex = parseInt(req.params.index);
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const currentImages = user.profileImages || [];
+      
+      if (imageIndex < 0 || imageIndex >= currentImages.length) {
+        return res.status(400).json({ message: "Invalid image index" });
+      }
+      
+      const imageToDelete = currentImages[imageIndex];
+      
+      // Delete the image file if it exists
+      if (imageToDelete && imageToDelete.startsWith('/uploads/')) {
+        const filePath = path.join('public', imageToDelete);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+      
+      // Remove image from array
+      const updatedImages = currentImages.filter((_, index) => index !== imageIndex);
+      
+      // Update user with new profile images array
+      const updatedUser = await storage.updateUser(userId, { 
+        profileImages: updatedImages,
+        profileImageUrl: updatedImages.length > 0 ? updatedImages[0] : null // Update main profile image
+      });
+      
+      res.json({ 
+        profileImages: updatedImages,
+        message: "Profile image deleted successfully" 
+      });
+    } catch (error) {
+      console.error("Error deleting profile image:", error);
+      res.status(500).json({ message: "Failed to delete profile image" });
+    }
+  });
+
+  // Reorder profile images
+  app.patch('/api/user/profile-images/reorder', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { imageOrder } = req.body;
+      
+      if (!Array.isArray(imageOrder)) {
+        return res.status(400).json({ message: "Image order must be an array" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const currentImages = user.profileImages || [];
+      
+      // Validate that all current images are included in the new order
+      if (imageOrder.length !== currentImages.length || 
+          !imageOrder.every(url => currentImages.includes(url))) {
+        return res.status(400).json({ message: "Invalid image order" });
+      }
+      
+      // Update user with new image order
+      const updatedUser = await storage.updateUser(userId, { 
+        profileImages: imageOrder,
+        profileImageUrl: imageOrder.length > 0 ? imageOrder[0] : null // Update main profile image
+      });
+      
+      res.json({ 
+        profileImages: imageOrder,
+        message: "Profile images reordered successfully" 
+      });
+    } catch (error) {
+      console.error("Error reordering profile images:", error);
+      res.status(500).json({ message: "Failed to reorder profile images" });
     }
   });
 

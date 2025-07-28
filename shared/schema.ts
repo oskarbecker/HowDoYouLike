@@ -49,6 +49,7 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   dateOfBirth: varchar("date_of_birth"), // YYYY-MM-DD format
   profileImageUrl: varchar("profile_image_url"),
+  profileImages: jsonb("profile_images").$type<string[]>().default(sql`'[]'::jsonb`), // Array of image URLs
   gender: varchar("gender"), // 'male', 'female', 'divers'
   lookingFor: varchar("looking_for").default('everyone'), // 'everyone', 'men', 'women'
   location: varchar("location"), // User's city/location
@@ -135,6 +136,20 @@ export const upsertUserSchema = createInsertSchema(users).omit({
   updatedAt: true,
 }).extend({
   id: z.string(),
+});
+
+export const updateUserProfileSchema = z.object({
+  firstName: z.string().optional(),
+  lastName: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  gender: z.string().optional(),
+  lookingFor: z.string().optional(),
+  location: z.string().optional(),
+  distanceLimit: z.number().optional(),
+  minAge: z.number().optional(),
+  maxAge: z.number().optional(),
+  profileImageUrl: z.string().optional(),
+  profileImages: z.array(z.string()).max(7, "Maximum 7 images allowed").optional(),
 });
 
 export const insertUserToUserRatingSchema = createInsertSchema(userToUserRatings).omit({
