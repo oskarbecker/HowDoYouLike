@@ -1,6 +1,6 @@
 import { useParams, Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, User, Heart, Eye, Users, XCircle, Share, Flag, MoreVertical } from "lucide-react";
+import { ArrowLeft, ExternalLink, User, Heart, Eye, Users, XCircle, Share, Flag, MoreVertical, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,11 +15,13 @@ import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import logoImage from "@assets/freigestellt_1753263735519.png";
+import { useState } from "react";
 
 export default function ItemDetail() {
   const { id } = useParams();
   const queryClient = useQueryClient();
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Query for single item
   const { data: item, isLoading } = useQuery<ItemWithRating>({
@@ -29,6 +31,18 @@ export default function ItemDetail() {
       if (!response.ok) throw new Error('Item not found');
       return response.json();
     },
+  });
+
+  // Query for user profile data if this is a user item
+  const { data: userProfileData } = useQuery({
+    queryKey: ["/api/user", item?.userId],
+    queryFn: async () => {
+      if (!item?.isUser || !item.userId) return null;
+      const response = await fetch(`/api/users/${item.userId}`);
+      if (!response.ok) return null;
+      return response.json();
+    },
+    enabled: !!item?.isUser && !!item.userId,
   });
 
   // Query for Wikipedia content if item has Wikipedia URL
@@ -148,21 +162,92 @@ export default function ItemDetail() {
         {/* Main Item Card */}
         <Card className="mb-6">
           <CardContent className="p-0">
-            {/* Image at top */}
-            {item.imageUrl ? (
-              <div className="relative">
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  className="w-full rounded-t-lg"
-                  style={{ maxHeight: "500px", objectFit: "cover" }}
-                />
-              </div>
-            ) : (
-              <div className="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
-                <span className="text-gray-500">No picture available</span>
-              </div>
-            )}
+            {/* Image Carousel at top */}
+            {(() => {
+              // Get all available images for this item
+              const getItemImages = () => {
+                if (item.isUser && item.userId) {
+                  // For user items, get user's profile images from the queried user data
+                  if (userProfileData?.profileImages && userProfileData.profileImages.length > 0) {
+                    return userProfileData.profileImages.filter((img: string) => img && img.trim() !== '');
+                  } else if (userProfileData?.profileImageUrl) {
+                    return [userProfileData.profileImageUrl];
+                  } else if (item.imageUrl) {
+                    // Fallback to item imageUrl if no profile images
+                    return [item.imageUrl];
+                  }
+                } else if (item.imageUrl) {
+                  // For regular items, use the single imageUrl
+                  return [item.imageUrl];
+                }
+                return [];
+              };
+
+              const images = getItemImages();
+              const hasMultipleImages = images.length > 1;
+
+              if (images.length > 0) {
+                const currentImage = images[currentImageIndex] || images[0];
+                
+                return (
+                  <div className="relative">
+                    <img
+                      src={currentImage}
+                      alt={`${item.name} ${hasMultipleImages ? `- Image ${currentImageIndex + 1}` : ''}`}
+                      className="w-full rounded-t-lg"
+                      style={{ maxHeight: "500px", objectFit: "cover" }}
+                    />
+                    
+                    {/* Navigation buttons for multiple images */}
+                    {hasMultipleImages && (
+                      <>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white border-0"
+                          onClick={() => setCurrentImageIndex(prev => prev > 0 ? prev - 1 : images.length - 1)}
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </Button>
+                        
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white border-0"
+                          onClick={() => setCurrentImageIndex(prev => prev < images.length - 1 ? prev + 1 : 0)}
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </Button>
+                        
+                        {/* Image counter */}
+                        <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded">
+                          {currentImageIndex + 1} / {images.length}
+                        </div>
+                        
+                        {/* Dot indicators */}
+                        <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
+                          {images.map((_, index) => (
+                            <button
+                              key={index}
+                              className={`w-2 h-2 rounded-full transition-colors ${
+                                index === currentImageIndex ? 'bg-white' : 'bg-white/50'
+                              }`}
+                              onClick={() => setCurrentImageIndex(index)}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              } else {
+                return (
+                  <div className="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
+                    <span className="text-gray-500">No picture available</span>
+                  </div>
+                );
+              }
+            })()}
             
             {/* Information below image */}
             <div className="p-6 space-y-6">

@@ -586,6 +586,7 @@ export class DatabaseStorage implements IStorage {
           email: `${userId}@trial.com`,
           dateOfBirth: null,
           profileImageUrl: null,
+          profileImages: [], // Add missing profileImages field
           gender: null,
           lookingFor: 'everyone',
           location: null,
