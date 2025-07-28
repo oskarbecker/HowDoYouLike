@@ -53,10 +53,23 @@ export default function Matches() {
            user?.location?.trim();
   };
 
-  // Redirect to settings if profile is incomplete
-  if (currentUser && !isProfileComplete(currentUser)) {
+  // Redirect to settings if profile is incomplete (only when user data is loaded)
+  if (currentUser !== undefined && currentUser && !isProfileComplete(currentUser)) {
     setLocation('/settings?incomplete=true');
     return null;
+  }
+
+  // Show loading state while user data is being fetched
+  if (currentUser === undefined) {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <div className="text-center">
+            <div className="text-lg text-gray-600">Loading...</div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const { data: matches, isLoading } = useQuery<UserMatch[]>({
