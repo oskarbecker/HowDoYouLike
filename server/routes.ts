@@ -1084,6 +1084,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Migrate single profile image to array format
+  app.post('/api/user/migrate-profile-image', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // If user has profileImageUrl but no profileImages array, migrate it
+      if (user.profileImageUrl && (!user.profileImages || user.profileImages.length === 0)) {
+        const updatedUser = await storage.updateUser(userId, { 
+          profileImages: [user.profileImageUrl]
+        });
+        
+        res.json({ 
+          profileImages: [user.profileImageUrl],
+          message: "Profile image migrated successfully" 
+        });
+      } else {
+        res.json({ 
+          profileImages: user.profileImages || [],
+          message: "No migration needed" 
+        });
+      }
+    } catch (error) {
+      console.error("Error migrating profile image:", error);
+      res.status(500).json({ message: "Failed to migrate profile image" });
+    }
+  });
+
   // Get user matches based on rating similarity
   app.get("/api/matches", isAuthenticated, async (req: any, res) => {
     try {

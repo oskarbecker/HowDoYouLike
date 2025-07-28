@@ -46,8 +46,28 @@ export default function Settings() {
       setDistanceLimit(currentUser.distanceLimit || 50);
       setMinAge(currentUser.minAge || 18);
       setMaxAge(currentUser.maxAge || 100);
+      
+      // Migrate single profile image to array format if needed
+      if (currentUser.profileImageUrl && (!currentUser.profileImages || currentUser.profileImages.length === 0)) {
+        migrateProfileImage();
+      }
     }
   }, [currentUser]);
+
+  // Migrate single profile image to array format
+  const migrateProfileImage = async () => {
+    try {
+      const response = await fetch('/api/user/migrate-profile-image', {
+        method: 'POST',
+      });
+      
+      if (response.ok) {
+        queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+      }
+    } catch (error) {
+      console.error('Migration failed:', error);
+    }
+  };
   
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -275,7 +295,9 @@ export default function Settings() {
 
   const renderImageSlot = (index: number) => {
     const currentImages = currentUser?.profileImages || [];
-    const hasImage = currentImages[index];
+    // For the first slot, use the main profile image if no profileImages array exists yet
+    const hasImage = currentImages[index] || (index === 0 && !currentImages.length && currentUser?.profileImageUrl);
+    const imageUrl = currentImages[index] || (index === 0 && currentUser?.profileImageUrl);
     const isUploading = uploadingIndex === index;
     const isDeleting = deleteImageMutation.isPending;
 
@@ -290,15 +312,20 @@ export default function Settings() {
           disabled={isUploading || isDeleting}
         />
         
+        {/* Small number indicator */}
+        <div className="absolute top-2 left-2 bg-black bg-opacity-60 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center z-10">
+          {index + 1}
+        </div>
+        
         <Label 
           htmlFor={`profile-image-${index}`} 
           className="cursor-pointer block"
         >
           <div className="w-full aspect-square bg-gray-200 rounded-lg overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center relative">
-            {hasImage ? (
+            {hasImage && imageUrl ? (
               <>
                 <img
-                  src={currentImages[index]}
+                  src={imageUrl}
                   alt={`Profile ${index + 1}`}
                   className="w-full h-full object-cover"
                 />
