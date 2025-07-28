@@ -156,6 +156,9 @@ class AIUsersService {
       userId: user.id
     });
 
+    // Generate some ratings for the AI user to enable conversation starters
+    await this.generateAIUserRatings(user.id);
+
     console.log(`Created AI user: ${profile.firstName} ${profile.lastName}`);
     return user;
   }
@@ -251,6 +254,62 @@ class AIUsersService {
       Math.sin(dLng/2) * Math.sin(dLng/2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
     return R * c;
+  }
+
+  private async generateAIUserRatings(userId: string): Promise<void> {
+    try {
+      // Get some existing items to rate
+      const allItems = await storage.getAllItems();
+      const regularItems = allItems.filter(item => !item.isUser);
+      
+      if (regularItems.length === 0) return;
+
+      // Create 8-12 realistic ratings for the AI user
+      const numRatings = Math.floor(Math.random() * 5) + 8; // 8-12 ratings
+      const selectedItems = this.shuffleArray([...regularItems]).slice(0, numRatings);
+      
+      for (const item of selectedItems) {
+        // Generate realistic ratings with some variation
+        // More likely to rate 6-9, less likely to rate very low or perfect 10
+        const rating = this.generateRealisticRating();
+        
+        await storage.createUserRating({
+          userId,
+          itemId: item.id,
+          rating
+        });
+      }
+      
+      console.log(`Generated ${selectedItems.length} ratings for AI user ${userId}`);
+    } catch (error) {
+      console.error(`Failed to generate ratings for AI user ${userId}:`, error);
+    }
+  }
+
+  private generateRealisticRating(): number {
+    const rand = Math.random();
+    
+    // Distribution: 
+    // 0-1: 5% chance
+    // 2-4: 15% chance  
+    // 5-7: 40% chance
+    // 8-9: 35% chance
+    // 10: 5% chance
+    
+    if (rand < 0.05) return Math.floor(Math.random() * 2); // 0-1
+    if (rand < 0.20) return Math.floor(Math.random() * 3) + 2; // 2-4
+    if (rand < 0.60) return Math.floor(Math.random() * 3) + 5; // 5-7
+    if (rand < 0.95) return Math.floor(Math.random() * 2) + 8; // 8-9
+    return 10; // 10
+  }
+
+  private shuffleArray<T>(array: T[]): T[] {
+    const shuffled = [...array];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
   }
 }
 
