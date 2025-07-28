@@ -37,10 +37,16 @@ export function AppHeader() {
     },
   });
 
-  // Handle heart click - just navigation, no reset
+  // Handle heart click
   const handleHeartClick = (e: React.MouseEvent) => {
-    // Always navigate to matches page, no reset functionality
-    // Navigation handled by Link component
+    const progress = ((currentUser?.ratedItemsCount || 0) % 25) / 25 * 100;
+    
+    if (progress >= 100 || (currentUser?.ratedItemsCount || 0) % 25 === 0 && (currentUser?.ratedItemsCount || 0) > 0) {
+      e.preventDefault();
+      resetProgressMutation.mutate();
+    } else {
+      // Navigation handled by Link component
+    }
   };
 
   return (
@@ -128,11 +134,17 @@ export function AppHeader() {
                   >
                     <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%)` }} />
                   </div>
-                  {/* Count inside heart */}
+                  {/* Percentage or badge inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                      {(currentUser.ratedItemsCount || 0) % 25}
-                    </span>
+                    {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) > 0 ? (
+                      <span className="text-xs font-bold text-white bg-red-500 rounded-full w-4 h-4 flex items-center justify-center leading-none">
+                        5
+                      </span>
+                    ) : (
+                      <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                        {Math.round(((currentUser.ratedItemsCount || 0) % 25) / 25 * 100)}%
+                      </span>
+                    )}
                   </div>
                   
                   {/* Achievement Badge - appears when 100% is reached */}
