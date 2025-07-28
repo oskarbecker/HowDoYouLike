@@ -1171,6 +1171,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const isBlockedByUser = await storage.isUserBlocked(user.id, userId);
         if (isBlockedByUser) continue;
         
+        // Filter by gender preference (mutual matching)
+        if (currentUser.lookingFor && currentUser.lookingFor !== 'everyone') {
+          if (currentUser.lookingFor === 'men' && user.gender !== 'male') continue;
+          if (currentUser.lookingFor === 'women' && user.gender !== 'female') continue;
+        }
+        
+        // Check if the other user would also be interested in current user
+        if (user.lookingFor && user.lookingFor !== 'everyone') {
+          if (user.lookingFor === 'men' && currentUser.gender !== 'male') continue;
+          if (user.lookingFor === 'women' && currentUser.gender !== 'female') continue;
+        }
+        
+        // Filter by age preference (mutual matching)
+        if (currentUser.minAge || currentUser.maxAge) {
+          if (!user.dateOfBirth) continue; // Skip users without date of birth
+          
+          // Calculate user's age
+          const birthDate = new Date(user.dateOfBirth);
+          const today = new Date();
+          let age = today.getFullYear() - birthDate.getFullYear();
+          const monthDiff = today.getMonth() - birthDate.getMonth();
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+            age--;
+          }
+          
+          // Skip if user is outside current user's age preferences
+          if (currentUser.minAge && age < currentUser.minAge) continue;
+          if (currentUser.maxAge && age > currentUser.maxAge) continue;
+        }
+        
+        // Check if current user fits other user's age preferences
+        if ((user.minAge || user.maxAge) && currentUser.dateOfBirth) {
+          // Calculate current user's age
+          const currentUserBirthDate = new Date(currentUser.dateOfBirth);
+          const today = new Date();
+          let currentUserAge = today.getFullYear() - currentUserBirthDate.getFullYear();
+          const monthDiff = today.getMonth() - currentUserBirthDate.getMonth();
+          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < currentUserBirthDate.getDate())) {
+            currentUserAge--;
+          }
+          
+          // Skip if current user is outside other user's age preferences
+          if (user.minAge && currentUserAge < user.minAge) continue;
+          if (user.maxAge && currentUserAge > user.maxAge) continue;
+        }
+        
         // Filter by distance if user has valid coordinates and distance limit is not worldwide
         if (currentUser.latitude && currentUser.longitude && currentUser.distanceLimit && currentUser.distanceLimit !== 999999) {
           // Skip users without valid coordinates
