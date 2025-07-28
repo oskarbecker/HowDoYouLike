@@ -314,15 +314,15 @@ export default function Matches() {
                                   <AlertDialogTitle>Block User</AlertDialogTitle>
                                   <AlertDialogDescription>
                                     Are you sure you want to block {otherUser.firstName} {otherUser.lastName}? This action will:
-                                    <br /><br />
-                                    • Remove them from your matches permanently
-                                    <br />
-                                    • Delete your existing chat conversation  
-                                    <br />
-                                    • Prevent them from seeing you in their matches
-                                    <br />
-                                    • Cannot be undone
                                   </AlertDialogDescription>
+                                  <div className="mt-2 text-sm text-muted-foreground">
+                                    <ul className="list-disc ml-4 space-y-1">
+                                      <li>Remove them from your matches permanently</li>
+                                      <li>Delete your existing chat conversation</li>
+                                      <li>Prevent them from seeing you in their matches</li>
+                                      <li>Cannot be undone</li>
+                                    </ul>
+                                  </div>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancel</AlertDialogCancel>
