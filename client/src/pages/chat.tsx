@@ -90,9 +90,9 @@ export default function Chat() {
   };
 
   return (
-    <div className="h-screen bg-white flex flex-col overflow-hidden relative">
+    <div className="h-screen bg-white overflow-hidden">
       {/* Header - Always visible at top */}
-      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 fixed top-0 left-0 right-0 z-10">
+      <div className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 h-16 flex-shrink-0">
         <Button variant="ghost" size="sm" asChild className="p-2">
           <Link href="/matches">
             <ArrowLeft className="w-5 h-5 text-gray-600" />
@@ -118,8 +118,8 @@ export default function Chat() {
         </div>
       </div>
       
-      {/* Messages Area - Scrollable with bottom padding for fixed input */}
-      <div className="absolute top-16 bottom-20 left-0 right-0 overflow-y-auto px-4 py-2">
+      {/* Messages Area - Scrollable between header and input */}
+      <div className="h-[calc(100vh-9rem)] overflow-y-auto px-4 py-2">
         {/* Conversation Starter */}
         {chat.suggestedTopic && (
           <div className="mb-6 p-4 bg-gray-50 rounded-2xl mx-auto max-w-sm text-center">
@@ -163,7 +163,7 @@ export default function Chat() {
       </div>
 
       {/* Input - Always visible at bottom */}
-      <div className="fixed bottom-0 left-0 right-0 px-4 py-3 bg-white border-t border-gray-200 z-20">
+      <div className="px-4 py-3 bg-white border-t border-gray-200 h-16 flex-shrink-0">
         <form onSubmit={handleSendMessage} className="flex items-center gap-3">
           <div className="flex-1 relative">
             <Input
