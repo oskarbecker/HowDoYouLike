@@ -311,6 +311,11 @@ class AIUsersService {
     }
     return shuffled;
   }
+
+  // Method to generate ratings for existing AI users that don't have any yet
+  async generateRatingsForExistingAIUser(userId: string): Promise<void> {
+    return this.generateAIUserRatings(userId);
+  }
 }
 
 export const aiUsersService = new AIUsersService();

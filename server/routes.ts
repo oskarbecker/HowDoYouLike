@@ -1466,6 +1466,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "User not found" });
       }
 
+      // Ensure AI users have ratings for conversation starters
+      if (otherUser.isAI) {
+        const existingRatings = await storage.getUserRatingsForUser(otherUserId);
+        if (existingRatings.length === 0) {
+          console.log(`Generating ratings for AI user ${otherUser.firstName}...`);
+          await aiUsersService.generateRatingsForExistingAIUser(otherUserId);
+        }
+      }
+
       // Get rating data for conversation starter
       const [currentUserRatings, otherUserRatings] = await Promise.all([
         storage.getUserRatingsForUser(userId),
@@ -1490,7 +1499,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // Generate conversation starter
+      console.log(`Found ${commonItems.length} common items between ${currentUser.firstName} and ${otherUser.firstName}`);
+      if (commonItems.length > 0) {
+        console.log('Common items:', commonItems.map(item => `${item.name} (${item.userRating} vs ${item.matchRating})`));
+      }
       const suggestedTopic = generateConversationStarter(currentUser, otherUser, commonItems);
+      console.log(`Generated conversation starter: "${suggestedTopic}"`);
 
       // Create new chat
       const chatData = insertChatSchema.parse({
