@@ -41,10 +41,31 @@ async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
       const results = await Promise.all(
         data.query.search.map(async (result: any) => {
           const imageUrl = await fetchWikipediaImage(result.title);
+          
+          // Get better description from page extract
+          let description = result.snippet?.replace(/<[^>]*>/g, '') || '';
+          
+          // Try to get a better description from Wikipedia page extract
+          try {
+            const pageInfo = await fetch(
+              `https://en.wikipedia.org/w/api.php?action=query&format=json&titles=${encodeURIComponent(result.title)}&prop=extracts&exintro&explaintext&exsentences=3&origin=*`
+            );
+            if (pageInfo.ok) {
+              const pageData = await pageInfo.json();
+              const pages = Object.values(pageData.query?.pages || {}) as any[];
+              const page = pages[0];
+              if (page?.extract) {
+                description = page.extract.trim();
+              }
+            }
+          } catch (error) {
+            console.log('Failed to get better description for:', result.title);
+          }
+          
           return {
             id: `wikipedia-${result.pageid}`,
             title: result.title,
-            description: result.snippet?.replace(/<[^>]*>/g, '') || '', // Remove HTML tags
+            description,
             imageUrl,
             wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(result.title.replace(/ /g, '_'))}`
           };
