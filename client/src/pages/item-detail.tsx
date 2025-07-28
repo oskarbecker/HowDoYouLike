@@ -400,8 +400,8 @@ export default function ItemDetail() {
                 </div>
               </div>
 
-              {/* Description/Wikipedia Content */}
-              {(item.description && item.description !== 'Wikipedia article') && (
+              {/* Description/Wikipedia Content - Only for non-user items */}
+              {!item.isUser && (item.description && item.description !== 'Wikipedia article') && (
                 <div className="bg-white border rounded-lg p-6">
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
                   <div className="prose prose-gray max-w-none">
@@ -426,8 +426,8 @@ export default function ItemDetail() {
                 </div>
               )}
               
-              {/* Fallback Wikipedia Content - only if no description */}
-              {(!item.description || item.description === 'Wikipedia article') && wikipediaContent && (
+              {/* Fallback Wikipedia Content - only if no description and not a user item */}
+              {!item.isUser && (!item.description || item.description === 'Wikipedia article') && wikipediaContent && (
                 <div className="bg-white border rounded-lg p-6">
                   <h3 className="text-xl font-semibold text-gray-900 mb-4">About {item.name}</h3>
                   <div className="prose prose-gray max-w-none">
