@@ -163,7 +163,7 @@ export default function Chat() {
       </div>
 
       {/* Input - Always visible at bottom */}
-      <div className="absolute bottom-0 left-0 right-0 px-4 py-3 bg-white border-t border-gray-200 z-20">
+      <div className="fixed bottom-0 left-0 right-0 px-4 py-3 bg-white border-t border-gray-200 z-20">
         <form onSubmit={handleSendMessage} className="flex items-center gap-3">
           <div className="flex-1 relative">
             <Input
