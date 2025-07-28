@@ -97,22 +97,22 @@ const AI_USER_PROFILES = [
 class AIUsersService {
   async ensureAIUsersExist(): Promise<void> {
     const existingAIUsers = await storage.getAIUsers();
+    const existingUsernames = new Set(
+      existingAIUsers
+        .filter(u => u.firstName && u.lastName)
+        .map(u => `${u.firstName!.toLowerCase()}-${u.lastName!.toLowerCase()}`)
+    );
     
-    if (existingAIUsers.length < AI_USER_PROFILES.length) {
-      console.log(`Creating ${AI_USER_PROFILES.length - existingAIUsers.length} AI users...`);
+    for (const profile of AI_USER_PROFILES) {
+      const profileKey = `${profile.firstName.toLowerCase()}-${profile.lastName.toLowerCase()}`;
       
-      for (const profile of AI_USER_PROFILES) {
-        // Check if this AI user already exists by name
-        const existingUser = existingAIUsers.find(u => 
-          u.firstName === profile.firstName && u.lastName === profile.lastName
-        );
-        
-        if (!existingUser) {
-          try {
-            await this.createAIUser(profile);
-          } catch (error) {
-            console.error(`Failed to create AI user ${profile.firstName} ${profile.lastName}:`, error);
-          }
+      if (!existingUsernames.has(profileKey)) {
+        try {
+          console.log(`Creating AI user: ${profile.firstName} ${profile.lastName}`);
+          await this.createAIUser(profile);
+          existingUsernames.add(profileKey); // Prevent duplicate creation in same run
+        } catch (error) {
+          console.error(`Failed to create AI user ${profile.firstName} ${profile.lastName}:`, error);
         }
       }
     }
@@ -147,14 +147,8 @@ class AIUsersService {
     // Create the AI user
     const user = await storage.upsertUser(userData);
     
-    // Create user item for AI user
-    await storage.createItem({
-      name: `${profile.firstName} ${profile.lastName}`,
-      description: profile.bio,
-      imageUrl: profile.profileImageUrl,
-      isUser: true,
-      userId: user.id
-    });
+    // The upsertUser method in storage automatically creates user items
+    // so we don't need to create it manually here anymore
 
     // Generate some ratings for the AI user to enable conversation starters
     await this.generateAIUserRatings(user.id);
