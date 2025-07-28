@@ -741,6 +741,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get user location data for user items (if privacy allows)
       let userLocation: string | undefined = undefined;
       let showLocation: boolean | undefined = undefined;
+      let isAI: boolean | undefined = undefined;
       if (item.isUser && item.userId) {
         const userProfile = await storage.getUser(item.userId);
         if (userProfile) {
@@ -748,6 +749,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (showLocation && userProfile.location) {
             userLocation = userProfile.location;
           }
+          isAI = userProfile.isAI || false;
         }
       }
       
@@ -760,7 +762,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFollowing,
         followerCount,
         userLocation,
-        showLocation
+        showLocation,
+        isAI
       };
 
       res.json(itemWithRating);
@@ -854,6 +857,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get user location data for user items (if privacy allows)
       let userLocation: string | undefined = undefined;
       let showLocation: boolean | undefined = undefined;
+      let isAI: boolean | undefined = undefined;
       if (updatedItem.isUser && updatedItem.userId) {
         const userProfile = await storage.getUser(updatedItem.userId);
         if (userProfile) {
@@ -861,6 +865,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (showLocation && userProfile.location) {
             userLocation = userProfile.location;
           }
+          isAI = userProfile.isAI || false;
         }
       }
 
@@ -873,7 +878,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isFollowing,
         followerCount,
         userLocation,
-        showLocation
+        showLocation,
+        isAI
       };
 
       res.json(response);
