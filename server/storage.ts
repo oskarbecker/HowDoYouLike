@@ -584,7 +584,16 @@ export class DatabaseStorage implements IStorage {
           firstName: userName.split(' ')[0],
           lastName: userName.split(' ')[1],
           email: `${userId}@trial.com`,
+          dateOfBirth: null,
           profileImageUrl: null,
+          gender: null,
+          lookingFor: 'everyone',
+          location: null,
+          latitude: null,
+          longitude: null,
+          distanceLimit: 50,
+          minAge: 18,
+          maxAge: 100,
           createdAt: new Date(),
           updatedAt: new Date()
         };
