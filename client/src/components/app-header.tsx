@@ -40,14 +40,15 @@ export function AppHeader() {
   // Handle heart click
   const handleHeartClick = (e: React.MouseEvent) => {
     const currentCount = currentUser?.ratedItemsCount || 0;
-    const isAtMaxProgress = currentCount >= 25 && (currentCount % 25) === 0;
+    const progressInCycle = currentCount % 25;
+    const isAtMaxProgress = progressInCycle === 0 && currentCount >= 25;
     
     if (isAtMaxProgress) {
+      // At 100% - reset and generate new matches
       e.preventDefault();
       resetProgressMutation.mutate();
-    } else {
-      // Navigation handled by Link component
     }
+    // Always allow navigation to matches page (handled by Link component)
   };
 
   return (
@@ -135,25 +136,20 @@ export function AppHeader() {
                   >
                     <Heart className="w-10 h-10 text-red-500 fill-current" style={{ transform: `translateY(-${100 - ((currentUser.ratedItemsCount || 0) % 25) / 25 * 100}%)` }} />
                   </div>
-                  {/* Percentage or badge inside heart */}
+                  {/* Percentage display inside heart */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) >= 25 ? (
-                      <span className="text-xs font-bold text-white bg-red-500 rounded-full w-4 h-4 flex items-center justify-center leading-none">
-                        5
-                      </span>
-                    ) : (
-                      <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                        {Math.round(((currentUser.ratedItemsCount || 0) % 25) / 25 * 100)}%
-                      </span>
-                    )}
+                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                      {Math.round(((currentUser.ratedItemsCount || 0) % 25) / 25 * 100)}%
+                    </span>
                   </div>
                   
-                  {/* Achievement Badge - appears when 100% is reached */}
-                  {Math.min(100, ((currentUser.ratedItemsCount || 0) / 25) * 100) >= 100 && (
+                  {/* "5" Badge - appears when heart reaches 100% */}
+                  {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) >= 25 && (
                     <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
                       <span className="text-xs font-bold text-white">5</span>
                     </div>
                   )}
+
                 </div>
               </Link>
             ) : null}
