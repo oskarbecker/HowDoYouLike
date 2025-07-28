@@ -165,7 +165,7 @@ export default function Chat() {
               )}
               {otherUser.showLocation && otherUser.location && (
                 <span className="flex items-center gap-1">
-                  📍 {otherUser.location}
+                  {otherUser.location}
                 </span>
               )}
             </div>
