@@ -1818,11 +1818,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         message: `Successfully cleaned up ${result.deletedCount} unverified users`,
         deletedCount: result.deletedCount,
-        userIds: result.userIds
+        userIds: result.userIds,
+        // Add cache invalidation hint for frontend
+        invalidateCache: true
       });
     } catch (error) {
       console.error("Error during cleanup:", error);
       res.status(500).json({ message: "Failed to cleanup unverified users" });
+    }
+  });
+
+  app.post("/api/admin/clear-cache", async (req, res) => {
+    try {
+      // This endpoint signals frontend to clear all caches
+      res.json({
+        message: "Cache clear signal sent",
+        timestamp: new Date().toISOString(),
+        clearAll: true
+      });
+    } catch (error) {
+      console.error("Error sending cache clear signal:", error);
+      res.status(500).json({ message: "Failed to send cache clear signal" });
     }
   });
 
@@ -1859,7 +1875,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const success = await storage.cleanupUserData(userId);
       
       if (success) {
-        res.json({ message: "User and all associated data deleted successfully" });
+        res.json({ 
+          message: "User and all associated data deleted successfully",
+          // Add cache invalidation hint for frontend
+          invalidateCache: true
+        });
       } else {
         res.status(500).json({ message: "Failed to delete user data" });
       }

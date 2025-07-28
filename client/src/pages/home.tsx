@@ -116,12 +116,22 @@ export default function Home() {
     },
   });
 
+  const clearAllCaches = async () => {
+    // Force clear ALL cached data
+    queryClient.clear();
+    // Force refetch all data
+    window.location.reload();
+  };
+
   const getRandomItems = async () => {
     // Clear any existing search and filters to show fresh random items
     setSearchQuery("");
     setCombinedFilter("all-recent");
     setFilterRating("all");
     setSortBy("recent");
+    
+    // Force clear all cached items data to avoid stale data
+    queryClient.removeQueries({ queryKey: ["/api/items"] });
     
     // Fetch new random items from API
     const response = await fetch('/api/items?random=10');
@@ -312,6 +322,16 @@ export default function Home() {
               >
                 <Scan className="w-4 h-4" />
                 <span className="hidden sm:inline">Scan</span>
+              </Button>
+
+              {/* Temporary refresh button to clear cache */}
+              <Button 
+                onClick={clearAllCaches}
+                variant="outline"
+                className="flex items-center gap-2 px-2 py-2"
+                title="Refresh Data"
+              >
+                ↻
               </Button>
               
               {/* Three Dots Menu Button */}
