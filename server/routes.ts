@@ -982,7 +982,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (isBlockedByUser) continue;
         
         // Filter by distance if user has valid coordinates and distance limit is not worldwide
-        if (currentUser.latitude && currentUser.longitude && currentUser.distanceLimit !== 999999) {
+        if (currentUser.latitude && currentUser.longitude && currentUser.distanceLimit && currentUser.distanceLimit !== 999999) {
           // Skip users without valid coordinates
           if (!user.latitude || !user.longitude) {
             continue;
