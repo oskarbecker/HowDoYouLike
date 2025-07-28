@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useRoute } from 'wouter';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiRequest } from '@/lib/queryClient';
-
 import { User, Send, ArrowLeft } from 'lucide-react';
 import { Link } from 'wouter';
 import { useCurrentUser } from '@/hooks/use-current-user';
@@ -52,12 +51,10 @@ export default function Chat() {
 
   if (chatLoading || messagesLoading) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="container mx-auto px-4 py-4 max-w-4xl">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-slate-600">Loading chat...</p>
-          </div>
+      <div className="h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading chat...</p>
         </div>
       </div>
     );
@@ -65,17 +62,15 @@ export default function Chat() {
 
   if (!chat || !currentUser) {
     return (
-      <div className="min-h-screen bg-slate-50">
-        <div className="container mx-auto px-4 py-4 max-w-4xl">
-          <Card>
-            <CardContent className="text-center py-12">
-              <p className="text-slate-600">Chat not found.</p>
-              <Button asChild className="mt-4">
-                <Link href="/matches">Back to Matches</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="h-screen bg-white flex items-center justify-center">
+        <Card>
+          <CardContent className="text-center py-12">
+            <p className="text-gray-600">Chat not found.</p>
+            <Button asChild className="mt-4">
+              <Link href="/matches">Back to Matches</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
@@ -91,7 +86,7 @@ export default function Chat() {
 
   return (
     <div className="h-screen bg-white flex flex-col">
-      {/* Fixed Header - Always Visible */}
+      {/* HEADER - ALWAYS VISIBLE */}
       <header className="bg-white border-b border-gray-200 p-4 flex-shrink-0">
         <div className="flex items-center gap-3">
           <Button 
@@ -125,7 +120,7 @@ export default function Chat() {
         </div>
       </header>
 
-      {/* Scrollable Messages Area */}
+      {/* MESSAGES - SCROLLABLE AREA */}
       <main className="flex-1 overflow-y-auto p-4">
         <div className="max-w-2xl mx-auto space-y-4">
           
@@ -180,7 +175,7 @@ export default function Chat() {
         </div>
       </main>
 
-      {/* Fixed Input Bar - Always Visible */}
+      {/* INPUT BAR - ALWAYS VISIBLE */}
       <footer className="bg-white border-t border-gray-200 p-4 flex-shrink-0">
         <form onSubmit={handleSendMessage} className="max-w-2xl mx-auto">
           <div className="flex gap-3 items-center">
