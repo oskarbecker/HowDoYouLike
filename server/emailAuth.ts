@@ -56,8 +56,8 @@ export const generateResetToken = (): string => {
 export const sendVerificationEmail = async (email: string, token: string): Promise<void> => {
   const transporter = createEmailTransporter();
   
-  // Use the Replit domain if APP_URL is not set
-  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` || 'http://localhost:5000';
+  // Use custom domain for production URLs
+  const baseUrl = process.env.APP_URL || 'https://www.howdoyoulike.net';
   const verificationUrl = `${baseUrl}/verify-email?token=${token}`;
   
   const mailOptions = {
@@ -89,8 +89,8 @@ export const sendVerificationEmail = async (email: string, token: string): Promi
 export const sendPasswordResetEmail = async (email: string, token: string): Promise<void> => {
   const transporter = createEmailTransporter();
   
-  // Use the Replit domain if APP_URL is not set
-  const baseUrl = process.env.APP_URL || `https://${process.env.REPLIT_DOMAINS?.split(',')[0]}` || 'http://localhost:5000';
+  // Use custom domain for production URLs
+  const baseUrl = process.env.APP_URL || 'https://www.howdoyoulike.net';
   const resetUrl = `${baseUrl}/reset-password?token=${token}`;
   
   const mailOptions = {
