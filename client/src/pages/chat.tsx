@@ -12,6 +12,7 @@ import { queryClient } from '@/lib/queryClient';
 import type { ChatWithUsers, ChatMessage } from '@shared/schema';
 
 export default function Chat() {
+  console.log('NEW CHAT COMPONENT LOADING');
   const [, params] = useRoute('/chat/:chatId');
   const chatId = params?.chatId;
   const { user: currentUser } = useCurrentUser();
