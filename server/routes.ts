@@ -1421,6 +1421,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Generate conversation starter based on rating similarities
   function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[]): string {
+    // For AI users, always provide engaging conversation starters
+    if (otherUser.isAI) {
+      const aiTopics = [
+        "Hi! I'm curious about your experiences here. What's been the most interesting thing you've discovered recently?",
+        "Hey there! I'd love to hear what kind of things you're passionate about. What gets you excited?",
+        "Hi! I noticed you're into exploring new things too. What's your favorite way to spend a weekend?",
+        "Hello! What's something you've been wanting to try but haven't had the chance to yet?",
+        "Hey! I'm always looking for new recommendations. What's something you think everyone should experience at least once?",
+        "Hi there! What's been the highlight of your week so far?",
+        "Hello! I'd love to know more about what makes you tick. What's your idea of a perfect day?",
+        "Hey! What's something you've learned recently that surprised you?",
+        "Hi! I'm curious - if you could have dinner with anyone, who would it be and why?",
+        "Hello there! What's a skill you'd love to master if you had unlimited time?"
+      ];
+      
+      return aiTopics[Math.floor(Math.random() * aiTopics.length)];
+    }
+    
+    // For real users, use rating-based logic
     if (commonItems.length === 0) return "Hi! I noticed we're both active on this app. What's been your favorite discovery so far?";
     
     const similarItems = commonItems.filter(item => Math.abs(item.userRating - item.matchRating) <= 1);
