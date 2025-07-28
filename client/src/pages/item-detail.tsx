@@ -266,7 +266,6 @@ export default function ItemDetail() {
                   
                   {item.isUser && item.userLocation && item.showLocation !== false && (
                     <p className="text-sm text-slate-500 mb-4 flex items-center">
-                      <span className="mr-2">📍</span>
                       {item.userLocation}
                     </p>
                   )}
