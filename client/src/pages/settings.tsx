@@ -181,11 +181,23 @@ export default function Settings() {
 
   // Check if profile is complete (real-time check)
   const isCurrentProfileComplete = () => {
-    return firstName.trim() && 
+    const complete = firstName.trim() && 
            lastName.trim() && 
            dateOfBirth &&
            gender && 
            location.trim();
+    
+    // Debug logging to understand what's missing
+    console.log('Profile completion check:', {
+      firstName: !!firstName.trim(),
+      lastName: !!lastName.trim(),
+      dateOfBirth: !!dateOfBirth,
+      gender: !!gender,
+      location: !!location.trim(),
+      complete
+    });
+    
+    return complete;
   };
 
   // Search for location suggestions
