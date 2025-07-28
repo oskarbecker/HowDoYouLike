@@ -187,6 +187,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Fight Club Poster Fix**: Updated Fight Club item with correct Wikipedia poster image URL for proper display
 ✓ **Item Information Restoration**: Added descriptions back to main page cards for non-user items, showing 2 lines on desktop and 3 lines on mobile
 ✓ **Location Display Cleanup**: Removed location pin icons from user profiles, showing plain text location for cleaner appearance
+✓ **Wikipedia Filter Enhancement (July 2025)**: Added filtering to exclude disambiguation pages, list pages, and generic link sites from search results
+✓ **Database Cleanup**: Removed existing disambiguation and list items from database for cleaner content discovery
 
 ## System Architecture
 

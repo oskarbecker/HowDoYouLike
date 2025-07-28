@@ -38,8 +38,19 @@ async function searchWikipedia(query: string, maxResults = 10): Promise<any[]> {
     const data = await response.json();
     
     if (data.query && data.query.search) {
+      // Filter out disambiguation pages and link sites
+      const filteredResults = data.query.search.filter((result: any) => {
+        const title = result.title?.toLowerCase() || '';
+        return !title.includes('(disambiguation)') && 
+               !title.includes('disambiguation') &&
+               !title.includes('list of') &&
+               !title.includes('category:') &&
+               !title.includes('template:') &&
+               !result.snippet?.toLowerCase().includes('may refer to');
+      });
+      
       const results = await Promise.all(
-        data.query.search.map(async (result: any) => {
+        filteredResults.map(async (result: any) => {
           const imageUrl = await fetchWikipediaImage(result.title);
           
           // Get better description from page extract
