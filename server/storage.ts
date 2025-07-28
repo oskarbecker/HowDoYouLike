@@ -492,20 +492,69 @@ export class DatabaseStorage implements IStorage {
 
   // Combined operations
   async getItemsWithRatings(userId: string): Promise<ItemWithRating[]> {
-    const allItems = await this.getItems();
+    // Optimized query: Get all data in fewer database calls
+    const [allItems, allUserRatings, allUserToUserRatings, allFollows, allUsers] = await Promise.all([
+      this.getItems(),
+      db.select().from(userRatings),
+      db.select().from(userToUserRatings),
+      db.select().from(follows),
+      db.select().from(users)
+    ]);
+
+    // Create lookup maps for O(1) access
+    const userRatingsMap = new Map<string, UserRating>();
+    const userToUserRatingsMap = new Map<string, UserToUserRating>();
+    const allRatingsMap = new Map<number, UserRating[]>();
+    const userToUserAllRatingsMap = new Map<string, UserToUserRating[]>();
+    const followsMap = new Map<string, boolean>();
+    const usersMap = new Map<string, User>();
+
+    // Build rating maps
+    allUserRatings.forEach(rating => {
+      const key = `${rating.userId}-${rating.itemId}`;
+      userRatingsMap.set(key, rating);
+      
+      if (!allRatingsMap.has(rating.itemId)) {
+        allRatingsMap.set(rating.itemId, []);
+      }
+      allRatingsMap.get(rating.itemId).push(rating);
+    });
+
+    allUserToUserRatings.forEach(rating => {
+      const key = `${rating.raterId}-${rating.ratedUserId}`;
+      userToUserRatingsMap.set(key, rating);
+      
+      if (!userToUserAllRatingsMap.has(rating.ratedUserId)) {
+        userToUserAllRatingsMap.set(rating.ratedUserId, []);
+      }
+      userToUserAllRatingsMap.get(rating.ratedUserId).push(rating);
+    });
+
+    // Build follows and users maps
+    allFollows.forEach(follow => {
+      const key = `${follow.followerId}-${follow.followedItemId}`;
+      followsMap.set(key, true);
+    });
+
+    allUsers.forEach(user => {
+      usersMap.set(user.id, user);
+    });
+
+    // Process items with cached data
     const itemsWithRatings: ItemWithRating[] = [];
 
     for (const item of allItems) {
-      let userRating: any = undefined;
+      let userRating: UserRating | undefined = undefined;
       let averageRating: number | undefined = undefined;
       let totalRatings = 0;
       
       if (item.isUser && item.userId) {
         // For user items, use user-to-user ratings
-        const userToUserRating = await this.getUserToUserRating(userId, item.userId);
+        const userToUserRating = userToUserRatingsMap.get(`${userId}-${item.userId}`);
         if (userToUserRating) {
           userRating = {
             id: userToUserRating.id,
+            userId: userId,
             itemId: item.id,
             rating: userToUserRating.rating,
             createdAt: userToUserRating.createdAt,
@@ -514,37 +563,33 @@ export class DatabaseStorage implements IStorage {
         }
         
         // Get all user-to-user ratings for this user item to calculate average
-        const allUserRatings = await this.getUserRatingsReceived(item.userId);
+        const allUserRatings = userToUserAllRatingsMap.get(item.userId) || [];
         if (allUserRatings.length > 0) {
-          const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          const sum = allUserRatings.reduce((acc: number, rating: UserToUserRating) => acc + rating.rating, 0);
           averageRating = sum / allUserRatings.length;
           totalRatings = allUserRatings.length;
         }
       } else {
         // For regular items, use regular ratings
-        userRating = await this.getUserRating(userId, item.id);
+        userRating = userRatingsMap.get(`${userId}-${item.id}`);
         
-        const allRatings = await db
-          .select()
-          .from(userRatings)
-          .where(eq(userRatings.itemId, item.id));
-        
+        const allRatings = allRatingsMap.get(item.id) || [];
         if (allRatings.length > 0) {
-          const sum = allRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          const sum = allRatings.reduce((acc: number, rating: UserRating) => acc + rating.rating, 0);
           averageRating = sum / allRatings.length;
           totalRatings = allRatings.length;
         }
       }
 
-      const isFollowing = await this.isUserFollowing(userId, item.id);
-      const followerCount = await this.getFollowerCount(item.id);
+      const isFollowing = followsMap.has(`${userId}-${item.id}`);
+      const followerCount = allFollows.filter(f => f.followedItemId === item.id).length;
 
       // Get user location data for user items (if privacy allows)
       let userLocation: string | undefined = undefined;
       let showLocation: boolean | undefined = undefined;
       let isAI: boolean | undefined = undefined;
       if (item.isUser && item.userId) {
-        const userProfile = await this.getUser(item.userId);
+        const userProfile = usersMap.get(item.userId);
         if (userProfile) {
           showLocation = userProfile.showLocation !== false; // Default to true if undefined
           if (showLocation && userProfile.location) {

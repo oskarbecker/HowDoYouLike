@@ -613,7 +613,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get all items with user ratings
+  // Get all items with user ratings (optimized with caching)
   app.get("/api/items", isAuthenticated, async (req: any, res) => {
     try {
       const userId = getUserIdFromRequest(req);
@@ -621,6 +621,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const sort = req.query.sort as string;
       const search = req.query.search as string;
       const random = req.query.random === 'true';
+
+      // Set cache headers for better performance
+      res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+      res.set('ETag', `"items-${userId}-${Date.now()}"`.slice(0, 32));
 
       let items;
       
