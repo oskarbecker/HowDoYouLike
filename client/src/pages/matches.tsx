@@ -183,7 +183,7 @@ export default function Matches() {
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <div className="flex gap-6 justify-center overflow-x-auto pb-4 pt-2 px-4">
+            <div className="flex gap-6 justify-start overflow-x-auto scrollbar-hide pb-4 pt-2 px-8 max-w-full">
               {newMatches.map((match) => (
                 <div key={match.id} onClick={() => handleMatchClick(match.id)} className="flex-shrink-0 text-center cursor-pointer hover:transform hover:scale-105 transition-all duration-200">
                   {/* Profile Picture */}
