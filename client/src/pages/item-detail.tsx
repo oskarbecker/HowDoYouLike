@@ -168,9 +168,16 @@ export default function ItemDetail() {
             <div className="p-6 space-y-6">
               <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
                 <div className="flex-1">
-                  <CardTitle className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
-                    {item.name}
-                  </CardTitle>
+                  <div className="flex items-center space-x-3 mb-2">
+                    <CardTitle className="text-2xl lg:text-3xl font-bold text-gray-900">
+                      {item.name}
+                    </CardTitle>
+                    {item.isUser && (
+                      <Badge variant="secondary">
+                        User
+                      </Badge>
+                    )}
+                  </div>
                   {item.description && item.description !== 'Wikipedia article' && (
                     <p className="text-gray-600 text-base lg:text-lg mb-4">
                       {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
@@ -179,12 +186,6 @@ export default function ItemDetail() {
                 </div>
                 
                 <div className="flex flex-col items-start lg:items-end space-y-2 w-full lg:w-auto">
-                  {item.isUser && (
-                    <Badge variant="secondary">
-                      User
-                    </Badge>
-                  )}
-                  
                   {/* Statistics and Actions */}
                   <div className="w-full">
                     {/* Stats Row for Mobile, Column for Desktop */}
