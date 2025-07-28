@@ -181,7 +181,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Heart Progress System Fix (July 2025)**: Fixed getUserRatedItemsCount to return actual total instead of modulo value, allowing heart to properly display 100% at completion
 ✓ **AI User Location Fix (July 2025)**: Updated AI user profiles to be located near Frankfurt, Germany to match user's location preferences and enable proper matching
 ✓ **AI User Profile Fix (July 2025)**: Fixed broken AI user images by replacing non-working Unsplash URLs with reliable RandomUser.me portraits
-✓ **AI Conversation Starters (July 2025)**: AI users now always get engaging conversation topics regardless of shared ratings, with 10 diverse conversation starters
+✓ **User Rating-Based AI Conversation Starters (July 2025)**: AI conversation topics now generated based on real user's rating patterns - high ratings, low ratings, or rating behavior
 ✓ **Purple AI Badge Persistence**: Fixed AI user badges to remain purple after rating by properly including isAI field in API responses
 
 ## System Architecture

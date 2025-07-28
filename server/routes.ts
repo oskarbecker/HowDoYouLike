@@ -1419,27 +1419,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Generate conversation starter based on rating similarities
-  function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[]): string {
-    // For AI users, always provide engaging conversation starters
-    if (otherUser.isAI) {
-      const aiTopics = [
-        "Hi! I'm curious about your experiences here. What's been the most interesting thing you've discovered recently?",
-        "Hey there! I'd love to hear what kind of things you're passionate about. What gets you excited?",
-        "Hi! I noticed you're into exploring new things too. What's your favorite way to spend a weekend?",
-        "Hello! What's something you've been wanting to try but haven't had the chance to yet?",
-        "Hey! I'm always looking for new recommendations. What's something you think everyone should experience at least once?",
-        "Hi there! What's been the highlight of your week so far?",
-        "Hello! I'd love to know more about what makes you tick. What's your idea of a perfect day?",
-        "Hey! What's something you've learned recently that surprised you?",
-        "Hi! I'm curious - if you could have dinner with anyone, who would it be and why?",
-        "Hello there! What's a skill you'd love to master if you had unlimited time?"
-      ];
+  // Generate conversation starter based on user's ratings
+  function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[], currentUserRatings: any[] = []): string {
+    // For AI users, base conversation starters on the real user's ratings
+    if (otherUser.isAI && currentUserRatings.length > 0) {
+      // Find highly rated items (8-10)
+      const highRatedItems = [];
+      const lowRatedItems = [];
       
-      return aiTopics[Math.floor(Math.random() * aiTopics.length)];
+      for (const rating of currentUserRatings) {
+        if (rating.rating >= 8) {
+          highRatedItems.push(rating);
+        } else if (rating.rating <= 3) {
+          lowRatedItems.push(rating);
+        }
+      }
+      
+      // Get item details for conversation starters
+      if (highRatedItems.length > 0) {
+        const randomHighRating = highRatedItems[Math.floor(Math.random() * highRatedItems.length)];
+        // We need to get the item name - let's return a generic high rating starter for now
+        return `Hi! I noticed you've been rating some things really highly. What's something you'd give a perfect 10 and why?`;
+      } else if (lowRatedItems.length > 0) {
+        return `Hi! I see you're not afraid to give low ratings when something doesn't impress you. What's something that really disappointed you recently?`;
+      } else {
+        // User has ratings but they're all middle range
+        return `Hi! I noticed you're pretty thoughtful with your ratings. What's your process for deciding how to rate something?`;
+      }
     }
     
-    // For real users, use rating-based logic
+    // For real users, use rating-based logic with shared items
     if (commonItems.length === 0) return "Hi! I noticed we're both active on this app. What's been your favorite discovery so far?";
     
     const similarItems = commonItems.filter(item => Math.abs(item.userRating - item.matchRating) <= 1);
@@ -1522,7 +1531,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (commonItems.length > 0) {
         console.log('Common items:', commonItems.map(item => `${item.name} (${item.userRating} vs ${item.matchRating})`));
       }
-      const suggestedTopic = generateConversationStarter(currentUser, otherUser, commonItems);
+      console.log(`User has ${currentUserRatings.length} total ratings`);
+      const suggestedTopic = generateConversationStarter(currentUser, otherUser, commonItems, currentUserRatings);
       console.log(`Generated conversation starter: "${suggestedTopic}"`);
 
       // Create new chat
