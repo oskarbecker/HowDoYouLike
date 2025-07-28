@@ -9,9 +9,12 @@ export function AppHeader() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const [, setLocation] = useLocation();
 
-  // Logo click for random items
-  const getRandomItems = () => {
-    queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+  // Logo click for cache refresh and random items
+  const clearAllCaches = () => {
+    // Force clear ALL cached data
+    queryClient.clear();
+    // Force refetch all data
+    window.location.reload();
   };
 
   // Reset progress and generate matches mutation
@@ -97,14 +100,13 @@ export function AppHeader() {
 
           {/* Logo - Absolutely Centered */}
           <div className="absolute left-1/2 transform -translate-x-1/2">
-            <Link href="/">
-              <img 
-                src={logoImage}
-                alt="HowDoYouLike"
-                className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-                title="Back to home"
-              />
-            </Link>
+            <img 
+              src={logoImage}
+              alt="HowDoYouLike"
+              className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
+              title="Refresh data and go to home"
+              onClick={clearAllCaches}
+            />
           </div>
 
           {/* Progress Heart - Right Side - Clickable */}

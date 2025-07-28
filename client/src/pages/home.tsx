@@ -324,15 +324,7 @@ export default function Home() {
                 <span className="hidden sm:inline">Scan</span>
               </Button>
 
-              {/* Temporary refresh button to clear cache */}
-              <Button 
-                onClick={clearAllCaches}
-                variant="outline"
-                className="flex items-center gap-2 px-2 py-2"
-                title="Refresh Data"
-              >
-                ↻
-              </Button>
+
               
               {/* Three Dots Menu Button */}
               <DropdownMenu>
