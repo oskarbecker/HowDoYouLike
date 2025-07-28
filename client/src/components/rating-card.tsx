@@ -175,11 +175,6 @@ export function RatingCard({ item }: RatingCardProps) {
                   {item.name}
                 </h3>
               </Link>
-              {item.description && item.description !== 'Wikipedia article' && (
-                <p className="text-sm text-slate-600 mb-3">
-                  {item.description.split('.')[0] + (item.description.includes('.') ? '.' : '')}
-                </p>
-              )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
               )}

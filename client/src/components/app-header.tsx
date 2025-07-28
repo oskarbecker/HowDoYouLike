@@ -9,8 +9,11 @@ export function AppHeader() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const [, setLocation] = useLocation();
 
-  // Logo click for navigation to home
+  // Logo click for navigation to home and refresh
   const handleLogoClick = () => {
+    // Clear all cached data
+    queryClient.clear();
+    // Navigate to home page
     setLocation('/');
   };
 
@@ -101,7 +104,7 @@ export function AppHeader() {
               src={logoImage}
               alt="HowDoYouLike"
               className="h-10 cursor-pointer hover:opacity-80 transition-opacity"
-              title="Back to home"
+              title="Refresh and go to home"
               onClick={handleLogoClick}
             />
           </div>
