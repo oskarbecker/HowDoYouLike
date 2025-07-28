@@ -428,7 +428,7 @@ export default function Settings() {
               Location & Distance
             </h3>
             <p className="text-sm text-gray-500 mb-4">
-              Set your location and preferred maximum distance for matches.
+              Set your location and preferred maximum distance for matches. Location will be validated to ensure accurate distance calculations.
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -438,7 +438,7 @@ export default function Settings() {
                   id="location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Enter your city or location"
+                  placeholder="Enter your city or location (e.g. London, UK)"
                   className="w-full"
                 />
               </div>

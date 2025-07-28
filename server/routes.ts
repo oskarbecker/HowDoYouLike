@@ -17,6 +17,7 @@ import {
 import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
 import { WikipediaService } from "./wikipedia-service";
+import { GeocodingService } from "./geocoding-service";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -197,6 +198,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       if (location !== undefined) {
         updateData.location = location.trim();
+        
+        // Geocode the location to get coordinates
+        if (location.trim()) {
+          try {
+            const geocodeResult = await GeocodingService.geocodeLocation(location.trim());
+            if (geocodeResult.isValid) {
+              updateData.latitude = geocodeResult.latitude;
+              updateData.longitude = geocodeResult.longitude;
+              // Update location with the standardized name from geocoding
+              updateData.location = geocodeResult.displayName;
+            } else {
+              return res.status(400).json({ 
+                message: "Location not found. Please enter a valid city, country, or address." 
+              });
+            }
+          } catch (error) {
+            console.error("Geocoding error:", error);
+            return res.status(400).json({ 
+              message: "Unable to validate location. Please check your internet connection and try again." 
+            });
+          }
+        }
       }
       if (distanceLimit !== undefined) {
         updateData.distanceLimit = distanceLimit;
@@ -942,6 +965,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const isBlockedByUser = await storage.isUserBlocked(user.id, userId);
         if (isBlockedByUser) continue;
         
+        // Filter by distance if user has valid coordinates and distance limit is not worldwide
+        if (currentUser.latitude && currentUser.longitude && currentUser.distanceLimit !== 999999) {
+          // Skip users without valid coordinates
+          if (!user.latitude || !user.longitude) {
+            continue;
+          }
+          
+          // Calculate distance between users
+          const distance = GeocodingService.calculateDistance(
+            currentUser.latitude,
+            currentUser.longitude,
+            user.latitude,
+            user.longitude
+          );
+          
+          // Skip if user is beyond distance limit
+          if (distance > currentUser.distanceLimit) {
+            continue;
+          }
+        }
+        
         eligibleUsers.push(user);
       }
       
@@ -1104,7 +1148,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ];
         
         // Use userId hash to create consistent but different match sets each reset cycle
-        const userIdHash = userId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+        const userIdHash = userId.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0);
         const timeBasedSeed = Math.floor(Date.now() / (1000 * 60 * 5)); // Changes every 5 minutes
         const combinedSeed = userIdHash + timeBasedSeed;
         
