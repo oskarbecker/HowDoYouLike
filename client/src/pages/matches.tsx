@@ -167,9 +167,9 @@ export default function Matches() {
 
         {/* New Matches - Horizontal Layout */}
         {newMatches && newMatches.length > 0 && (
-          <div className="mb-6 text-center">
-            <div className="flex items-center justify-center gap-2 mb-3">
-              <h2 className="text-xl font-semibold text-slate-900">New Matches</h2>
+          <div className="mb-6">
+            <div className="flex items-center gap-2 mb-3 px-6">
+              <h2 className="text-lg font-semibold text-slate-900">New Matches</h2>
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
