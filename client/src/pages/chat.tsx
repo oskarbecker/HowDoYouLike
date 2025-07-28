@@ -186,19 +186,19 @@ export default function Chat() {
         <div className="max-w-2xl mx-auto space-y-4">
           
           {/* Conversation Starter */}
-          {chat.suggestedTopic && (
+          {otherUser.isAI && (
             <div className="text-center mb-8">
               <div className="inline-block bg-blue-50 rounded-lg p-4 max-w-sm">
                 <div className="text-2xl mb-2">💬</div>
                 <p className="text-sm text-blue-800 leading-relaxed">
-                  {chat.suggestedTopic}
+                  Hi! What's something you've discovered recently that really excited you?
                 </p>
               </div>
             </div>
           )}
 
           {/* Messages */}
-          {messages?.length === 0 && !chat.suggestedTopic ? (
+          {messages?.length === 0 && !otherUser.isAI ? (
             <div className="text-center py-16">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <User className="w-8 h-8 text-gray-400" />
