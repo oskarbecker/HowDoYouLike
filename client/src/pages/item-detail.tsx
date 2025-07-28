@@ -452,24 +452,18 @@ export default function ItemDetail() {
                 </div>
               )}
 
-              {/* Item Info */}
-              <div className="bg-white border rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">Item Information</h3>
-                <div className="space-y-2 text-sm text-gray-600">
-                  <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
-                  {item.isUser && (
-                    <>
-                      <p><span className="font-medium">Type:</span> User Profile</p>
-                      {userProfileData && userProfileData.showLocation !== false && userProfileData.location && (
-                        <p><span className="font-medium">Location:</span> {userProfileData.location}</p>
-                      )}
-                    </>
-                  )}
-                  {!item.isUser && item.wikipediaUrl && (
-                    <p><span className="font-medium">Source:</span> Wikipedia</p>
-                  )}
+              {/* Item Info - Only for non-user items */}
+              {!item.isUser && (
+                <div className="bg-white border rounded-lg p-6">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">Item Information</h3>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <p><span className="font-medium">Added:</span> {new Date(item.createdAt).toLocaleDateString()}</p>
+                    {item.wikipediaUrl && (
+                      <p><span className="font-medium">Source:</span> Wikipedia</p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           </CardContent>
         </Card>
