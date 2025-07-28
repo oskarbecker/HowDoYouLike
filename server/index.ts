@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { storage } from "./storage";
 
 const app = express();
 app.use(express.json());
@@ -67,5 +68,36 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    
+    // Start cleanup job for unverified users
+    startCleanupJob();
   });
+
+  // Cleanup job for unverified users
+  function startCleanupJob() {
+    // Run cleanup every 6 hours
+    const CLEANUP_INTERVAL = 6 * 60 * 60 * 1000; // 6 hours in milliseconds
+    
+    const runCleanup = async () => {
+      try {
+        log("Running scheduled cleanup of unverified users...");
+        const result = await storage.cleanupUnverifiedUsers();
+        if (result.deletedCount > 0) {
+          log(`Cleanup completed: ${result.deletedCount} unverified users removed`);
+        } else {
+          log("Cleanup completed: No unverified users to remove");
+        }
+      } catch (error) {
+        console.error("Scheduled cleanup failed:", error);
+      }
+    };
+
+    // Run initial cleanup after 1 minute (to allow server to fully start)
+    setTimeout(runCleanup, 60 * 1000);
+    
+    // Then run every 6 hours
+    setInterval(runCleanup, CLEANUP_INTERVAL);
+    
+    log("Cleanup job scheduled: runs every 6 hours to remove unverified users older than 24 hours");
+  }
 })();

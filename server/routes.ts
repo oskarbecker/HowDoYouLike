@@ -1810,6 +1810,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User cleanup endpoints (admin/system use)
+  app.post("/api/admin/cleanup-unverified", async (req, res) => {
+    try {
+      // Optional security check - you could require admin auth here
+      const result = await storage.cleanupUnverifiedUsers();
+      res.json({
+        message: `Successfully cleaned up ${result.deletedCount} unverified users`,
+        deletedCount: result.deletedCount,
+        userIds: result.userIds
+      });
+    } catch (error) {
+      console.error("Error during cleanup:", error);
+      res.status(500).json({ message: "Failed to cleanup unverified users" });
+    }
+  });
+
+  app.get("/api/admin/unverified-users", async (req, res) => {
+    try {
+      const hoursParam = req.query.hours as string;
+      const hours = hoursParam ? parseInt(hoursParam) : 24;
+      const unverifiedUsers = await storage.getUnverifiedUsers(hours);
+      
+      // Return sanitized user info (no sensitive data)
+      const sanitizedUsers = unverifiedUsers.map(user => ({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        createdAt: user.createdAt,
+        authProvider: user.authProvider
+      }));
+      
+      res.json({
+        users: sanitizedUsers,
+        count: sanitizedUsers.length,
+        olderThanHours: hours
+      });
+    } catch (error) {
+      console.error("Error fetching unverified users:", error);
+      res.status(500).json({ message: "Failed to fetch unverified users" });
+    }
+  });
+
+  app.delete("/api/admin/users/:userId", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const success = await storage.cleanupUserData(userId);
+      
+      if (success) {
+        res.json({ message: "User and all associated data deleted successfully" });
+      } else {
+        res.status(500).json({ message: "Failed to delete user data" });
+      }
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

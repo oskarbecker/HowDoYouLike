@@ -66,6 +66,11 @@ export interface IStorage {
   getUserItem(userId: string): Promise<Item | undefined>;
   getUserRatingsForUser(userId: string): Promise<UserRating[]>;
   
+  // User cleanup management
+  cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }>;
+  cleanupUserData(userId: string): Promise<boolean>;
+  getUnverifiedUsers(olderThanHours?: number): Promise<User[]>;
+  
   // User-to-user ratings
   getUserToUserRating(raterId: string, ratedUserId: string): Promise<UserToUserRating | undefined>;
   createUserToUserRating(rating: InsertUserToUserRating): Promise<UserToUserRating>;
@@ -116,6 +121,11 @@ export interface IStorage {
   setPasswordResetToken(email: string, token: string, expires: Date): Promise<User | undefined>;
   getUserByResetToken(token: string): Promise<User | undefined>;
   clearPasswordResetToken(userId: string): Promise<void>;
+  
+  // User cleanup management
+  cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }>;
+  cleanupUserData(userId: string): Promise<boolean>;
+  getUnverifiedUsers(olderThanHours?: number): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -127,15 +137,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    const updateData = {
+      ...userData,
+      updatedAt: new Date(),
+    };
+    delete updateData.id; // Remove id from update data to avoid conflicts
+    
     const [user] = await db
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
+        set: updateData,
       })
       .returning();
     
@@ -177,9 +190,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUser(id: string, updates: Partial<InsertUser>): Promise<User> {
+    const updateData = { 
+      ...updates, 
+      updatedAt: new Date() 
+    };
+    
     const [updatedUser] = await db
       .update(users)
-      .set({ ...updates, updatedAt: new Date() })
+      .set(updateData)
       .where(eq(users.id, id))
       .returning();
       
@@ -786,6 +804,99 @@ export class DatabaseStorage implements IStorage {
         updatedAt: new Date(),
       })
       .where(eq(users.id, userId));
+  }
+
+  // User cleanup management
+  async cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }> {
+    try {
+      // Find unverified email users older than 24 hours
+      const twentyFourHoursAgo = new Date();
+      twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
+      
+      const unverifiedUsers = await db
+        .select()
+        .from(users)
+        .where(and(
+          eq(users.authProvider, 'email'),
+          eq(users.emailVerified, false),
+          sql`${users.createdAt} < ${twentyFourHoursAgo}`
+        ));
+      
+      const userIds = unverifiedUsers.map(user => user.id);
+      let deletedCount = 0;
+      
+      // Clean up each unverified user
+      for (const user of unverifiedUsers) {
+        const success = await this.cleanupUserData(user.id);
+        if (success) {
+          deletedCount++;
+        }
+      }
+      
+      console.log(`Cleanup completed: ${deletedCount} unverified users removed`);
+      return { deletedCount, userIds };
+    } catch (error) {
+      console.error('Error during cleanup:', error);
+      return { deletedCount: 0, userIds: [] };
+    }
+  }
+
+  async cleanupUserData(userId: string): Promise<boolean> {
+    try {
+      // Start a transaction-like cleanup
+      
+      // 1. Delete user's ratings (both given and received)
+      await db.delete(userRatings).where(eq(userRatings.userId, userId));
+      await db.delete(userToUserRatings).where(eq(userToUserRatings.raterId, userId));
+      await db.delete(userToUserRatings).where(eq(userToUserRatings.ratedUserId, userId));
+      
+      // 2. Delete user's follows
+      await db.delete(follows).where(eq(follows.followerId, userId));
+      
+      // 3. Delete user's chats and messages
+      const userChats = await db
+        .select({ id: chats.id })
+        .from(chats)
+        .where(or(eq(chats.user1Id, userId), eq(chats.user2Id, userId)));
+      
+      for (const chat of userChats) {
+        await db.delete(chatMessages).where(eq(chatMessages.chatId, chat.id));
+        await db.delete(chats).where(eq(chats.id, chat.id));
+      }
+      
+      // 4. Delete blocked user relationships
+      await db.delete(blockedUsers).where(eq(blockedUsers.blockerId, userId));
+      await db.delete(blockedUsers).where(eq(blockedUsers.blockedUserId, userId));
+      
+      // 5. Delete user's feedback
+      await db.delete(feedback).where(eq(feedback.userId, userId));
+      
+      // 6. Delete user's profile item
+      await db.delete(items).where(and(eq(items.isUser, true), eq(items.userId, userId)));
+      
+      // 7. Finally, delete the user account
+      await db.delete(users).where(eq(users.id, userId));
+      
+      console.log(`User ${userId} and all associated data deleted successfully`);
+      return true;
+    } catch (error) {
+      console.error(`Error cleaning up user ${userId}:`, error);
+      return false;
+    }
+  }
+
+  async getUnverifiedUsers(olderThanHours: number = 24): Promise<User[]> {
+    const cutoffTime = new Date();
+    cutoffTime.setHours(cutoffTime.getHours() - olderThanHours);
+    
+    return await db
+      .select()
+      .from(users)
+      .where(and(
+        eq(users.authProvider, 'email'),
+        eq(users.emailVerified, false),
+        sql`${users.createdAt} < ${cutoffTime}`
+      ));
   }
 }
 
