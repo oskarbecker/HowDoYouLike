@@ -82,6 +82,15 @@ const AI_USER_PROFILES = [
     location: { lat: 39.7392, lng: -104.9903 }, // Denver
     bio: "Travel photographer and hiker",
     profileImageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Lila",
+    lastName: "Wagner",
+    gender: "female",
+    age: 25,
+    location: { lat: 50.0755, lng: 8.2394 }, // Mainz (nearby Frankfurt)
+    bio: "Photographer and nature lover",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/5.jpg"
   }
 ];
 
@@ -216,7 +225,7 @@ class AIUsersService {
     });
 
     console.log(`Found ${filteredUsers.length} matching AI users out of ${allAIUsers.length} total`);
-    return filteredUsers.slice(0, 5); // Return up to 5 AI users
+    return filteredUsers.slice(0, 6); // Return up to 6 AI users to ensure 5 matches
   }
 
   private calculateAge(dateOfBirth: string): number {
