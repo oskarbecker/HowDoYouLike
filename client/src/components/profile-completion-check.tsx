@@ -18,9 +18,16 @@ export function ProfileCompletionCheck() {
       !user.location?.trim()
     );
 
-    // If profile is incomplete and user is not already on settings page, redirect
-    if (isProfileIncomplete && location !== '/settings') {
-      navigate('/settings?incomplete=true');
+    // If profile is incomplete, redirect to onboarding for new users or settings for existing users
+    if (isProfileIncomplete) {
+      // Check if this is a completely new user (all fields empty)
+      const isNewUser = !user.firstName && !user.lastName && !user.dateOfBirth && !user.gender && !user.location;
+      
+      if (isNewUser && location !== '/onboarding') {
+        navigate('/onboarding');
+      } else if (!isNewUser && location !== '/settings' && location !== '/onboarding') {
+        navigate('/settings?incomplete=true');
+      }
     }
   }, [user, location, navigate]);
 

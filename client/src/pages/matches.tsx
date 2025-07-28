@@ -44,6 +44,21 @@ export default function Matches() {
   const { user: currentUser } = useCurrentUser();
   const [, setLocation] = useLocation();
 
+  // Check if user profile is complete before allowing access to matches
+  const isProfileComplete = (user: any) => {
+    return user?.firstName?.trim() &&
+           user?.lastName?.trim() &&
+           user?.dateOfBirth &&
+           user?.gender &&
+           user?.location?.trim();
+  };
+
+  // Redirect to settings if profile is incomplete
+  if (currentUser && !isProfileComplete(currentUser)) {
+    setLocation('/settings?incomplete=true');
+    return null;
+  }
+
   const { data: matches, isLoading } = useQuery<UserMatch[]>({
     queryKey: ['/api/matches'],
     enabled: !!currentUser

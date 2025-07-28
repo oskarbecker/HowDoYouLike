@@ -10,9 +10,11 @@ import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { useLocation } from 'wouter';
 
 export default function Settings() {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
+  const [, setLocation] = useLocation();
   const isProfileIncomplete = new URLSearchParams(window.location.search).get('incomplete') === 'true';
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -21,7 +23,7 @@ export default function Settings() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [gender, setGender] = useState('');
   const [lookingFor, setLookingFor] = useState('everyone');
-  const [location, setLocation] = useState('');
+  const [userLocation, setUserLocation] = useState('');
   const [distanceLimit, setDistanceLimit] = useState(50);
   const [minAge, setMinAge] = useState(18);
   const [maxAge, setMaxAge] = useState(100);
@@ -41,7 +43,7 @@ export default function Settings() {
       setDateOfBirth(currentUser.dateOfBirth || '');
       setGender(currentUser.gender || '');
       setLookingFor(currentUser.lookingFor || 'everyone');
-      setLocation(currentUser.location || '');
+      setUserLocation(currentUser.location || '');
       setDistanceLimit(currentUser.distanceLimit || 50);
       setMinAge(currentUser.minAge || 18);
       setMaxAge(currentUser.maxAge || 100);
@@ -58,10 +60,23 @@ export default function Settings() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
-      toast({
-        title: "Profile Updated",
-        description: "Your profile has been successfully updated.",
-      });
+      
+      // Check if this was the first time completing the profile
+      const wasIncomplete = isProfileIncomplete || !currentUser?.firstName || !currentUser?.lastName || !currentUser?.dateOfBirth || !currentUser?.gender || !currentUser?.location;
+      
+      if (wasIncomplete && isCurrentProfileComplete()) {
+        toast({
+          title: "Welcome to the app!",
+          description: "Your profile is now complete. You can start discovering and rating items!",
+        });
+        // Redirect to home page after successful profile completion
+        setTimeout(() => setLocation('/'), 1500);
+      } else {
+        toast({
+          title: "Profile Updated",
+          description: "Your profile has been successfully updated.",
+        });
+      }
     },
     onError: (error) => {
       console.error('Profile update failed:', error);
@@ -172,7 +187,7 @@ export default function Settings() {
       dateOfBirth: dateOfBirth || undefined,
       gender: gender || undefined,
       lookingFor: lookingFor || 'everyone',
-      location: location.trim(),
+      location: userLocation.trim(),
       distanceLimit,
       minAge,
       maxAge,
@@ -185,7 +200,7 @@ export default function Settings() {
            lastName.trim() && 
            dateOfBirth &&
            gender && 
-           location.trim();
+           userLocation.trim();
   };
 
   // Search for location suggestions
@@ -213,7 +228,7 @@ export default function Settings() {
   // Handle location input change with debounced search
   const handleLocationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setLocation(value);
+    setUserLocation(value);
 
     // Clear existing timeout
     if (locationSearchTimeout) {
@@ -230,7 +245,7 @@ export default function Settings() {
 
   // Handle location suggestion selection
   const handleLocationSelect = (suggestion: any) => {
-    setLocation(suggestion.displayName);
+    setUserLocation(suggestion.displayName);
     setLocationSuggestions([]);
     setShowLocationDropdown(false);
   };
@@ -522,7 +537,7 @@ export default function Settings() {
                 <Label htmlFor="location">Your Location <span className="text-red-500">*</span></Label>
                 <Input
                   id="location"
-                  value={location}
+                  value={userLocation}
                   onChange={handleLocationChange}
                   placeholder="Enter your city or location (e.g. London, UK)"
                   className="w-full"
