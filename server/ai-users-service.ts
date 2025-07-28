@@ -1,0 +1,241 @@
+import { storage } from "./storage";
+import type { User } from "@shared/schema";
+
+interface MatchingPreferences {
+  gender?: 'male' | 'female';
+  minAge: number;
+  maxAge: number;
+  location?: { lat: number; lng: number };
+  distanceLimit: number;
+}
+
+// Pre-defined AI user profiles
+const AI_USER_PROFILES = [
+  {
+    firstName: "Emma",
+    lastName: "Johnson",
+    gender: "female",
+    age: 28,
+    location: { lat: 40.7128, lng: -74.0060 }, // New York
+    bio: "Coffee enthusiast and book lover",
+    profileImageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "James",
+    lastName: "Wilson",
+    gender: "male", 
+    age: 32,
+    location: { lat: 34.0522, lng: -118.2437 }, // Los Angeles
+    bio: "Outdoor adventurer and tech enthusiast",
+    profileImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Sophia",
+    lastName: "Garcia",
+    gender: "female",
+    age: 26,
+    location: { lat: 41.8781, lng: -87.6298 }, // Chicago
+    bio: "Artist and yoga instructor",
+    profileImageUrl: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Michael",
+    lastName: "Brown",
+    gender: "male",
+    age: 29,
+    location: { lat: 37.7749, lng: -122.4194 }, // San Francisco
+    bio: "Software engineer and musician",
+    profileImageUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Isabella",
+    lastName: "Martinez",
+    gender: "female",
+    age: 24,
+    location: { lat: 25.7617, lng: -80.1918 }, // Miami
+    bio: "Fashion designer and beach lover",
+    profileImageUrl: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "David",
+    lastName: "Taylor",
+    gender: "male",
+    age: 35,
+    location: { lat: 47.6062, lng: -122.3321 }, // Seattle
+    bio: "Chef and food blogger",
+    profileImageUrl: "https://images.unsplash.com/photo-1463453091185-61582044d556?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Olivia",
+    lastName: "Anderson",
+    gender: "female",
+    age: 27,
+    location: { lat: 42.3601, lng: -71.0589 }, // Boston
+    bio: "Doctor and fitness enthusiast",
+    profileImageUrl: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=400&h=400&fit=crop&crop=face"
+  },
+  {
+    firstName: "Christopher",
+    lastName: "Thomas",
+    gender: "male",
+    age: 31,
+    location: { lat: 39.7392, lng: -104.9903 }, // Denver
+    bio: "Travel photographer and hiker",
+    profileImageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=face"
+  }
+];
+
+class AIUsersService {
+  async ensureAIUsersExist(): Promise<void> {
+    const existingAIUsers = await storage.getAIUsers();
+    
+    if (existingAIUsers.length < AI_USER_PROFILES.length) {
+      console.log(`Creating ${AI_USER_PROFILES.length - existingAIUsers.length} AI users...`);
+      
+      for (const profile of AI_USER_PROFILES) {
+        // Check if this AI user already exists by name
+        const existingUser = existingAIUsers.find(u => 
+          u.firstName === profile.firstName && u.lastName === profile.lastName
+        );
+        
+        if (!existingUser) {
+          try {
+            await this.createAIUser(profile);
+          } catch (error) {
+            console.error(`Failed to create AI user ${profile.firstName} ${profile.lastName}:`, error);
+          }
+        }
+      }
+    }
+  }
+
+  private async createAIUser(profile: typeof AI_USER_PROFILES[0]): Promise<User> {
+    const dateOfBirth = this.calculateDateOfBirth(profile.age);
+    
+    const userData = {
+      id: `ai-${profile.firstName.toLowerCase()}-${profile.lastName.toLowerCase()}-${Date.now()}`,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      gender: profile.gender,
+      dateOfBirth,
+      profileImageUrl: profile.profileImageUrl,
+      profileImages: [profile.profileImageUrl],
+      latitude: profile.location.lat,
+      longitude: profile.location.lng,
+      location: this.getLocationName(profile.location),
+      lookingFor: 'everyone',
+      minAge: Math.max(18, profile.age - 10),
+      maxAge: Math.min(100, profile.age + 10),
+      distanceLimit: 50,
+      showLocation: true,
+      isAI: true,
+      authProvider: 'ai' as any,
+      emailVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    // Create the AI user
+    const user = await storage.upsertUser(userData);
+    
+    // Create user item for AI user
+    await storage.createItem({
+      name: `${profile.firstName} ${profile.lastName}`,
+      description: profile.bio,
+      imageUrl: profile.profileImageUrl,
+      isUser: true,
+      userId: user.id
+    });
+
+    console.log(`Created AI user: ${profile.firstName} ${profile.lastName}`);
+    return user;
+  }
+
+  private calculateDateOfBirth(age: number): string {
+    const birthYear = new Date().getFullYear() - age;
+    const birthMonth = Math.floor(Math.random() * 12) + 1;
+    const birthDay = Math.floor(Math.random() * 28) + 1;
+    return `${birthYear}-${birthMonth.toString().padStart(2, '0')}-${birthDay.toString().padStart(2, '0')}`;
+  }
+
+  private getLocationName(location: { lat: number; lng: number }): string {
+    const locations: { [key: string]: string } = {
+      '40.7128,-74.0060': 'New York, NY',
+      '34.0522,-118.2437': 'Los Angeles, CA',
+      '41.8781,-87.6298': 'Chicago, IL',
+      '37.7749,-122.4194': 'San Francisco, CA',
+      '25.7617,-80.1918': 'Miami, FL',
+      '47.6062,-122.3321': 'Seattle, WA',
+      '42.3601,-71.0589': 'Boston, MA',
+      '39.7392,-104.9903': 'Denver, CO'
+    };
+    
+    const key = `${location.lat},${location.lng}`;
+    return locations[key] || 'Unknown Location';
+  }
+
+  async getAIUsersForMatching(
+    userId: string, 
+    preferences: MatchingPreferences
+  ): Promise<User[]> {
+    const allAIUsers = await storage.getAIUsers();
+    
+    return allAIUsers.filter(user => {
+      // Skip if user doesn't match gender preference
+      if (preferences.gender && user.gender !== preferences.gender) {
+        return false;
+      }
+      
+      // Check age compatibility
+      if (user.dateOfBirth) {
+        const age = this.calculateAge(user.dateOfBirth);
+        if (age < preferences.minAge || age > preferences.maxAge) {
+          return false;
+        }
+      }
+      
+      // Check distance if location is provided
+      if (preferences.location && user.latitude && user.longitude) {
+        const distance = this.calculateDistance(
+          preferences.location.lat,
+          preferences.location.lng,
+          user.latitude,
+          user.longitude
+        );
+        
+        if (distance > preferences.distanceLimit) {
+          return false;
+        }
+      }
+      
+      return true;
+    }).slice(0, 5); // Return up to 5 AI users
+  }
+
+  private calculateAge(dateOfBirth: string): number {
+    const birthDate = new Date(dateOfBirth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age;
+  }
+
+  private calculateDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const R = 6371; // Earth's radius in kilometers
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+      Math.sin(dLng/2) * Math.sin(dLng/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  }
+}
+
+export const aiUsersService = new AIUsersService();

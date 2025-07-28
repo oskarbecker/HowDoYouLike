@@ -65,6 +65,7 @@ export const users = pgTable("users", {
   minAge: integer("min_age").default(18), // Minimum age preference
   maxAge: integer("max_age").default(100), // Maximum age preference
   showLocation: boolean("show_location").default(true), // Privacy setting for location display
+  isAI: boolean("is_ai").default(false), // Mark AI-generated users
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

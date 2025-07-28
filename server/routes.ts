@@ -35,6 +35,7 @@ import { z } from "zod";
 import { BarcodeService } from "./barcode-service";
 import { WikipediaService } from "./wikipedia-service";
 import { GeocodingService } from "./geocoding-service";
+import { aiUsersService } from "./ai-users-service";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -1442,6 +1443,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         eligibleUsers.push(user);
       }
+
+      // If not enough eligible users, add AI users to increase matching options
+      if (eligibleUsers.length < 10) {
+        console.log(`Only ${eligibleUsers.length} eligible users found, adding AI users...`);
+        
+        // Ensure AI users exist
+        await aiUsersService.ensureAIUsersExist();
+        
+        const aiUsers = await aiUsersService.getAIUsersForMatching(userId, {
+          gender: currentUser.lookingFor === 'everyone' ? undefined : currentUser.lookingFor,
+          minAge: currentUser.minAge || 18,
+          maxAge: currentUser.maxAge || 100,
+          location: currentUser.latitude && currentUser.longitude 
+            ? { lat: currentUser.latitude, lng: currentUser.longitude } 
+            : undefined,
+          distanceLimit: currentUser.distanceLimit || 50
+        });
+        
+        // Add AI users to eligible users list
+        eligibleUsers.push(...aiUsers);
+        console.log(`Added ${aiUsers.length} AI users, total eligible users: ${eligibleUsers.length}`);
+      }
       
       // Get current user's ratings
       const currentUserRatings = await storage.getUserRatingsForUser(userId);
@@ -1458,7 +1481,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userCompatibilities = [];
       
       for (const otherUser of eligibleUsers) {
-        const otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+        let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+        
+        // For AI users without ratings, generate some random ratings for compatibility calculation
+        if (otherUserRatings.length === 0 && otherUser.isAI) {
+          // Generate 5-10 random ratings for AI users to enable compatibility matching
+          const randomRatingCount = Math.floor(Math.random() * 6) + 5; // 5-10 ratings
+          const availableItems = await storage.getRandomItems(randomRatingCount);
+          
+          for (const item of availableItems) {
+            // Generate realistic rating (higher chance of 6-9, lower chance of extremes)
+            const randomRating = Math.random() < 0.1 ? 
+              (Math.random() < 0.5 ? Math.floor(Math.random() * 3) + 1 : 10) : // 10% chance for 1-3 or 10
+              Math.floor(Math.random() * 4) + 6; // 90% chance for 6-9
+            
+            otherUserRatings.push({
+              id: Math.random(), // temporary ID
+              itemId: item.id,
+              rating: randomRating,
+              userId: otherUser.id,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            });
+          }
+        }
         
         if (otherUserRatings.length === 0) continue;
         
@@ -1510,6 +1556,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             sharedRatings,
             averageRating,
             totalRatings: allUserRatings.length,
+            isAI: otherUser.isAI || false, // Mark AI users
             commonItems: commonItems.sort((a, b) => 
               Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
             ).slice(0, 5) // Show top 5 most similar ratings

@@ -32,6 +32,7 @@ interface UserMatch {
   sharedRatings: number;
   averageRating: number | null;
   totalRatings: number;
+  isAI?: boolean;
   commonItems: Array<{
     id: number;
     name: string;
@@ -236,6 +237,11 @@ export default function Matches() {
                       <p className="text-sm font-medium text-slate-900 truncate">
                         {match.lastName}
                       </p>
+                      {match.isAI && (
+                        <Badge variant="secondary" className="text-xs mt-1 bg-purple-100 text-purple-700">
+                          AI
+                        </Badge>
+                      )}
                     </div>
                   </div>
               ))}
@@ -273,6 +279,11 @@ export default function Matches() {
                                 <h3 className="font-medium text-slate-900">
                                   {otherUser.firstName} {otherUser.lastName}
                                 </h3>
+                                {otherUser.isAI && (
+                                  <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
+                                    AI
+                                  </Badge>
+                                )}
                                 {matchData && (
                                   <span className="text-xs text-green-600 font-medium">
                                     {matchData.compatibilityPercentage}%

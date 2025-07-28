@@ -894,6 +894,23 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId));
   }
 
+  // AI Users management
+  async getAIUsers(): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(eq(users.isAI, true));
+  }
+
+  async getRandomItems(count: number): Promise<Item[]> {
+    return await db
+      .select()
+      .from(items)
+      .where(eq(items.isUser, false))
+      .orderBy(sql`RANDOM()`)
+      .limit(count);
+  }
+
   // User cleanup management
   async cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }> {
     try {
