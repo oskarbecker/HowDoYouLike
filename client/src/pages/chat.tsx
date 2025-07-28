@@ -38,6 +38,14 @@ export default function Chat() {
     scrollToBottom();
   }, [messages]);
 
+  // Always scroll to bottom when component mounts
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      scrollToBottom();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
   const sendMessageMutation = useMutation({
     mutationFn: async (message: string) => {
       const response = await apiRequest('POST', `/api/chats/${chatId}/messages`, { message });
@@ -47,6 +55,8 @@ export default function Chat() {
       queryClient.invalidateQueries({ queryKey: ['/api/chats', chatId, 'messages'] });
       queryClient.invalidateQueries({ queryKey: ['/api/chats', chatId] });
       setNewMessage('');
+      // Force scroll to bottom after sending message
+      setTimeout(() => scrollToBottom(), 100);
     },
   });
 
