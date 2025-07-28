@@ -31,19 +31,36 @@ export default function Chat() {
 
   // Auto-scroll to bottom when messages change
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (messagesEndRef.current) {
+      // Try smooth scroll first
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      
+      // Backup: Force scroll to bottom of parent container
+      const mainElement = messagesEndRef.current.closest('main');
+      if (mainElement) {
+        mainElement.scrollTop = mainElement.scrollHeight;
+      }
+    }
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
-  // Always scroll to bottom when component mounts
+  // Always scroll to bottom when component mounts and when messages load
   useEffect(() => {
-    const timer = setTimeout(() => {
-      scrollToBottom();
-    }, 100);
-    return () => clearTimeout(timer);
+    if (messages && messages.length > 0) {
+      // Multiple scroll attempts to ensure it works
+      setTimeout(() => scrollToBottom(), 50);
+      setTimeout(() => scrollToBottom(), 200);
+      setTimeout(() => scrollToBottom(), 500);
+    }
+  }, [messages]);
+
+  // Initial scroll on mount
+  useEffect(() => {
+    setTimeout(() => scrollToBottom(), 100);
+    setTimeout(() => scrollToBottom(), 300);
   }, []);
 
   const sendMessageMutation = useMutation({
