@@ -233,8 +233,8 @@ export default function Matches() {
 
         {/* Existing Chats */}
         {((userChats && userChats.filter(chat => chat.user1 && chat.user2).length > 0) || (matchesWithChats && matchesWithChats.length > 0)) && (
-          <div className="mb-6 text-center">
-            <h2 className="text-xl font-semibold text-slate-900 mb-3">Your Chats</h2>
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-slate-900 mb-3 px-6">Your Chats</h2>
             <div className="space-y-3 max-w-2xl mx-auto">
               {userChats?.filter(chat => chat.user1 && chat.user2).map((chat) => {
                 const otherUser = chat.user1.id === currentUser?.id ? chat.user2 : chat.user1;
