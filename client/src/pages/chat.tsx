@@ -122,31 +122,41 @@ export default function Chat() {
           </div>
         </div>
       </div>
-      {/* Content with top padding to account for fixed header */}
-      <div className="pt-14">
-        <div className="container mx-auto px-4 max-w-4xl pt-[4px] pb-[4px] mt-[-38px] mb-[-38px]">
+      {/* Content with proper layout */}
+      <div className="flex flex-col h-screen pt-16 pb-20">
+        <div className="container mx-auto px-4 max-w-4xl flex-1 flex flex-col">
+          
+          {/* Conversation Starter - Always visible at top */}
+          {chat.suggestedTopic && (
+            <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0 w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                  <span className="text-blue-600 text-sm">💡</span>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-blue-900 mb-1">
+                    Conversation Starter
+                  </h3>
+                  <p className="text-blue-800 text-sm leading-relaxed">
+                    {chat.suggestedTopic}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
-        {/* Suggested Topic */}
-        {chat.suggestedTopic && (
-          <Card className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-blue-900">
-                💡 Conversation Starter
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-blue-800">{chat.suggestedTopic}</p>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Messages */}
-        <Card className="mb-20 flex-1">
-          <CardContent className="p-0">
-            <div className="h-96 overflow-y-auto p-4 space-y-3">
+          {/* Messages Container - Takes remaining space */}
+          <div className="flex-1 bg-white rounded-lg border border-slate-200 overflow-hidden flex flex-col">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {messages?.length === 0 ? (
-                <div className="text-center text-slate-500 py-8">
-                  <p>No messages yet. Start the conversation!</p>
+                <div className="flex flex-col items-center justify-center h-full text-center text-slate-500 py-8">
+                  <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                    <User className="w-8 h-8 text-slate-400" />
+                  </div>
+                  <p className="text-lg font-medium mb-2">Start your conversation</p>
+                  <p className="text-sm">
+                    {chat.suggestedTopic ? 'Use the conversation starter above or write your own message!' : 'Send a message to begin chatting!'}
+                  </p>
                 </div>
               ) : (
                 <>
@@ -156,10 +166,10 @@ export default function Chat() {
                       className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
-                        className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                        className={`max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${
                           message.senderId === currentUser.id
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-slate-200 text-slate-900'
+                            ? 'bg-blue-600 text-white rounded-br-md'
+                            : 'bg-slate-100 text-slate-900 rounded-bl-md'
                         }`}
                       >
                         <p className="text-sm">{message.message}</p>
@@ -179,27 +189,42 @@ export default function Chat() {
                 </>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
         </div>
       </div>
 
-      {/* Fixed Message Input */}
+      {/* Fixed Message Input - Improved styling */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-50">
-        <div className="container mx-auto px-4 py-3 max-w-4xl">
-          <form onSubmit={handleSendMessage} className="flex gap-2">
-            <Input
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Type a message..."
-              className="flex-1"
-              disabled={sendMessageMutation.isPending}
-            />
+        <div className="container mx-auto px-4 py-4 max-w-4xl">
+          <form onSubmit={handleSendMessage} className="flex gap-3 items-end">
+            <div className="flex-1">
+              <Input
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Type your message..."
+                className="w-full px-4 py-3 text-base rounded-full border-2 border-slate-200 focus:border-blue-500 focus:ring-0 resize-none"
+                disabled={sendMessageMutation.isPending}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    if (newMessage.trim()) {
+                      handleSendMessage(e);
+                    }
+                  }
+                }}
+              />
+            </div>
             <Button 
               type="submit" 
               disabled={!newMessage.trim() || sendMessageMutation.isPending}
+              className="w-12 h-12 rounded-full bg-blue-600 hover:bg-blue-700 flex-shrink-0"
+              size="sm"
             >
-              <Send className="w-4 h-4" />
+              {sendMessageMutation.isPending ? (
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
             </Button>
           </form>
         </div>
