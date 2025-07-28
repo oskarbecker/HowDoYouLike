@@ -1022,6 +1022,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const isFollowing = await storage.isUserFollowing(userId, itemId);
       const followerCount = await storage.getFollowerCount(itemId);
 
+      // Get user location data for user items (if privacy allows)
+      let userLocation: string | undefined = undefined;
+      let showLocation: boolean | undefined = undefined;
+      if (updatedItem.isUser && updatedItem.userId) {
+        const userProfile = await storage.getUser(updatedItem.userId);
+        if (userProfile) {
+          showLocation = userProfile.showLocation !== false; // Default to true if undefined
+          if (showLocation && userProfile.location) {
+            userLocation = userProfile.location;
+          }
+        }
+      }
+
       const response = {
         ...updatedItem,
         userRating: userRatingResult,
@@ -1029,7 +1042,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         averageRating,
         totalRatings,
         isFollowing,
-        followerCount
+        followerCount,
+        userLocation,
+        showLocation
       };
 
       res.json(response);
