@@ -843,6 +843,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Location search endpoint for autocomplete
+  app.get("/api/location/search", isAuthenticated, async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      if (!query || query.length < 2) {
+        return res.json([]);
+      }
+
+      const suggestions = await GeocodingService.searchLocations(query, 5);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error searching locations:", error);
+      res.status(500).json({ message: "Failed to search locations" });
+    }
+  });
+
   // Barcode lookup endpoint
   app.get("/api/barcode/:code", isAuthenticated, async (req, res) => {
     try {

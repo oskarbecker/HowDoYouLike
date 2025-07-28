@@ -14,6 +14,53 @@ export class GeocodingService {
   private static readonly NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
   
   /**
+   * Search for location suggestions as user types
+   */
+  static async searchLocations(query: string, limit: number = 5): Promise<any[]> {
+    if (!query || query.trim().length < 2) {
+      return [];
+    }
+
+    try {
+      const cleanQuery = query.trim();
+      const url = new URL(this.NOMINATIM_URL);
+      url.searchParams.set('q', cleanQuery);
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('limit', limit.toString());
+      url.searchParams.set('addressdetails', '1');
+      
+      const response = await fetch(url.toString(), {
+        headers: {
+          'User-Agent': 'SocialRatingApp/1.0 (contact@example.com)'
+        }
+      });
+
+      if (!response.ok) {
+        console.error('Location search API error:', response.status, response.statusText);
+        return [];
+      }
+
+      const data = await response.json();
+      
+      if (!data || data.length === 0) {
+        return [];
+      }
+
+      return data.map((result: any) => ({
+        displayName: result.display_name,
+        latitude: parseFloat(result.lat),
+        longitude: parseFloat(result.lon),
+        type: result.type || 'location',
+        importance: result.importance || 0
+      })).sort((a: any, b: any) => b.importance - a.importance);
+
+    } catch (error) {
+      console.error('Location search error:', error);
+      return [];
+    }
+  }
+
+  /**
    * Geocode a location string to coordinates
    */
   static async geocodeLocation(location: string): Promise<GeocodeResult> {

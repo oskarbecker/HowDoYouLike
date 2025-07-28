@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +25,12 @@ export default function Settings() {
   const [minAge, setMinAge] = useState(18);
   const [maxAge, setMaxAge] = useState(100);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  
+  // Location autocomplete state
+  const [locationSuggestions, setLocationSuggestions] = useState<any[]>([]);
+  const [showLocationDropdown, setShowLocationDropdown] = useState(false);
+  const [locationSearchTimeout, setLocationSearchTimeout] = useState<NodeJS.Timeout | null>(null);
+  const locationInputRef = useRef<HTMLInputElement>(null);
 
   // Update form state when currentUser data is loaded
   useEffect(() => {
@@ -177,6 +183,67 @@ export default function Settings() {
            gender && 
            location.trim();
   };
+
+  // Search for location suggestions
+  const searchLocations = async (query: string) => {
+    if (query.length < 2) {
+      setLocationSuggestions([]);
+      setShowLocationDropdown(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/location/search?q=${encodeURIComponent(query)}`);
+      if (response.ok) {
+        const suggestions = await response.json();
+        setLocationSuggestions(suggestions);
+        setShowLocationDropdown(suggestions.length > 0);
+      }
+    } catch (error) {
+      console.error('Location search failed:', error);
+      setLocationSuggestions([]);
+      setShowLocationDropdown(false);
+    }
+  };
+
+  // Handle location input change with debounced search
+  const handleLocationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setLocation(value);
+
+    // Clear existing timeout
+    if (locationSearchTimeout) {
+      clearTimeout(locationSearchTimeout);
+    }
+
+    // Set new timeout for search
+    const timeout = setTimeout(() => {
+      searchLocations(value);
+    }, 300); // 300ms debounce
+
+    setLocationSearchTimeout(timeout);
+  };
+
+  // Handle location suggestion selection
+  const handleLocationSelect = (suggestion: any) => {
+    setLocation(suggestion.displayName);
+    setLocationSuggestions([]);
+    setShowLocationDropdown(false);
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (locationInputRef.current && !locationInputRef.current.contains(event.target as Node)) {
+        setShowLocationDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const handleUploadImage = () => {
     if (selectedFile) {
@@ -432,15 +499,36 @@ export default function Settings() {
             </p>
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="space-y-2 relative" ref={locationInputRef}>
                 <Label htmlFor="location">Your Location <span className="text-red-500">*</span></Label>
                 <Input
                   id="location"
                   value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  onChange={handleLocationChange}
                   placeholder="Enter your city or location (e.g. London, UK)"
                   className="w-full"
+                  autoComplete="off"
                 />
+                
+                {/* Location Suggestions Dropdown */}
+                {showLocationDropdown && locationSuggestions.length > 0 && (
+                  <div className="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-md shadow-lg z-50 max-h-48 overflow-y-auto">
+                    {locationSuggestions.map((suggestion, index) => (
+                      <div
+                        key={index}
+                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-sm border-b border-gray-100 last:border-b-0"
+                        onClick={() => handleLocationSelect(suggestion)}
+                      >
+                        <div className="font-medium text-gray-900">
+                          {suggestion.displayName.split(',')[0]}
+                        </div>
+                        <div className="text-gray-500 text-xs">
+                          {suggestion.displayName}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
               
               <div className="space-y-2">
