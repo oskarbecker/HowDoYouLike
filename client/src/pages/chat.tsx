@@ -118,10 +118,52 @@ export default function Chat() {
         </div>
       </div>
       
-      
+      {/* Messages Area - Scrollable with bottom padding for fixed input */}
+      <div className="flex-1 overflow-y-auto px-4 py-2 pb-20">
+        {/* Conversation Starter */}
+        {chat.suggestedTopic && (
+          <div className="mb-6 p-4 bg-gray-50 rounded-2xl mx-auto max-w-sm text-center">
+            <div className="text-2xl mb-2">💭</div>
+            <p className="text-sm text-gray-700 leading-relaxed">
+              {chat.suggestedTopic}
+            </p>
+          </div>
+        )}
 
-      {/* Input - Tinder style */}
-      <div className="px-4 py-3 bg-white border-t border-gray-200 flex-shrink-0">
+        {/* Messages */}
+        {messages?.length === 0 && !chat.suggestedTopic ? (
+          <div className="flex flex-col items-center justify-center h-full text-center text-gray-500">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+              <User className="w-8 h-8 text-gray-400" />
+            </div>
+            <p className="text-lg font-medium mb-2">Say hello!</p>
+            <p className="text-sm text-gray-400">Start the conversation</p>
+          </div>
+        ) : (
+          <div className="space-y-4 pb-4">
+            {messages?.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${message.senderId === currentUser.id ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-xs px-4 py-2 rounded-2xl ${
+                    message.senderId === currentUser.id
+                      ? 'bg-blue-500 text-white'
+                      : 'bg-gray-100 text-gray-900'
+                  }`}
+                >
+                  <p className="text-base leading-relaxed">{message.message}</p>
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+        )}
+      </div>
+
+      {/* Input - Fixed at bottom */}
+      <div className="px-4 py-3 bg-white border-t border-gray-200 flex-shrink-0 fixed bottom-0 left-0 right-0">
         <form onSubmit={handleSendMessage} className="flex items-center gap-3">
           <div className="flex-1 relative">
             <Input
