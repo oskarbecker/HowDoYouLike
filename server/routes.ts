@@ -1368,6 +1368,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (existingMatch) {
           // Use stored compatibility percentage - this ensures stability
+          console.log(`Using stored match for ${otherUser.firstName}: ${existingMatch.compatibilityPercentage}%`);
+          
           const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
           let averageRating = null;
           if (allUserRatings.length > 0) {
@@ -1385,7 +1387,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             averageRating,
             totalRatings: allUserRatings.length,
             isAI: otherUser.isAI || false,
-            commonItems: existingMatch.commonItems
+            commonItems: existingMatch.commonItems || []
           });
           continue;
         }
@@ -1451,6 +1453,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
             averageRating = sum / allUserRatings.length;
           }
+          
+          console.log(`Calculated new match for ${otherUser.firstName}: ${compatibilityPercentage}%`);
           
           userCompatibilities.push({
             id: otherUser.id,

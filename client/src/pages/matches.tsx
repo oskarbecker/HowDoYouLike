@@ -267,7 +267,7 @@ export default function Matches() {
                                     AI
                                   </Badge>
                                 )}
-                                {matchData && (
+                                {matchData && matchData.compatibilityPercentage !== undefined && (
                                   <span className={`text-xs font-medium ${
                                     matchData.compatibilityPercentage >= 80 ? 'text-green-600' :
                                     matchData.compatibilityPercentage >= 50 ? 'text-yellow-600' :
