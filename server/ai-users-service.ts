@@ -314,7 +314,7 @@ class AIUsersService {
     return R * c;
   }
 
-  private async generateAIUserRatings(userId: string): Promise<void> {
+  async generateAIUserRatings(userId: string): Promise<void> {
     try {
       // Get some existing items to rate
       const allItems = await storage.getItems();

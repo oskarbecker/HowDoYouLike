@@ -1790,6 +1790,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Reset all user ratings and user-to-user ratings
       const updatedUser = await storage.resetUserProgress(userId);
       
+      // If user was at max progress, delete their stored matches to force new match generation
+      if (isAtMaxProgress) {
+        await storage.deleteUserMatches(userId);
+      }
+      
       // If user was at max progress, this indicates they're claiming their 5 new matches
       let message = "Progress reset successfully";
       if (isAtMaxProgress) {
