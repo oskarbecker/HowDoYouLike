@@ -111,10 +111,23 @@ export default function Matches() {
     createChatMutation.mutate(matchId);
   };
 
-  const handleBlockUser = (userId: string) => {
-    if (confirm('Are you sure you want to block this user? This will remove them from your matches and prevent future matching.')) {
-      blockUserMutation.mutate(userId);
+  const dissolveMatchMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const response = await apiRequest('DELETE', `/api/matches/${userId}`);
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/user/chats'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/matches'] });
     }
+  });
+
+  const handleBlockUser = (userId: string) => {
+    blockUserMutation.mutate(userId);
+  };
+
+  const handleDissolveMatch = (userId: string) => {
+    dissolveMatchMutation.mutate(userId);
   };
 
   const handleReportMatch = (matchUser: { firstName: string; lastName: string; id: string }) => {
@@ -296,12 +309,49 @@ export default function Matches() {
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <DropdownMenuItem 
+                                  className="text-orange-600"
+                                  onSelect={(e) => {
+                                    e.preventDefault();
+                                  }}
+                                >
+                                  Dissolve match
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>Dissolve Match</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    Are you sure you want to dissolve the match with {otherUser.firstName} {otherUser.lastName}? This action will:
+                                  </AlertDialogDescription>
+                                  <div className="mt-2 text-sm text-muted-foreground">
+                                    <ul className="list-disc ml-4 space-y-1">
+                                      <li>Remove them from your matches</li>
+                                      <li>Delete your existing chat conversation</li>
+                                      <li>They can still see you in their matches</li>
+                                      <li>You might be matched again in the future</li>
+                                    </ul>
+                                  </div>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                  <AlertDialogAction 
+                                    onClick={() => handleDissolveMatch(otherUser.id)}
+                                    className="bg-orange-600 hover:bg-orange-700"
+                                  >
+                                    Dissolve Match
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem 
                                   className="text-red-600"
                                   onSelect={(e) => {
                                     e.preventDefault();
                                   }}
                                 >
-                                  Block user and dissolve match
+                                  Block user
                                 </DropdownMenuItem>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
@@ -315,6 +365,7 @@ export default function Matches() {
                                       <li>Remove them from your matches permanently</li>
                                       <li>Delete your existing chat conversation</li>
                                       <li>Prevent them from seeing you in their matches</li>
+                                      <li>Prevent future matching with this user</li>
                                       <li>Cannot be undone</li>
                                     </ul>
                                   </div>

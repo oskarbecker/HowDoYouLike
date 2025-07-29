@@ -37,7 +37,7 @@ import {
   type ChatWithUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, sql, like, ilike, gt, isNull, unique } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, like, ilike, gt, isNull } from "drizzle-orm";
 import crypto from "crypto";
 
 export interface IStorage {
@@ -106,6 +106,7 @@ export interface IStorage {
   getChatBetweenUsers(user1Id: string, user2Id: string): Promise<ChatWithUsers | undefined>;
   getUserChats(userId: string): Promise<Chat[]>;
   updateChatLastMessage(chatId: number): Promise<void>;
+  deleteChatBetweenUsers(user1Id: string, user2Id: string): Promise<boolean>;
   
   // Chat message management
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
@@ -148,20 +149,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    const { id, ...updateFields } = userData;
     const updateData = {
-      ...userData,
+      ...updateFields,
       updatedAt: new Date(),
     };
-    if ('id' in updateData) {
-      delete (updateData as any).id; // Remove id from update data to avoid conflicts
-    }
     
     const [user] = await db
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: updateData as any,
+        set: updateData,
       })
       .returning();
     
@@ -210,7 +209,7 @@ export class DatabaseStorage implements IStorage {
     
     const [updatedUser] = await db
       .update(users)
-      .set(updateData as any)
+      .set(updateData)
       .where(eq(users.id, id))
       .returning();
       
@@ -963,6 +962,34 @@ export class DatabaseStorage implements IStorage {
       .update(chats)
       .set({ lastMessageAt: new Date() })
       .where(eq(chats.id, chatId));
+  }
+
+  async deleteChatBetweenUsers(user1Id: string, user2Id: string): Promise<boolean> {
+    try {
+      // First find the chat
+      const [chat] = await db
+        .select()
+        .from(chats)
+        .where(
+          or(
+            and(eq(chats.user1Id, user1Id), eq(chats.user2Id, user2Id)),
+            and(eq(chats.user1Id, user2Id), eq(chats.user2Id, user1Id))
+          )
+        );
+      
+      if (!chat) return false;
+
+      // Delete all messages first
+      await db.delete(chatMessages).where(eq(chatMessages.chatId, chat.id));
+      
+      // Then delete the chat
+      await db.delete(chats).where(eq(chats.id, chat.id));
+      
+      return true;
+    } catch (error) {
+      console.error('Error deleting chat between users:', error);
+      return false;
+    }
   }
 
   // Chat message management

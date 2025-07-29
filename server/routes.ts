@@ -1332,7 +1332,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dissolve match endpoint - removes match but doesn't block the user
+  app.delete("/api/matches/:userId", isAuthenticated, async (req: any, res) => {
+    try {
+      const currentUserId = getUserIdFromRequest(req);
+      const { userId: otherUserId } = req.params;
+      
+      if (!otherUserId) {
+        return res.status(400).json({ message: "User ID is required" });
+      }
 
+      if (currentUserId === otherUserId) {
+        return res.status(400).json({ message: "Cannot dissolve match with yourself" });
+      }
+
+      // Delete the match between the two users
+      const matchDeleted = await storage.deleteMatch(currentUserId, otherUserId);
+      
+      if (!matchDeleted) {
+        return res.status(404).json({ message: "Match not found" });
+      }
+
+      // Also delete any existing chat between the users
+      const chatDeleted = await storage.deleteChatBetweenUsers(currentUserId, otherUserId);
+      
+      console.log(`Match dissolved between ${currentUserId} and ${otherUserId}, chat deleted: ${chatDeleted}`);
+      
+      res.json({ 
+        message: "Match dissolved successfully",
+        matchDeleted: true,
+        chatDeleted 
+      });
+    } catch (error) {
+      console.error("Error dissolving match:", error);
+      res.status(500).json({ message: "Failed to dissolve match" });
+    }
+  });
 
   // Generate conversation starter based on user's ratings
   function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[], currentUserRatings: any[] = []): string {
@@ -1648,7 +1683,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         eligibleUsers.sort((a, b) => {
           if (a.isAI && !b.isAI) return -1;
           if (!a.isAI && b.isAI) return 1;
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          
+          // Handle null createdAt values safely
+          const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return bTime - aTime;
         });
         
         // Create up to 5 fresh matches
