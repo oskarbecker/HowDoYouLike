@@ -9,7 +9,7 @@ interface MatchingPreferences {
   distanceLimit: number;
 }
 
-// Pre-defined AI user profiles
+// Pre-defined AI user profiles - Frankfurt area focused for matching
 const AI_USER_PROFILES = [
   {
     firstName: "Emma",
@@ -25,9 +25,9 @@ const AI_USER_PROFILES = [
     lastName: "Wilson",
     gender: "male", 
     age: 32,
-    location: { lat: 34.0522, lng: -118.2437 }, // Los Angeles
+    location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
     bio: "Outdoor adventurer and tech enthusiast",
-    profileImageUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/men/1.jpg"
   },
   {
     firstName: "Sophia",
@@ -43,9 +43,9 @@ const AI_USER_PROFILES = [
     lastName: "Brown",
     gender: "male",
     age: 29,
-    location: { lat: 37.7749, lng: -122.4194 }, // San Francisco
+    location: { lat: 50.0379, lng: 8.5622 }, // Offenbach (nearby)
     bio: "Software engineer and musician",
-    profileImageUrl: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/men/2.jpg"
   },
   {
     firstName: "Isabella",
@@ -61,9 +61,9 @@ const AI_USER_PROFILES = [
     lastName: "Taylor",
     gender: "male",
     age: 35,
-    location: { lat: 47.6062, lng: -122.3321 }, // Seattle
+    location: { lat: 50.1213, lng: 8.6654 }, // Frankfurt am Main
     bio: "Chef and food blogger",
-    profileImageUrl: "https://images.unsplash.com/photo-1463453091185-61582044d556?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/men/3.jpg"
   },
   {
     firstName: "Olivia",
@@ -79,9 +79,9 @@ const AI_USER_PROFILES = [
     lastName: "Thomas",
     gender: "male",
     age: 31,
-    location: { lat: 39.7392, lng: -104.9903 }, // Denver
+    location: { lat: 50.0833, lng: 8.2400 }, // Wiesbaden (nearby)
     bio: "Travel photographer and hiker",
-    profileImageUrl: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400&h=400&fit=crop&crop=face"
+    profileImageUrl: "https://randomuser.me/api/portraits/men/4.jpg"
   },
   {
     firstName: "Lila",
@@ -91,6 +91,70 @@ const AI_USER_PROFILES = [
     location: { lat: 50.0755, lng: 8.2394 }, // Mainz (nearby Frankfurt)
     bio: "Photographer and nature lover",
     profileImageUrl: "https://randomuser.me/api/portraits/women/5.jpg"
+  },
+  // Additional AI users to ensure enough matches
+  {
+    firstName: "Anna",
+    lastName: "Klein",
+    gender: "female",
+    age: 30,
+    location: { lat: 50.0755, lng: 8.2394 }, // Mainz (nearby Frankfurt)
+    bio: "Marketing professional and runner",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/6.jpg"
+  },
+  {
+    firstName: "Sarah",
+    lastName: "Becker",
+    gender: "female",
+    age: 23,
+    location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
+    bio: "Student and volunteer",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/7.jpg"
+  },
+  {
+    firstName: "Max",
+    lastName: "Richter",
+    gender: "male",
+    age: 28,
+    location: { lat: 50.1213, lng: 8.6654 }, // Frankfurt am Main
+    bio: "Architect and cyclist",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/5.jpg"
+  },
+  {
+    firstName: "Julia",
+    lastName: "Hoffmann",
+    gender: "female",
+    age: 33,
+    location: { lat: 50.0379, lng: 8.5622 }, // Offenbach (nearby)
+    bio: "Teacher and artist",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/8.jpg"
+  },
+  {
+    firstName: "Tim",
+    lastName: "Meyer",
+    gender: "male",
+    age: 26,
+    location: { lat: 50.0833, lng: 8.2400 }, // Wiesbaden (nearby)
+    bio: "Engineer and gamer",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/6.jpg"
+  },
+  {
+    firstName: "Lisa",
+    lastName: "Schwarz",
+    gender: "female",
+    age: 29,
+    location: { lat: 50.0755, lng: 8.2394 }, // Mainz (nearby Frankfurt)
+    bio: "Nurse and dancer",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/9.jpg"
+  },
+  {
+    firstName: "Patrick",
+    lastName: "Koch",
+    gender: "male",
+    age: 34,
+    location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
+    bio: "Business consultant and traveler",
+    profileImageUrl: "https://randomuser.me/api/portraits/men/7.jpg"
   }
 ];
 

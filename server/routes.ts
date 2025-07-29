@@ -1322,7 +1322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // If not enough eligible users, add AI users to increase matching options
-      if (eligibleUsers.length < 10) {
+      if (eligibleUsers.length < 15) {
         console.log(`Only ${eligibleUsers.length} eligible users found, adding AI users...`);
         
         // Ensure AI users exist

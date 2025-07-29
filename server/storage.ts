@@ -150,7 +150,7 @@ export class DatabaseStorage implements IStorage {
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: updateData as any,
+        set: updateData,
       })
       .returning();
     
@@ -186,8 +186,8 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(users);
   }
 
-  async createUser(user: InsertUser): Promise<User> {
-    const [newUser] = await db.insert(users).values(user).returning();
+  async createUser(userData: InsertUser): Promise<User> {
+    const [newUser] = await db.insert(users).values(userData).returning();
     return newUser;
   }
 
@@ -1220,7 +1220,7 @@ export class DatabaseStorage implements IStorage {
     return itemsWithMissingImages;
   }
 
-  async updateItem(itemId: number, data: Partial<Item>): Promise<Item | undefined> {
+  async updateItemById(itemId: number, data: Partial<Item>): Promise<Item | undefined> {
     const [updatedItem] = await db
       .update(items)
       .set(data)

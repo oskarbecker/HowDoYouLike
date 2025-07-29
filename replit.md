@@ -231,6 +231,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Immediate Placeholder Display**: Modified image error handling to show "No picture available" instantly while running background repair for future loads
 ✓ **Miss Universe Image Fix (July 2025)**: Updated Miss Universe item with correct Wikipedia Commons logo image URL, demonstrating working image system
 ✓ **Enhanced Wikipedia Image Extraction**: Improved Wikipedia service to try multiple image sizes for better image coverage and quality
+✓ **Expanded AI User Pool (July 2025)**: Added 6 additional AI users (total 14) located near Frankfurt to ensure sufficient matches for all users
+✓ **Improved Match Threshold**: Increased AI user activation threshold from 10 to 15 eligible users for better matching experience
 
 ## Image Discovery and Repair System
 

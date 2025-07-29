@@ -46,7 +46,7 @@ export class WikipediaService {
           return {
             title: page.title,
             extract: page.extract || '',
-            thumbnail: bestImage
+            thumbnail: bestImage || undefined
           };
         }
       }
