@@ -226,6 +226,59 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Runtime Error Resolution (July 2025)**: Fixed "Cannot read properties of undefined (reading 'frame')" errors by converting async onError handlers to synchronous with setTimeout
 ✓ **Image Loading Stability**: Enhanced error handling across all image components to prevent crashes while maintaining auto-repair functionality
 ✓ **Star Trek Image Fix**: Updated Star Trek item with working Wikipedia image URL provided by user, confirming image repair system effectiveness
+✓ **Unified Auto-Repair System**: Extended auto-repair functionality to both desktop and mobile rating card views for consistent image recovery across all interfaces
+
+## Image Discovery and Repair System
+
+### How the App Finds Pictures
+
+The application uses a multi-layered approach to discover and maintain images for items:
+
+#### 1. Initial Image Sources
+- **Wikipedia Integration**: When items are created from Wikipedia search results, images are automatically extracted from Wikipedia's REST API
+- **Manual Image URLs**: Items can have images manually assigned via database updates
+- **Product Barcodes**: Scanned products get images from UPCitemdb and OpenGTINDB APIs
+- **User Profile Pictures**: Users can upload up to 6 profile images stored in the profileImages array
+
+#### 2. Real-Time Image Repair System
+The app includes an automatic image repair system that activates when images fail to load:
+
+**Components with Auto-Repair:**
+- Main page rating cards (both desktop and mobile layouts)
+- Item detail pages
+- User profile pages
+
+**Auto-Repair Process:**
+1. When an image fails to load (`onError` event), the system first checks if repair was already attempted
+2. If not attempted, it calls `/api/repair-image/:itemId` endpoint asynchronously
+3. The repair service tries to fetch a working Wikipedia image using the item's Wikipedia URL
+4. If a working image is found, it updates the database and replaces the broken image immediately
+5. If repair fails, a "No picture available" placeholder is shown
+
+#### 3. Image Repair API Endpoints
+- **`POST /api/repair-image/:itemId`**: Attempts to repair a single item's image
+- **`POST /api/repair-images`**: Batch repair for multiple items (used for maintenance)
+
+#### 4. Wikipedia Image API Integration
+The repair system uses Wikipedia's REST API to find authentic images:
+- Fetches page summaries from `https://en.wikipedia.org/api/rest_v1/page/summary/:title`
+- Extracts thumbnail images from the API response
+- Validates image URLs before storing in database
+- Falls back gracefully when Wikipedia content is unavailable
+
+#### 5. Error Handling and Fallbacks
+- **Synchronous Error Handling**: Prevents runtime crashes by using setTimeout for async operations
+- **DOM Safety Checks**: Validates DOM elements exist before manipulation
+- **Graceful Degradation**: Shows appropriate placeholders when images cannot be repaired
+- **Duplicate Prevention**: Checks if repair was already attempted to avoid infinite loops
+
+#### 6. Performance Optimizations
+- **Lazy Repair**: Only attempts repair when users actually encounter broken images
+- **One-Time Repair**: Each image only gets one repair attempt per session
+- **Immediate Fallback**: Shows placeholder immediately while repair happens in background
+- **Database Persistence**: Successful repairs are saved to prevent future repair attempts
+
+This system ensures users see working images whenever possible while maintaining app stability and performance.
 
 ## System Architecture
 
