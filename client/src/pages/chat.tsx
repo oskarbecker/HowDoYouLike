@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { apiRequest } from '@/lib/queryClient';
 import { User, Send, ArrowLeft } from 'lucide-react';
 import { Link } from 'wouter';
@@ -146,6 +146,12 @@ export default function Chat() {
               </div>
             </DialogTrigger>
             <DialogContent className="max-w-2xl w-full p-6">
+              <DialogTitle className="sr-only">
+                {otherUser.firstName}'s Profile Picture
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                View larger profile picture and details for {otherUser.firstName}
+              </DialogDescription>
               <div className="flex flex-col items-center space-y-4">
                 <div className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                   {otherUser.firstName}

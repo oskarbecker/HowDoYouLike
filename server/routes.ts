@@ -1679,12 +1679,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return genderMatch;
         });
         
-        // Sort eligible users: AI users first for faster processing, then newer users
+        // Sort eligible users: Real users first (priority), then AI users, then by creation date
         eligibleUsers.sort((a, b) => {
-          if (a.isAI && !b.isAI) return -1;
-          if (!a.isAI && b.isAI) return 1;
+          // Real users have priority over AI users
+          if (!a.isAI && b.isAI) return -1;
+          if (a.isAI && !b.isAI) return 1;
           
-          // Handle null createdAt values safely
+          // If both are same type (real or AI), sort by creation date (newer first)
           const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
           const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
           return bTime - aTime;
