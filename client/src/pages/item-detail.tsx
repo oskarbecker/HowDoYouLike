@@ -232,12 +232,43 @@ export default function ItemDetail() {
                                 const data = await response.json();
                                 if (data.imageUrl && e.currentTarget) {
                                   e.currentTarget.src = data.imageUrl;
+                                  return;
                                 }
                               }
                             } catch (error) {
                               console.log('Auto-repair failed for detail page');
                             }
+                            
+                            // If repair fails, show placeholder
+                            try {
+                              const imgElement = e.currentTarget;
+                              const container = imgElement?.parentElement;
+                              if (container && imgElement && container.contains(imgElement)) {
+                                container.innerHTML = `
+                                  <div class="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
+                                    <span class="text-gray-500">No picture available</span>
+                                  </div>
+                                `;
+                              }
+                            } catch (domError) {
+                              console.log('DOM manipulation failed:', domError);
+                            }
                           }, 100);
+                        } else {
+                          // Immediate fallback if repair already attempted
+                          try {
+                            const imgElement = e.currentTarget;
+                            const container = imgElement?.parentElement;
+                            if (container && imgElement && container.contains(imgElement)) {
+                              container.innerHTML = `
+                                <div class="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
+                                  <span class="text-gray-500">No picture available</span>
+                                </div>
+                              `;
+                            }
+                          } catch (domError) {
+                            console.log('DOM manipulation failed:', domError);
+                          }
                         }
                       }}
                     />
