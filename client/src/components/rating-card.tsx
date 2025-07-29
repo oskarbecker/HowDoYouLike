@@ -30,7 +30,17 @@ export function RatingCard({ item }: RatingCardProps) {
           
           // Now rate the newly created item
           const rateResponse = await apiRequest("POST", `/api/items/${newItem.id}/rate`, { rating });
-          return { ...await rateResponse.json(), newItemId: newItem.id };
+          const ratingResult = await rateResponse.json();
+          return { 
+            ...ratingResult, 
+            newItemId: newItem.id,
+            // Ensure we preserve the Wikipedia item properties
+            isUser: false,
+            name: newItem.name,
+            description: newItem.description,
+            imageUrl: newItem.imageUrl,
+            wikipediaUrl: newItem.wikipediaUrl
+          };
         } catch (error: any) {
           // If item already exists (409 error), get the existing item and rate it
           if (error.message?.includes('409')) {
@@ -39,7 +49,16 @@ export function RatingCard({ item }: RatingCardProps) {
               if (errorData.item) {
                 const rateResponse = await apiRequest("POST", `/api/items/${errorData.item.id}/rate`, { rating });
                 const ratingResult = await rateResponse.json();
-                return { ...ratingResult, newItemId: errorData.item.id };
+                return { 
+                  ...ratingResult, 
+                  newItemId: errorData.item.id,
+                  // Preserve the existing item properties to prevent corruption
+                  isUser: errorData.item.isUser || false,
+                  name: errorData.item.name,
+                  description: errorData.item.description,
+                  imageUrl: errorData.item.imageUrl,
+                  wikipediaUrl: errorData.item.wikipediaUrl
+                };
               }
             } catch (parseError) {
               // If we can't parse the error, try to find the item by name
@@ -84,7 +103,11 @@ export function RatingCard({ item }: RatingCardProps) {
             return [{
               ...item, // Use original item data
               id: result.id,
-              isUser: item.isUser, // Explicitly preserve isUser
+              isUser: false, // Wikipedia items are never users
+              name: result.name || item.name,
+              description: result.description || item.description,
+              imageUrl: result.imageUrl || item.imageUrl,
+              wikipediaUrl: result.wikipediaUrl || item.wikipediaUrl,
               userRating: result.userRating,
               hasRated: result.hasRated,
               averageRating: result.averageRating,
