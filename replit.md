@@ -227,6 +227,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Image Loading Stability**: Enhanced error handling across all image components to prevent crashes while maintaining auto-repair functionality
 ✓ **Star Trek Image Fix**: Updated Star Trek item with working Wikipedia image URL provided by user, confirming image repair system effectiveness
 ✓ **Unified Auto-Repair System**: Extended auto-repair functionality to both desktop and mobile rating card views for consistent image recovery across all interfaces
+✓ **Superman (2025) Poster Fix**: Corrected Superman (2025 film) image from generic flying image to official theatrical release poster with proper movie artwork
 
 ## Image Discovery and Repair System
 
