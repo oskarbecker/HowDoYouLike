@@ -653,12 +653,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           };
         });
       } else if (search) {
-        console.log(`[DEBUG] Searching for: "${search}"`);
         // Search items - get all items with ratings once, then filter
         const allItemsWithRatings = await storage.getItemsWithRatings(userId);
         const searchResults = await storage.searchItems(search);
-        console.log(`[DEBUG] Search results count: ${searchResults.length}`);
-        console.log(`[DEBUG] First few search results:`, searchResults.slice(0, 3).map(item => ({ id: item.id, name: item.name, isUser: item.isUser })));
         
         // Create a map for efficient lookup
         const ratingsMap = new Map(allItemsWithRatings.map(item => [item.id, item]));
@@ -674,7 +671,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             totalRatings: 0
           };
         });
-        console.log(`[DEBUG] Final items count after conversion: ${items.length}`);
       } else {
         // Get items with ratings based on filter
         if (filter === 'rated') {

@@ -83,7 +83,7 @@ export default function Home() {
     isLoading,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["/api/items", filterRating, sortBy],
+    queryKey: ["/api/items", filterRating, sortBy, searchQuery],
     queryFn: async ({ pageParam = 1 }) => {
       const params = new URLSearchParams({
         page: pageParam.toString(),
