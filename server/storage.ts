@@ -359,7 +359,7 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(items)
       .where(
-        like(items.name, `%${query}%`)
+        sql`lower(${items.name}) LIKE lower(${`%${query}%`})`
       )
       .orderBy(desc(items.createdAt));
   }
