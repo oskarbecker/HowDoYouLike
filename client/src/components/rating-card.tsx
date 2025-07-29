@@ -332,7 +332,24 @@ export function RatingCard({ item }: RatingCardProps) {
                       src={item.imageUrl}
                       alt={item.name}
                       className="w-full h-full object-cover"
-                      onError={(e) => {
+                      onError={async (e) => {
+                        // Try to fetch a working image from Wikipedia
+                        try {
+                          const response = await fetch(`/api/repair-image/${item.id}`, {
+                            method: 'POST'
+                          });
+                          if (response.ok) {
+                            const data = await response.json();
+                            if (data.imageUrl) {
+                              e.currentTarget.src = data.imageUrl;
+                              return;
+                            }
+                          }
+                        } catch (error) {
+                          console.log('Auto-repair failed');
+                        }
+                        
+                        // Fallback to placeholder
                         const placeholder = e.currentTarget.parentElement;
                         if (placeholder) {
                           e.currentTarget.style.display = 'none';

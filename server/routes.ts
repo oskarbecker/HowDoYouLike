@@ -1104,6 +1104,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Repair single item image
+  app.post("/api/repair-image/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const itemId = parseInt(req.params.id);
+      const item = await storage.getItem(itemId);
+      
+      if (!item) {
+        return res.status(404).json({ message: "Item not found" });
+      }
+      
+      console.log(`Attempting to repair image for: ${item.name}`);
+      
+      const pageInfoUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(item.name)}`;
+      const response = await fetch(pageInfoUrl);
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.thumbnail?.source) {
+          await storage.updateItem(itemId, { imageUrl: data.thumbnail.source });
+          console.log(`✓ Repaired image for: ${item.name}`);
+          return res.json({ imageUrl: data.thumbnail.source });
+        }
+      }
+      
+      res.status(404).json({ message: "No image found" });
+    } catch (error) {
+      console.error("Error repairing image:", error);
+      res.status(500).json({ message: "Failed to repair image" });
+    }
+  });
+
   // Create item from barcode
   app.post("/api/items/from-barcode", isAuthenticated, async (req: any, res) => {
     try {
