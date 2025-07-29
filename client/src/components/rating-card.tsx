@@ -68,22 +68,41 @@ export function RatingCard({ item }: RatingCardProps) {
           // Check if item already exists in the feed
           const existingIndex = oldData.findIndex((existingItem: any) => existingItem.id === actualItemId);
           if (existingIndex >= 0) {
-            // Update existing item with server response
+            // Update existing item preserving original description
             const updated = [...oldData];
-            updated[existingIndex] = result;
+            updated[existingIndex] = {
+              ...oldData[existingIndex],
+              userRating: result.userRating,
+              hasRated: result.hasRated,
+              averageRating: result.averageRating,
+              totalRatings: result.totalRatings
+            };
             return updated;
           } else {
-            // Add new item at the top
-            return [result, ...oldData];
+            // Add new item at the top preserving original description
+            return [{
+              ...item, // Use original item data
+              id: result.id,
+              userRating: result.userRating,
+              hasRated: result.hasRated,
+              averageRating: result.averageRating,
+              totalRatings: result.totalRatings
+            }, ...oldData];
           }
         });
       } else {
-        // Regular item rating - update with server response
+        // Regular item rating - preserve original item data, only update rating fields
         queryClient.setQueryData(["/api/items"], (oldData: any) => {
           if (!oldData || !Array.isArray(oldData)) return oldData;
           return oldData.map((oldItem: any) => {
             if (oldItem.id === item.id || oldItem.id === actualItemId) {
-              return result; // Use complete server response
+              return {
+                ...oldItem, // Preserve all original item data including description
+                userRating: result.userRating,
+                hasRated: result.hasRated,
+                averageRating: result.averageRating,
+                totalRatings: result.totalRatings
+              };
             }
             return oldItem;
           });
@@ -97,7 +116,13 @@ export function RatingCard({ item }: RatingCardProps) {
               if (!oldData || !Array.isArray(oldData)) return oldData;
               return oldData.map((oldItem: any) => {
                 if (oldItem.id === item.id || oldItem.id === actualItemId) {
-                  return result; // Use complete server response
+                  return {
+                    ...oldItem, // Preserve all original item data including description
+                    userRating: result.userRating,
+                    hasRated: result.hasRated,
+                    averageRating: result.averageRating,
+                    totalRatings: result.totalRatings
+                  };
                 }
                 return oldItem;
               });
