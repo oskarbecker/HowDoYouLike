@@ -1283,105 +1283,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Simple deterministic matches endpoint - only show existing matches, add fresh ones when heart reset
+  // Simple deterministic matches endpoint - only return existing matches from database
   app.get("/api/matches", isAuthenticated, async (req: any, res) => {
     try {
       const userId = getUserIdFromRequest(req);
-      const currentUser = await storage.getUser(userId);
       
-      if (!currentUser) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Check if user recently reset their progress (within last minute) for fresh matches
-      const progressResetAt = currentUser.progressResetAt;
-      const shouldGenerateFreshMatches = progressResetAt && (Date.now() - new Date(progressResetAt).getTime()) < 60000;
-
-      // Get all existing matches for this user
-      let existingMatches = await storage.getAllMatchesForUser(userId);
+      // Get all existing matches for this user (sorted by creation date, newest first)
+      const existingMatches = await storage.getAllMatchesForUser(userId);
       
       console.log(`Found ${existingMatches.length} existing matches for user`);
-
-      // If user recently reset heart, generate 5 fresh matches
-      if (shouldGenerateFreshMatches) {
-        console.log("Generating 5 fresh matches due to heart reset");
-        
-        // Get all users and filter for eligible new matches
-        const allUsers = await storage.getAllUsers();
-        const existingMatchIds = existingMatches.map(m => m.user1Id === userId ? m.user2Id : m.user1Id);
-        
-        const eligibleUsers = allUsers.filter(user => {
-          if (user.id === userId) return false;
-          if (existingMatchIds.includes(user.id)) return false;
-          if (!user.firstName || !user.lastName) return false;
-          
-          // Basic gender preference matching
-          const genderMatch = (!currentUser.lookingFor || currentUser.lookingFor === 'everyone' || currentUser.lookingFor === user.gender) &&
-                            (!user.lookingFor || user.lookingFor === 'everyone' || user.lookingFor === currentUser.gender);
-          
-          return genderMatch;
-        });
-
-        // Create up to 5 fresh matches
-        const freshMatchesNeeded = Math.min(5, eligibleUsers.length);
-        const currentUserRatings = await storage.getUserRatingsForUser(userId);
-        
-        for (let i = 0; i < freshMatchesNeeded; i++) {
-          const otherUser = eligibleUsers[i];
-          
-          // Generate ratings for AI users if needed
-          let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
-          if (otherUserRatings.length === 0 && otherUser.isAI) {
-            await aiUsersService.generateAIUserRatings(otherUser.id);
-            otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
-          }
-          
-          // Calculate compatibility
-          const commonItems = [];
-          let sharedRatings = 0;
-          let totalDifference = 0;
-          
-          for (const rating of currentUserRatings) {
-            const otherRating = otherUserRatings.find(r => r.itemId === rating.itemId);
-            if (otherRating) {
-              const difference = Math.abs(rating.rating - otherRating.rating);
-              totalDifference += difference;
-              sharedRatings++;
-              
-              const item = await storage.getItem(rating.itemId);
-              if (item) {
-                commonItems.push({
-                  id: item.id,
-                  name: item.name,
-                  userRating: rating.rating,
-                  matchRating: otherRating.rating
-                });
-              }
-            }
-          }
-          
-          // Default compatibility or calculate from shared ratings
-          let compatibilityPercentage = 75;
-          if (sharedRatings >= 3) {
-            const avgDifference = totalDifference / sharedRatings;
-            compatibilityPercentage = Math.round(Math.max(40, 100 - (avgDifference / 10) * 100));
-          }
-          
-          // Store the new match
-          await storage.createOrUpdateMatch(
-            userId,
-            otherUser.id,
-            compatibilityPercentage,
-            sharedRatings,
-            commonItems.slice(0, 5)
-          );
-          
-          console.log(`Created fresh match with ${otherUser.firstName}: ${compatibilityPercentage}%`);
-        }
-        
-        // Refresh the matches list
-        existingMatches = await storage.getAllMatchesForUser(userId);
-      }
 
       // Convert matches to response format
       const matchResponses = [];
@@ -1413,7 +1323,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      console.log(`Returning ${matchResponses.length} existing matches`);
+      console.log(`Returning ${matchResponses.length} matches`);
       res.json(matchResponses);
 
     } catch (error) {
@@ -1712,19 +1622,111 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Reset all user ratings and user-to-user ratings
       const updatedUser = await storage.resetUserProgress(userId);
       
-      // Note: We preserve existing matches - new ones will be added to the collection
+      // If user was at max progress, generate and save 5 fresh matches
+      let newMatchesCount = 0;
+      if (isAtMaxProgress) {
+        console.log("Generating 5 fresh matches due to heart reset");
+        
+        // Get all users and filter for eligible new matches
+        const allUsers = await storage.getAllUsers();
+        const existingMatches = await storage.getAllMatchesForUser(userId);
+        const existingMatchIds = existingMatches.map(m => m.user1Id === userId ? m.user2Id : m.user1Id);
+        
+        const eligibleUsers = allUsers.filter(user => {
+          if (user.id === userId) return false;
+          if (existingMatchIds.includes(user.id)) return false;
+          if (!user.firstName || !user.lastName) return false;
+          
+          // Basic gender preference matching
+          const genderMatch = (!currentUser.lookingFor || currentUser.lookingFor === 'everyone' || currentUser.lookingFor === user.gender) &&
+                            (!user.lookingFor || user.lookingFor === 'everyone' || user.lookingFor === currentUser.gender);
+          
+          return genderMatch;
+        });
+        
+        // Sort eligible users: AI users first for faster processing, then newer users
+        eligibleUsers.sort((a, b) => {
+          if (a.isAI && !b.isAI) return -1;
+          if (!a.isAI && b.isAI) return 1;
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        });
+        
+        // Create up to 5 fresh matches
+        const freshMatchesNeeded = Math.min(5, eligibleUsers.length);
+        const currentUserRatings = await storage.getUserRatingsForUser(userId);
+        
+        for (let i = 0; i < freshMatchesNeeded; i++) {
+          const otherUser = eligibleUsers[i];
+          
+          // Generate ratings for AI users if needed
+          let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+          if (otherUserRatings.length === 0 && otherUser.isAI) {
+            const aiUsersService = require('./ai-users-service');
+            await aiUsersService.generateAIUserRatings(otherUser.id);
+            otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+          }
+          
+          // Calculate compatibility
+          const commonItems = [];
+          let sharedRatings = 0;
+          let totalDifference = 0;
+          
+          for (const rating of currentUserRatings) {
+            const otherRating = otherUserRatings.find(r => r.itemId === rating.itemId);
+            if (otherRating) {
+              const difference = Math.abs(rating.rating - otherRating.rating);
+              totalDifference += difference;
+              sharedRatings++;
+              
+              const item = await storage.getItem(rating.itemId);
+              if (item) {
+                commonItems.push({
+                  id: item.id,
+                  name: item.name,
+                  userRating: rating.rating,
+                  matchRating: otherRating.rating
+                });
+              }
+            }
+          }
+          
+          // Calculate compatibility percentage
+          let compatibilityPercentage = 0;
+          if (sharedRatings >= 3) {
+            const averageDifference = totalDifference / sharedRatings;
+            compatibilityPercentage = Math.max(0, Math.round(100 - (averageDifference / 10) * 100));
+          } else {
+            // For AI users with fewer shared ratings, use a base compatibility with some randomness
+            const baseCompatibility = otherUser.isAI ? 75 : 60;
+            const randomVariation = Math.floor(Math.random() * 20) - 10; // -10 to +10
+            compatibilityPercentage = Math.max(50, Math.min(95, baseCompatibility + randomVariation));
+          }
+          
+          // Create the match in the database
+          await storage.createOrUpdateMatch(
+            userId,
+            otherUser.id,
+            compatibilityPercentage,
+            sharedRatings,
+            commonItems
+          );
+          
+          newMatchesCount++;
+        }
+      }
       
       // If user was at max progress, this indicates they're claiming their 5 new matches
       let message = "Progress reset successfully";
       if (isAtMaxProgress) {
-        message = "Progress reset successfully! 5 new matches have been generated for you.";
+        message = `Progress reset successfully! ${newMatchesCount} new matches have been generated for you.`;
       }
       
       res.json({ 
         success: true, 
         message,
         user: updatedUser,
-        wasAtMaxProgress: isAtMaxProgress 
+        wasAtMaxProgress: isAtMaxProgress,
+        newMatchesGenerated: newMatchesCount
       });
     } catch (error) {
       console.error("Reset progress error:", error);
