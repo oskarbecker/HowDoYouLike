@@ -1378,8 +1378,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userCompatibilities = [];
       
       for (const otherUser of eligibleUsers) {
-        // First, check if we have a stored match for this user pair
-        const existingMatch = await storage.getMatchBetweenUsers(userId, otherUser.id);
+        // If user recently reset, skip stored matches and force fresh calculation
+        let existingMatch = null;
+        if (!recentlyReset) {
+          existingMatch = await storage.getMatchBetweenUsers(userId, otherUser.id);
+        }
         
         if (existingMatch) {
           // Use stored compatibility percentage - this ensures stability
@@ -1450,16 +1453,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const averageDifference = totalDifference / sharedRatings;
           const compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
           
-          // Store this match for future stability
-          await storage.createOrUpdateMatch(
-            userId, 
-            otherUser.id, 
-            compatibilityPercentage, 
-            sharedRatings, 
-            commonItems.sort((a, b) => 
-              Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
-            ).slice(0, 5)
-          );
+          // Store this match for future stability (but not if recently reset)
+          if (!recentlyReset) {
+            await storage.createOrUpdateMatch(
+              userId, 
+              otherUser.id, 
+              compatibilityPercentage, 
+              sharedRatings, 
+              commonItems.sort((a, b) => 
+                Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
+              ).slice(0, 5)
+            );
+          }
           
           // Get user's average rating and total ratings
           const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
@@ -1490,11 +1495,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
 
 
-      // Sort by compatibility percentage and take exactly 5 matches
+      // Sort by compatibility percentage and take exactly the target number of matches
       const topMatches = userCompatibilities
         .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
         .slice(0, targetMatches);
       
+      console.log(`Returning ${topMatches.length} matches out of ${userCompatibilities.length} calculated (target: ${targetMatches})`);
       res.json(topMatches);
     } catch (error) {
       console.error("Error fetching matches:", error);
