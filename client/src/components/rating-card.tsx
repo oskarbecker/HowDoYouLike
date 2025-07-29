@@ -207,8 +207,10 @@ export function RatingCard({ item }: RatingCardProps) {
                   {item.name}
                 </h3>
               </Link>
-              {item.description && !item.isUser && (
-                <p className="text-sm text-slate-600 mb-2 line-clamp-2">{item.description}</p>
+              {!item.isUser && (
+                <p className="text-sm text-slate-600 mb-2 line-clamp-2">
+                  {item.description || "No description available."}
+                </p>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
@@ -284,8 +286,10 @@ export function RatingCard({ item }: RatingCardProps) {
                 )}
               </div>
               
-              {item.description && !item.isUser && (
-                <p className="text-sm text-slate-600 mb-2 line-clamp-3">{item.description}</p>
+              {!item.isUser && (
+                <p className="text-sm text-slate-600 mb-2 line-clamp-3">
+                  {item.description || "No description available."}
+                </p>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
