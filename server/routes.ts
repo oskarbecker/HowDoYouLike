@@ -1251,7 +1251,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get user matches based on rating similarity
+  // Simple deterministic matches endpoint - only show existing matches, add fresh ones when heart reset
   app.get("/api/matches", isAuthenticated, async (req: any, res) => {
     try {
       const userId = getUserIdFromRequest(req);
@@ -1260,327 +1260,137 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!currentUser) {
         return res.status(404).json({ message: "User not found" });
       }
-      
-      // Check if user recently reset progress to prevent caching
+
+      // Check if user recently reset their progress (within last minute) for fresh matches
       const progressResetAt = currentUser.progressResetAt;
-      const recentlyReset = progressResetAt && (Date.now() - new Date(progressResetAt).getTime()) < 60000; // 1 minute
-      
-      // Prevent caching for recently reset users
-      if (recentlyReset) {
-        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-        res.set('Pragma', 'no-cache');
-        res.set('Expires', '0');
-      }
+      const shouldGenerateFreshMatches = progressResetAt && (Date.now() - new Date(progressResetAt).getTime()) < 60000;
 
-      // Get all users except current user
-      const allUsers = await storage.getAllUsers();
-      const otherUsers = allUsers.filter(user => user.id !== userId);
+      // Get all existing matches for this user
+      let existingMatches = await storage.getAllMatchesForUser(userId);
       
-      // Get blocked users to exclude from matches
-      const blockedUsers = await storage.getBlockedUsers(userId);
-      const blockedUserIds = new Set(blockedUsers.map(block => block.blockedUserId));
-      
-      // Filter out blocked users and users who have blocked current user
-      const eligibleUsers = [];
-      for (const user of otherUsers) {
-        // Skip if current user has blocked this user
-        if (blockedUserIds.has(user.id)) continue;
-        
-        // Skip if this user has blocked current user
-        const isBlockedByUser = await storage.isUserBlocked(user.id, userId);
-        if (isBlockedByUser) continue;
-        
-        // Filter by gender preference (mutual matching)
-        if (currentUser.lookingFor && currentUser.lookingFor !== 'everyone') {
-          if (currentUser.lookingFor === 'men' && user.gender !== 'male') continue;
-          if (currentUser.lookingFor === 'women' && user.gender !== 'female') continue;
-        }
-        
-        // Check if the other user would also be interested in current user
-        if (user.lookingFor && user.lookingFor !== 'everyone') {
-          if (user.lookingFor === 'men' && currentUser.gender !== 'male') continue;
-          if (user.lookingFor === 'women' && currentUser.gender !== 'female') continue;
-        }
-        
-        // Filter by age preference (mutual matching)
-        if (currentUser.minAge || currentUser.maxAge) {
-          if (!user.dateOfBirth) continue; // Skip users without date of birth
-          
-          // Calculate user's age
-          const birthDate = new Date(user.dateOfBirth);
-          const today = new Date();
-          let age = today.getFullYear() - birthDate.getFullYear();
-          const monthDiff = today.getMonth() - birthDate.getMonth();
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-            age--;
-          }
-          
-          // Skip if user is outside current user's age preferences
-          if (currentUser.minAge && age < currentUser.minAge) continue;
-          if (currentUser.maxAge && age > currentUser.maxAge) continue;
-        }
-        
-        // Check if current user fits other user's age preferences
-        if ((user.minAge || user.maxAge) && currentUser.dateOfBirth) {
-          // Calculate current user's age
-          const currentUserBirthDate = new Date(currentUser.dateOfBirth);
-          const today = new Date();
-          let currentUserAge = today.getFullYear() - currentUserBirthDate.getFullYear();
-          const monthDiff = today.getMonth() - currentUserBirthDate.getMonth();
-          if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < currentUserBirthDate.getDate())) {
-            currentUserAge--;
-          }
-          
-          // Skip if current user is outside other user's age preferences
-          if (user.minAge && currentUserAge < user.minAge) continue;
-          if (user.maxAge && currentUserAge > user.maxAge) continue;
-        }
-        
-        // Filter by distance if user has valid coordinates and distance limit is not worldwide
-        if (currentUser.latitude && currentUser.longitude && currentUser.distanceLimit && currentUser.distanceLimit !== 999999) {
-          // Skip users without valid coordinates
-          if (!user.latitude || !user.longitude) {
-            continue;
-          }
-          
-          // Calculate distance between users
-          const distance = GeocodingService.calculateDistance(
-            currentUser.latitude,
-            currentUser.longitude,
-            user.latitude,
-            user.longitude
-          );
-          
-          // Skip if user is beyond distance limit
-          if (distance > currentUser.distanceLimit) {
-            continue;
-          }
-        }
-        
-        eligibleUsers.push(user);
-      }
+      console.log(`Found ${existingMatches.length} existing matches for user`);
 
-      // If not enough eligible users, add AI users to increase matching options
-      if (eligibleUsers.length < 15) {
-        console.log(`Only ${eligibleUsers.length} eligible users found, adding AI users...`);
+      // If user recently reset heart, generate 5 fresh matches
+      if (shouldGenerateFreshMatches) {
+        console.log("Generating 5 fresh matches due to heart reset");
         
-        // Ensure AI users exist
-        await aiUsersService.ensureAIUsersExist();
+        // Get all users and filter for eligible new matches
+        const allUsers = await storage.getAllUsers();
+        const existingMatchIds = existingMatches.map(m => m.user1Id === userId ? m.user2Id : m.user1Id);
         
-        let aiUsers = await aiUsersService.getAIUsersForMatching(userId, {
-          gender: currentUser.lookingFor === 'everyone' ? undefined : 
-                  currentUser.lookingFor === 'men' ? 'male' : 
-                  currentUser.lookingFor === 'women' ? 'female' : undefined,
-          minAge: currentUser.minAge || 18,
-          maxAge: currentUser.maxAge || 100,
-          location: currentUser.latitude && currentUser.longitude 
-            ? { lat: currentUser.latitude, lng: currentUser.longitude } 
-            : undefined,
-          distanceLimit: currentUser.distanceLimit || 50
+        const eligibleUsers = allUsers.filter(user => {
+          if (user.id === userId) return false;
+          if (existingMatchIds.includes(user.id)) return false;
+          if (!user.firstName || !user.lastName) return false;
+          
+          // Basic gender preference matching
+          const genderMatch = (!currentUser.lookingFor || currentUser.lookingFor === 'everyone' || currentUser.lookingFor === user.gender) &&
+                            (!user.lookingFor || user.lookingFor === 'everyone' || user.lookingFor === currentUser.gender);
+          
+          return genderMatch;
         });
-        
-        // Shuffle AI users to get different order each time  
-        if (aiUsers.length > 0) {
-          for (let i = aiUsers.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [aiUsers[i], aiUsers[j]] = [aiUsers[j], aiUsers[i]];
-          }
-        }
-        
-        // Add AI users to eligible users list
-        eligibleUsers.push(...aiUsers);
-        console.log(`Added ${aiUsers.length} AI users, total eligible users: ${eligibleUsers.length}`);
-      }
-      
-      // Get current user's ratings
-      const currentUserRatings = await storage.getUserRatingsForUser(userId);
-      
-      // Calculate available matches (5 per 25 ratings)
-      const ratedItemsCount = currentUserRatings.length;
-      const availableMatches = Math.floor(ratedItemsCount / 25) * 5;
-      
-      // Check if user recently reset their progress (within last minute)
-      // (recentlyReset already declared earlier in function)
-      
-      // If user recently reset and has 0 ratings, still provide matches from stored data
-      if (availableMatches === 0 && !recentlyReset) {
-        return res.json([]);
-      }
-      
-      // If user recently reset, provide 5 matches regardless of current rating count
-      const targetMatches = recentlyReset ? 5 : Math.min(availableMatches, 5);
 
-      // If recently reset, shuffle eligible users to get different matches
-      if (recentlyReset) {
-        for (let i = eligibleUsers.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [eligibleUsers[i], eligibleUsers[j]] = [eligibleUsers[j], eligibleUsers[i]];
-        }
-      }
-
-      // Optimize performance: Limit processing to maximum 50 users for new matches, prioritize newer AI users
-      const maxUsersToProcess = recentlyReset ? 50 : 100;
-      const usersToProcess = eligibleUsers.slice(0, maxUsersToProcess);
-      
-      console.log(`Processing ${usersToProcess.length} out of ${eligibleUsers.length} eligible users for performance`);
-
-      // Calculate compatibility with each user - using stored matches for stability
-      const userCompatibilities = [];
-      
-      for (const otherUser of usersToProcess) {
-        // If user recently reset, skip stored matches and force fresh calculation
-        let existingMatch = null;
-        if (!recentlyReset) {
-          existingMatch = await storage.getMatchBetweenUsers(userId, otherUser.id);
-        }
+        // Create up to 5 fresh matches
+        const freshMatchesNeeded = Math.min(5, eligibleUsers.length);
+        const currentUserRatings = await storage.getUserRatingsForUser(userId);
         
-        if (existingMatch) {
-          // Use stored compatibility percentage - this ensures stability
-          console.log(`Using stored match for ${otherUser.firstName}: ${existingMatch.compatibilityPercentage}%`);
+        for (let i = 0; i < freshMatchesNeeded; i++) {
+          const otherUser = eligibleUsers[i];
           
-          const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
-          let averageRating = null;
-          if (allUserRatings.length > 0) {
-            const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
-            averageRating = sum / allUserRatings.length;
+          // Generate ratings for AI users if needed
+          let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
+          if (otherUserRatings.length === 0 && otherUser.isAI) {
+            await aiUsersService.generateAIUserRatings(otherUser.id);
+            otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
           }
           
-          userCompatibilities.push({
-            id: otherUser.id,
-            firstName: otherUser.firstName,
-            lastName: otherUser.lastName,
-            profileImageUrl: otherUser.profileImageUrl,
-            compatibilityPercentage: existingMatch.compatibilityPercentage,
-            sharedRatings: existingMatch.sharedRatings,
-            averageRating,
-            totalRatings: allUserRatings.length,
-            isAI: otherUser.isAI || false,
-            commonItems: existingMatch.commonItems || []
-          });
+          // Calculate compatibility
+          const commonItems = [];
+          let sharedRatings = 0;
+          let totalDifference = 0;
           
-          // Early termination: Stop processing if we have enough matches for better performance
-          if (userCompatibilities.length >= targetMatches * 2) {
-            console.log(`Early termination: Found ${userCompatibilities.length} matches, stopping processing`);
-            break;
-          }
-          continue;
-        }
-        
-        // If no stored match exists, calculate compatibility and store it
-        let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
-        
-        // For AI users without ratings, generate some random ratings for compatibility calculation
-        if (otherUserRatings.length === 0 && otherUser.isAI) {
-          // Ensure AI users have ratings for conversation starters
-          await aiUsersService.generateAIUserRatings(otherUser.id);
-          otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
-        }
-        
-        if (otherUserRatings.length === 0) continue;
-        
-        // Find common rated items
-        const commonItems = [];
-        let totalDifference = 0;
-        let sharedRatings = 0;
-        
-        for (const currentRating of currentUserRatings) {
-          const otherRating = otherUserRatings.find((r: any) => r.itemId === currentRating.itemId);
-          if (otherRating) {
-            const difference = Math.abs(currentRating.rating - otherRating.rating);
-            totalDifference += difference;
-            sharedRatings++;
-            
-            // Get item details for common items display
-            const item = await storage.getItem(currentRating.itemId);
-            if (item) {
-              commonItems.push({
-                id: item.id,
-                name: item.name,
-                userRating: currentRating.rating,
-                matchRating: otherRating.rating
-              });
+          for (const rating of currentUserRatings) {
+            const otherRating = otherUserRatings.find(r => r.itemId === rating.itemId);
+            if (otherRating) {
+              const difference = Math.abs(rating.rating - otherRating.rating);
+              totalDifference += difference;
+              sharedRatings++;
+              
+              const item = await storage.getItem(rating.itemId);
+              if (item) {
+                commonItems.push({
+                  id: item.id,
+                  name: item.name,
+                  userRating: rating.rating,
+                  matchRating: otherRating.rating
+                });
+              }
             }
           }
-        }
-        
-        // Only consider users with at least 3 shared ratings
-        if (sharedRatings >= 3) {
-          // Calculate compatibility percentage (inverse of average difference)
-          const averageDifference = totalDifference / sharedRatings;
-          let compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
           
-          // Add some randomization when recently reset to ensure fresh percentages
-          if (recentlyReset) {
-            const randomVariation = Math.floor(Math.random() * 21) - 10; // -10 to +10
-            compatibilityPercentage = Math.max(10, Math.min(100, compatibilityPercentage + randomVariation));
+          // Default compatibility or calculate from shared ratings
+          let compatibilityPercentage = 75;
+          if (sharedRatings >= 3) {
+            const avgDifference = totalDifference / sharedRatings;
+            compatibilityPercentage = Math.round(Math.max(40, 100 - (avgDifference / 10) * 100));
           }
           
-          // Store this match for future stability (but not if recently reset)
-          if (!recentlyReset) {
-            await storage.createOrUpdateMatch(
-              userId, 
-              otherUser.id, 
-              compatibilityPercentage, 
-              sharedRatings, 
-              commonItems.sort((a, b) => 
-                Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
-              ).slice(0, 5)
-            );
-          }
-          
-          // Get user's average rating and total ratings
-          const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
-          let averageRating = null;
-          if (allUserRatings.length > 0) {
-            const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
-            averageRating = sum / allUserRatings.length;
-          }
-          
-          console.log(`Calculated new match for ${otherUser.firstName}: ${compatibilityPercentage}%`);
-          
-          userCompatibilities.push({
-            id: otherUser.id,
-            firstName: otherUser.firstName,
-            lastName: otherUser.lastName,
-            profileImageUrl: otherUser.profileImageUrl,
+          // Store the new match
+          await storage.createOrUpdateMatch(
+            userId,
+            otherUser.id,
             compatibilityPercentage,
             sharedRatings,
-            averageRating,
-            totalRatings: allUserRatings.length,
-            isAI: otherUser.isAI || false,
-            commonItems: commonItems.sort((a, b) => 
-              Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
-            ).slice(0, 5)
-          });
+            commonItems.slice(0, 5)
+          );
           
-          // Early termination: Stop processing if we have enough matches for better performance
-          if (userCompatibilities.length >= targetMatches * 2) {
-            console.log(`Early termination: Found ${userCompatibilities.length} matches, stopping processing`);
-            break;
-          }
+          console.log(`Created fresh match with ${otherUser.firstName}: ${compatibilityPercentage}%`);
         }
+        
+        // Refresh the matches list
+        existingMatches = await storage.getAllMatchesForUser(userId);
       }
-      
 
-
-      // Sort by match creation date (newest first) so fresh matches appear on the left
-      // Get match creation dates and add them to the compatibility data
-      for (const compatibility of userCompatibilities) {
-        const match = await storage.getMatchBetweenUsers(userId, compatibility.id);
-        compatibility.matchCreatedAt = match?.createdAt || new Date();
+      // Convert matches to response format
+      const matchResponses = [];
+      for (const match of existingMatches) {
+        const otherUserId = match.user1Id === userId ? match.user2Id : match.user1Id;
+        const otherUser = await storage.getUser(otherUserId);
+        
+        if (!otherUser) continue;
+        
+        // Get user's average rating for display
+        const allUserRatings = await storage.getUserRatingsReceived(otherUserId);
+        let averageRating = null;
+        if (allUserRatings.length > 0) {
+          const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+          averageRating = sum / allUserRatings.length;
+        }
+        
+        matchResponses.push({
+          id: otherUser.id,
+          firstName: otherUser.firstName,
+          lastName: otherUser.lastName,
+          profileImageUrl: otherUser.profileImageUrl,
+          compatibilityPercentage: match.compatibilityPercentage,
+          sharedRatings: match.sharedRatings,
+          averageRating,
+          totalRatings: allUserRatings.length,
+          isAI: otherUser.isAI || false,
+          commonItems: match.commonItems || []
+        });
       }
-      
-      const topMatches = userCompatibilities
-        .sort((a, b) => new Date(b.matchCreatedAt).getTime() - new Date(a.matchCreatedAt).getTime())
-        .slice(0, targetMatches);
-      
-      console.log(`Returning ${topMatches.length} matches out of ${userCompatibilities.length} calculated (target: ${targetMatches})`);
-      res.json(topMatches);
+
+      console.log(`Returning ${matchResponses.length} existing matches`);
+      res.json(matchResponses);
+
     } catch (error) {
-      console.error("Error fetching matches:", error);
-      res.status(500).json({ message: "Failed to fetch matches" });
+      console.error("Error getting matches:", error);
+      res.status(500).json({ message: "Failed to get matches" });
     }
   });
+
+
 
   // Generate conversation starter based on user's ratings
   function generateConversationStarter(currentUser: any, otherUser: any, commonItems: any[], currentUserRatings: any[] = []): string {

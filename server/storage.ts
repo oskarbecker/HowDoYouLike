@@ -134,6 +134,7 @@ export interface IStorage {
   getStoredMatches(userId: string): Promise<Match[]>;
   createOrUpdateMatch(user1Id: string, user2Id: string, compatibilityPercentage: number, sharedRatings: number, commonItems: Array<{id: number; name: string; userRating: number; matchRating: number}>): Promise<Match>;
   getMatchBetweenUsers(user1Id: string, user2Id: string): Promise<Match | undefined>;
+  getAllMatchesForUser(userId: string): Promise<Match[]>;
   deleteMatch(user1Id: string, user2Id: string): Promise<boolean>;
   deleteUserMatches(userId: string): Promise<number>;
 }
@@ -1289,6 +1290,17 @@ export class DatabaseStorage implements IStorage {
       .where(or(eq(matches.user1Id, userId), eq(matches.user2Id, userId)));
     
     return result.rowCount || 0;
+  }
+
+  // Get all matches for a user (ordered newest first)
+  async getAllMatchesForUser(userId: string): Promise<Match[]> {
+    const result = await db
+      .select()
+      .from(matches)
+      .where(or(eq(matches.user1Id, userId), eq(matches.user2Id, userId)))
+      .orderBy(desc(matches.createdAt)); // Newest first so fresh matches appear on left
+    
+    return result;
   }
 
   // Image repair methods
