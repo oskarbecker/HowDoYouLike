@@ -1418,10 +1418,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Optimize performance: Limit processing to maximum 50 users for new matches, prioritize newer AI users
+      const maxUsersToProcess = recentlyReset ? 50 : 100;
+      const usersToProcess = eligibleUsers.slice(0, maxUsersToProcess);
+      
+      console.log(`Processing ${usersToProcess.length} out of ${eligibleUsers.length} eligible users for performance`);
+
       // Calculate compatibility with each user - using stored matches for stability
       const userCompatibilities = [];
       
-      for (const otherUser of eligibleUsers) {
+      for (const otherUser of usersToProcess) {
         // If user recently reset, skip stored matches and force fresh calculation
         let existingMatch = null;
         if (!recentlyReset) {
@@ -1451,6 +1457,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isAI: otherUser.isAI || false,
             commonItems: existingMatch.commonItems || []
           });
+          
+          // Early termination: Stop processing if we have enough matches for better performance
+          if (userCompatibilities.length >= targetMatches * 2) {
+            console.log(`Early termination: Found ${userCompatibilities.length} matches, stopping processing`);
+            break;
+          }
           continue;
         }
         
@@ -1540,6 +1552,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
               Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
             ).slice(0, 5)
           });
+          
+          // Early termination: Stop processing if we have enough matches for better performance
+          if (userCompatibilities.length >= targetMatches * 2) {
+            console.log(`Early termination: Found ${userCompatibilities.length} matches, stopping processing`);
+            break;
+          }
         }
       }
       
