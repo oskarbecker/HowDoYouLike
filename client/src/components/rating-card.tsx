@@ -79,80 +79,96 @@ export function RatingCard({ item }: RatingCardProps) {
       // Use the complete response from the server instead of client-side calculations
       const actualItemId = result.newItemId || item.id;
       
-      // If this was a Wikipedia item that got created, add it to the main feed
+      // If this was a Wikipedia item that got created, add it to the infinite query cache
       if (result.newItemId && typeof item.id === 'string' && (item.id as string).startsWith('wiki_')) {
-        // Add the new item to the main feed at the top
-        queryClient.setQueryData(["/api/items"], (oldData: any) => {
-          if (!oldData || !Array.isArray(oldData)) return [result];
-          // Check if item already exists in the feed
-          const existingIndex = oldData.findIndex((existingItem: any) => existingItem.id === actualItemId);
-          if (existingIndex >= 0) {
-            // Update existing item preserving original description
-            const updated = [...oldData];
-            updated[existingIndex] = {
-              ...oldData[existingIndex],
-              isUser: oldData[existingIndex].isUser, // Explicitly preserve isUser
-              userRating: result.userRating,
-              hasRated: result.hasRated,
-              averageRating: result.averageRating,
-              totalRatings: result.totalRatings
-            };
-            return updated;
-          } else {
-            // Add new item at the top preserving original description
-            return [{
-              ...item, // Use original item data
-              id: result.id,
-              isUser: false, // Wikipedia items are never users
-              name: result.name || item.name,
-              description: result.description || item.description,
-              imageUrl: result.imageUrl || item.imageUrl,
-              wikipediaUrl: result.wikipediaUrl || item.wikipediaUrl,
-              userRating: result.userRating,
-              hasRated: result.hasRated,
-              averageRating: result.averageRating,
-              totalRatings: result.totalRatings
-            }, ...oldData];
-          }
-        });
-      } else {
-        // Regular item rating - preserve original item data, only update rating fields
-        queryClient.setQueryData(["/api/items"], (oldData: any) => {
-          if (!oldData || !Array.isArray(oldData)) return oldData;
-          return oldData.map((oldItem: any) => {
-            if (oldItem.id === item.id || oldItem.id === actualItemId) {
-              return {
-                ...oldItem, // Preserve all original item data including description
-                isUser: oldItem.isUser, // Explicitly preserve isUser
+        // Update infinite query cache for Wikipedia items
+        const allQueries = queryClient.getQueryCache().getAll();
+        allQueries.forEach((query) => {
+          if (query.queryKey[0] === "/api/items" && query.state.data) {
+            queryClient.setQueryData(query.queryKey, (oldData: any) => {
+              if (!oldData?.pages) return oldData;
+              
+              // Add new item to the first page at the top
+              const newItem = {
+                ...item, // Use original item data
+                id: result.id,
+                isUser: false, // Wikipedia items are never users
+                name: result.name || item.name,
+                description: result.description || item.description,
+                imageUrl: result.imageUrl || item.imageUrl,
+                wikipediaUrl: result.wikipediaUrl || item.wikipediaUrl,
                 userRating: result.userRating,
                 hasRated: result.hasRated,
                 averageRating: result.averageRating,
                 totalRatings: result.totalRatings
               };
-            }
-            return oldItem;
-          });
-        });
-        
-        // Also update queries with search/random parameters
-        const allQueries = queryClient.getQueryCache().getAll();
-        allQueries.forEach((query) => {
-          if (query.queryKey[0] === "/api/items" && query.state.data) {
-            queryClient.setQueryData(query.queryKey, (oldData: any) => {
-              if (!oldData || !Array.isArray(oldData)) return oldData;
-              return oldData.map((oldItem: any) => {
-                if (oldItem.id === item.id || oldItem.id === actualItemId) {
-                  return {
-                    ...oldItem, // Preserve all original item data including description
-                    isUser: oldItem.isUser, // Explicitly preserve isUser
+              
+              // Check if item already exists in any page
+              let itemExists = false;
+              const updatedPages = oldData.pages.map((page: any) => {
+                if (!page?.items) return page;
+                
+                const existingIndex = page.items.findIndex((existingItem: any) => existingItem.id === actualItemId);
+                if (existingIndex >= 0) {
+                  itemExists = true;
+                  const updatedItems = [...page.items];
+                  updatedItems[existingIndex] = {
+                    ...page.items[existingIndex],
+                    isUser: page.items[existingIndex].isUser, // Explicitly preserve isUser
                     userRating: result.userRating,
                     hasRated: result.hasRated,
                     averageRating: result.averageRating,
                     totalRatings: result.totalRatings
                   };
+                  return { ...page, items: updatedItems };
                 }
-                return oldItem;
+                return page;
               });
+              
+              if (!itemExists && updatedPages[0]?.items) {
+                // Add new item to the first page at the top
+                updatedPages[0] = {
+                  ...updatedPages[0],
+                  items: [newItem, ...updatedPages[0].items]
+                };
+              }
+              
+              return { ...oldData, pages: updatedPages };
+            });
+          }
+        });
+      } else {
+        // Regular item rating - update infinite query cache
+        const allQueries = queryClient.getQueryCache().getAll();
+        allQueries.forEach((query) => {
+          if (query.queryKey[0] === "/api/items" && query.state.data) {
+            queryClient.setQueryData(query.queryKey, (oldData: any) => {
+              if (!oldData?.pages) return oldData;
+              
+              // Update infinite query pages
+              return {
+                ...oldData,
+                pages: oldData.pages.map((page: any) => {
+                  if (!page?.items) return page;
+                  
+                  return {
+                    ...page,
+                    items: page.items.map((oldItem: any) => {
+                      if (oldItem.id === item.id || oldItem.id === actualItemId) {
+                        return {
+                          ...oldItem, // Preserve all original item data
+                          isUser: oldItem.isUser, // Explicitly preserve isUser
+                          userRating: result.userRating,
+                          hasRated: result.hasRated,
+                          averageRating: result.averageRating,
+                          totalRatings: result.totalRatings
+                        };
+                      }
+                      return oldItem;
+                    })
+                  };
+                })
+              };
             });
           }
         });
