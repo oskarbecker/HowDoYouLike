@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, X, Scan, User, Heart, MoreVertical, Settings, MessageSquarePlus, Shield, Share, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,15 +25,25 @@ import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
-  const { searchQuery, setSearchQuery } = useSearch();
+  const { searchQuery, setSearchQuery, clearSearch } = useSearch();
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
   const [combinedFilter, setCombinedFilter] = useState("all-recent");
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const queryClient = useQueryClient();
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const { toast } = useToast();
+
+  // Helper function to clear search and focus input
+  const clearSearchAndFocus = () => {
+    clearSearch();
+    // Focus the search input after clearing
+    setTimeout(() => {
+      searchInputRef.current?.focus();
+    }, 0);
+  };
 
   // Check if user profile is complete (ratings require complete profile)
   const isProfileComplete = (user: any) => {
@@ -148,10 +158,7 @@ export default function Home() {
     }
   };
 
-  // Handle clearing search
-  const clearSearch = () => {
-    setSearchQuery("");
-  };
+
 
   // Handle barcode scan result
   const handleBarcodeScan = (barcode: string) => {
@@ -272,6 +279,7 @@ export default function Home() {
           <div className="flex gap-3 flex-1 sm:max-w-3xl sm:mr-4">
             <div className="relative flex-1">
               <Input
+                ref={searchInputRef}
                 type="text"
                 placeholder="Search..."
                 className="pr-12"
@@ -285,7 +293,7 @@ export default function Home() {
                 variant="ghost"
                 size="sm"
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 p-0 hover:bg-slate-100"
-                onClick={clearSearch}
+                onClick={clearSearchAndFocus}
               >
                 <X className="h-4 w-4 text-slate-400 hover:text-slate-600" />
               </Button>
