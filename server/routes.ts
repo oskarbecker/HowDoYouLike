@@ -682,15 +682,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
       }
 
-      // Debug: Log first item to check data integrity
-      if (items.length > 0) {
-        console.log('First item debug:', {
-          id: items[0].id,
-          name: items[0].name,
-          isUser: items[0].isUser,
-          description: items[0].description ? items[0].description.substring(0, 50) + '...' : 'NO_DESC'
-        });
-      }
+
 
       res.json(items);
     } catch (error) {

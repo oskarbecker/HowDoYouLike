@@ -72,6 +72,7 @@ export function RatingCard({ item }: RatingCardProps) {
             const updated = [...oldData];
             updated[existingIndex] = {
               ...oldData[existingIndex],
+              isUser: oldData[existingIndex].isUser, // Explicitly preserve isUser
               userRating: result.userRating,
               hasRated: result.hasRated,
               averageRating: result.averageRating,
@@ -83,6 +84,7 @@ export function RatingCard({ item }: RatingCardProps) {
             return [{
               ...item, // Use original item data
               id: result.id,
+              isUser: item.isUser, // Explicitly preserve isUser
               userRating: result.userRating,
               hasRated: result.hasRated,
               averageRating: result.averageRating,
@@ -98,6 +100,7 @@ export function RatingCard({ item }: RatingCardProps) {
             if (oldItem.id === item.id || oldItem.id === actualItemId) {
               return {
                 ...oldItem, // Preserve all original item data including description
+                isUser: oldItem.isUser, // Explicitly preserve isUser
                 userRating: result.userRating,
                 hasRated: result.hasRated,
                 averageRating: result.averageRating,
@@ -118,6 +121,7 @@ export function RatingCard({ item }: RatingCardProps) {
                 if (oldItem.id === item.id || oldItem.id === actualItemId) {
                   return {
                     ...oldItem, // Preserve all original item data including description
+                    isUser: oldItem.isUser, // Explicitly preserve isUser
                     userRating: result.userRating,
                     hasRated: result.hasRated,
                     averageRating: result.averageRating,
@@ -212,12 +216,6 @@ export function RatingCard({ item }: RatingCardProps) {
                   {item.description || "No description available."}
                 </p>
               )}
-              {/* Debug info - remove after fixing */}
-              {process.env.NODE_ENV === 'development' && (
-                <div className="text-xs text-red-500 border border-red-200 p-1 mb-1">
-                  Debug: isUser={String(item.isUser)}, hasDesc={String(!!item.description)}
-                </div>
-              )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
               )}
@@ -296,12 +294,6 @@ export function RatingCard({ item }: RatingCardProps) {
                 <p className="text-sm text-slate-600 mb-2 line-clamp-3">
                   {item.description || "No description available."}
                 </p>
-              )}
-              {/* Debug info - remove after fixing */}
-              {process.env.NODE_ENV === 'development' && (
-                <div className="text-xs text-red-500 border border-red-200 p-1 mb-1">
-                  Debug: isUser={String(item.isUser)}, hasDesc={String(!!item.description)}
-                </div>
               )}
               {item.isUser && item.userLocation && item.showLocation !== false && (
                 <p className="text-xs text-slate-500 mb-2">{item.userLocation}</p>
