@@ -263,6 +263,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Search Pagination Fix (July 2025)**: Fixed user item search visibility by correcting infinite scroll pagination to reset query keys when searching, ensuring searches start from page 1
 ✓ **Case-Insensitive Search**: Enhanced search functionality to handle different capitalization and improved search query performance
 ✓ **User Item Search Restoration**: Resolved issue where user profiles like "Oskar Becker" weren't appearing in search results due to pagination conflicts
+✓ **Chat Profile Picture Modal (July 2025)**: Added clickable profile picture in chat header that opens modal with larger image view and user information
+✓ **Enhanced Chat User Interface**: Profile pictures now show hover effects and open detailed modal with age, location, and larger profile image when clicked
 
 ## Image Discovery and Repair System
 

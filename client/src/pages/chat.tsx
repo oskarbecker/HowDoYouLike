@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { apiRequest } from '@/lib/queryClient';
 import { User, Send, ArrowLeft } from 'lucide-react';
 import { Link } from 'wouter';
@@ -128,19 +129,67 @@ export default function Chat() {
             </Link>
           </Button>
           
-          <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-            {otherUser.profileImageUrl ? (
-              <img 
-                src={otherUser.profileImageUrl} 
-                alt={otherUser.firstName}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-gray-300 flex items-center justify-center">
-                <User className="w-5 h-5 text-gray-600" />
+          <Dialog>
+            <DialogTrigger asChild>
+              <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all">
+                {otherUser.profileImageUrl ? (
+                  <img 
+                    src={otherUser.profileImageUrl} 
+                    alt={otherUser.firstName || 'User'}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gray-300 flex items-center justify-center">
+                    <User className="w-5 h-5 text-gray-600" />
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl w-full p-6">
+              <div className="flex flex-col items-center space-y-4">
+                <div className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                  {otherUser.firstName}
+                  {otherUser.isAI && (
+                    <Badge variant="secondary" className="text-xs bg-purple-100 text-purple-700">
+                      AI
+                    </Badge>
+                  )}
+                </div>
+                <div className="w-80 h-80 rounded-lg overflow-hidden bg-gray-100">
+                  {otherUser.profileImageUrl ? (
+                    <img 
+                      src={otherUser.profileImageUrl} 
+                      alt={otherUser.firstName || 'User'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <User className="w-16 h-16 text-gray-400" />
+                    </div>
+                  )}
+                </div>
+                {otherUser.dateOfBirth && (
+                  <div className="text-sm text-gray-600">
+                    Age: {(() => {
+                      const birthDate = new Date(otherUser.dateOfBirth);
+                      const today = new Date();
+                      let age = today.getFullYear() - birthDate.getFullYear();
+                      const monthDiff = today.getMonth() - birthDate.getMonth();
+                      if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                        age--;
+                      }
+                      return age;
+                    })()}
+                  </div>
+                )}
+                {otherUser.showLocation && otherUser.location && (
+                  <div className="text-sm text-gray-600">
+                    📍 {otherUser.location}
+                  </div>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
           
           <div className="flex-1">
             <div className="flex items-center gap-2">
