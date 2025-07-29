@@ -493,7 +493,7 @@ export class DatabaseStorage implements IStorage {
         // Calculate new average using SQL aggregation for user ratings
         const [avgResult] = await tx
           .select({
-            avgRating: sql<number>`ROUND(AVG(${userToUserRatings.rating}), 2)`,
+            avgRating: sql<number>`ROUND(AVG(${userToUserRatings.rating})::numeric, 2)`,
             totalRatings: sql<number>`COUNT(*)`
           })
           .from(userToUserRatings)
@@ -555,7 +555,7 @@ export class DatabaseStorage implements IStorage {
         // Calculate new average using SQL aggregation for item ratings
         const [avgResult] = await tx
           .select({
-            avgRating: sql<number>`ROUND(AVG(${userRatings.rating}), 2)`,
+            avgRating: sql<number>`ROUND(AVG(${userRatings.rating})::numeric, 2)`,
             totalRatings: sql<number>`COUNT(*)`
           })
           .from(userRatings)
