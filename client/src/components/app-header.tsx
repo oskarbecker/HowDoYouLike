@@ -50,16 +50,20 @@ export function AppHeader({ searchQuery = '', onClearSearch }: AppHeaderProps) {
 
   // Handle heart click
   const handleHeartClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
     const currentCount = currentUser?.ratedItemsCount || 0;
     const progressInCycle = currentCount % 25;
     const isAtMaxProgress = progressInCycle === 0 && currentCount >= 25;
     
     if (isAtMaxProgress) {
       // At 100% - reset and generate new matches
-      e.preventDefault();
       resetProgressMutation.mutate();
+    } else {
+      // Not at 100% - just navigate to matches page
+      setLocation("/matches");
     }
-    // Always allow navigation to matches page (handled by Link component)
   };
 
   return (
