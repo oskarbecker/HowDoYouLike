@@ -1,5 +1,5 @@
-import { useState, useMemo, useRef } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useMemo, useRef, useCallback } from "react";
+import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronDown, X, Scan, User, Heart, MoreVertical, Settings, MessageSquarePlus, Shield, Share, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -74,10 +74,43 @@ export default function Home() {
     },
   });
 
-  // Query for all items
-  const { data: allItems = [], isLoading, refetch } = useQuery<ItemWithRating[]>({
-    queryKey: ["/api/items"],
+  // Infinite query for paginated items
+  const {
+    data: itemsData,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    refetch,
+  } = useInfiniteQuery({
+    queryKey: ["/api/items", filterRating, sortBy],
+    queryFn: async ({ pageParam = 1 }) => {
+      const params = new URLSearchParams({
+        page: pageParam.toString(),
+        limit: '10',
+        filter: filterRating,
+        sort: sortBy,
+      });
+      
+      if (searchQuery) {
+        params.append('search', searchQuery);
+      }
+      
+      const response = await fetch(`/api/items?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch items');
+      return response.json();
+    },
+    getNextPageParam: (lastPage) => {
+      return lastPage?.pagination?.hasMore ? lastPage.pagination.page + 1 : undefined;
+    },
+    initialPageParam: 1,
   });
+
+  // Flatten all pages into a single array
+  const allItems = useMemo(() => {
+    if (!itemsData?.pages) return [];
+    return itemsData.pages.flatMap(page => page?.items || page || []);
+  }, [itemsData]);
 
   // Wikipedia search query
   const wikipediaSearchQuery = useQuery({
@@ -97,6 +130,7 @@ export default function Home() {
       apiRequest("POST", "/api/items/from-wikipedia", wikipediaItem),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      refetch(); // Refetch the infinite query
     },
   });
 
@@ -105,14 +139,9 @@ export default function Home() {
     mutationFn: (barcode: string) =>
       apiRequest("POST", "/api/items/from-barcode", { barcode }),
     onSuccess: (newItem) => {
-      // Optimistically update the cache to show the new item immediately
-      queryClient.setQueryData(["/api/items"], (oldData: ItemWithRating[] | undefined) => {
-        if (!oldData) return [newItem];
-        return [newItem, ...oldData];
-      });
-      
-      // Then invalidate to ensure sync with server
+      // Invalidate and refetch the infinite query
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      refetch();
       
       // Close scanner
       setShowBarcodeScanner(false);
@@ -137,12 +166,8 @@ export default function Home() {
     // Force clear all cached items data to avoid stale data
     queryClient.removeQueries({ queryKey: ["/api/items"] });
     
-    // Fetch new random items from API
-    const response = await fetch('/api/items?random=10');
-    const randomItems = await response.json();
-    
-    // Update the cache with the new random items
-    queryClient.setQueryData(["/api/items"], randomItems);
+    // Refetch with the new filters
+    await refetch();
   };
 
   // Handle combined filter changes
@@ -499,14 +524,29 @@ export default function Home() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {displayItems.map((item) => (
-              <RatingCard 
-                key={item.id} 
-                item={item}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayItems.map((item) => (
+                <RatingCard 
+                  key={item.id} 
+                  item={item}
+                />
+              ))}
+            </div>
+            
+            {/* Load More Button */}
+            {hasNextPage && (
+              <div className="flex justify-center mt-8">
+                <Button
+                  onClick={() => fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="px-8 py-2"
+                >
+                  {isFetchingNextPage ? "Loading..." : "Load More"}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </main>
       
