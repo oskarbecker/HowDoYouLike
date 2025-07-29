@@ -34,7 +34,7 @@ import {
   type ChatWithUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, sql, like, ilike, gt } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, like, ilike, gt, isNull } from "drizzle-orm";
 import crypto from "crypto";
 
 export interface IStorage {
@@ -1208,6 +1208,25 @@ export class DatabaseStorage implements IStorage {
         eq(users.emailVerified, false),
         sql`${users.createdAt} < ${cutoffTime}`
       ));
+  }
+
+  // Image repair methods
+  async getItemsWithMissingImages(limit: number = 50): Promise<Item[]> {
+    const itemsWithMissingImages = await db
+      .select()
+      .from(items)
+      .where(or(isNull(items.imageUrl), eq(items.imageUrl, '')))
+      .limit(limit);
+    return itemsWithMissingImages;
+  }
+
+  async updateItem(itemId: number, data: Partial<Item>): Promise<Item | undefined> {
+    const [updatedItem] = await db
+      .update(items)
+      .set(data)
+      .where(eq(items.id, itemId))
+      .returning();
+    return updatedItem;
   }
 }
 

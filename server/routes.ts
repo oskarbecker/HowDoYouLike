@@ -888,6 +888,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create item from Wikipedia
+  // Repair missing images endpoint
+  app.post("/api/repair-images", isAuthenticated, async (req, res) => {
+    try {
+      console.log('Starting image repair process...');
+      
+      // Get items with missing images
+      const itemsWithMissingImages = await storage.getItemsWithMissingImages(20);
+      console.log(`Found ${itemsWithMissingImages.length} items with missing images`);
+      
+      let repaired = 0;
+      const failed: string[] = [];
+      
+      for (const item of itemsWithMissingImages) {
+        try {
+          console.log(`Attempting to repair image for: ${item.name}`);
+          
+          // Try to get Wikipedia data for this item
+          const wikipediaData = await WikipediaService.enrichItemWithWikipediaData(item.name);
+          
+          if (wikipediaData?.imageUrl) {
+            // Verify the image URL works
+            const imageResponse = await fetch(wikipediaData.imageUrl, { method: 'HEAD' });
+            if (imageResponse.ok) {
+              // Update the item with the image
+              await storage.updateItem(item.id, { imageUrl: wikipediaData.imageUrl });
+              console.log(`✓ Repaired image for: ${item.name} -> ${wikipediaData.imageUrl}`);
+              repaired++;
+            } else {
+              console.log(`✗ Image URL not accessible for: ${item.name}`);
+              failed.push(item.name);
+            }
+          } else {
+            console.log(`✗ No image found for: ${item.name}`);
+            failed.push(item.name);
+          }
+          
+          // Small delay to be respectful to Wikipedia API
+          await new Promise(resolve => setTimeout(resolve, 200));
+          
+        } catch (error) {
+          console.error(`Error repairing image for ${item.name}:`, error);
+          failed.push(item.name);
+        }
+      }
+      
+      console.log(`Image repair completed: ${repaired} repaired, ${failed.length} failed`);
+      
+      res.json({
+        repaired,
+        failed,
+        total: itemsWithMissingImages.length
+      });
+    } catch (error) {
+      console.error("Error in image repair:", error);
+      res.status(500).json({ message: "Failed to repair images" });
+    }
+  });
+
   app.post("/api/items/from-wikipedia", isAuthenticated, async (req, res) => {
     try {
       const { title, description, imageUrl, wikipediaUrl } = req.body;
