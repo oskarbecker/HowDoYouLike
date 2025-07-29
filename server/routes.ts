@@ -1020,6 +1020,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Initialize bulk AI users on startup (public endpoint for testing)
+  app.post("/api/init-ai-users", async (req, res) => {
+    try {
+      console.log("Initializing 400 AI users...");
+      const result = await aiUsersService.generateBulkAIUsers(200, 200);
+      
+      res.json({
+        message: "AI users initialization completed",
+        created: result.created,
+        existing: result.existing,
+        total: result.created + result.existing
+      });
+    } catch (error) {
+      console.error("Error initializing AI users:", error);
+      res.status(500).json({ message: "Failed to initialize AI users" });
+    }
+  });
+
   // Note: Main reset-progress endpoint is below (line ~1810)
 
   // Follow/unfollow an item

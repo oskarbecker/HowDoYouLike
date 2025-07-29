@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { storage } from "./storage";
+import { aiUsersService } from "./ai-users-service";
 
 const app = express();
 app.use(express.json());
@@ -66,11 +67,20 @@ app.use((req, res, next) => {
     port,
     host: "0.0.0.0",
     reusePort: true,
-  }, () => {
+  }, async () => {
     log(`serving on port ${port}`);
     
     // Start cleanup job for unverified users
     startCleanupJob();
+    
+    // Generate bulk AI users on startup
+    try {
+      log("Initializing AI users...");
+      const result = await aiUsersService.generateBulkAIUsers(200, 200);
+      log(`AI users initialized: ${result.created} created, ${result.existing} already existed`);
+    } catch (error) {
+      console.error("Failed to initialize AI users:", error);
+    }
   });
 
   // Cleanup job for unverified users
