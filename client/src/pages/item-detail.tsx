@@ -218,6 +218,26 @@ export default function ItemDetail() {
                       alt={`${item.name} ${hasMultipleImages ? `- Image ${currentImageIndex + 1}` : ''}`}
                       className="w-full rounded-t-lg"
                       style={{ maxHeight: "500px", objectFit: "cover" }}
+                      onError={async (e) => {
+                        // Try to repair the image if it fails to load
+                        if (!e.currentTarget.dataset.repairAttempted) {
+                          e.currentTarget.dataset.repairAttempted = 'true';
+                          try {
+                            const response = await fetch(`/api/repair-image/${item.id}`, {
+                              method: 'POST'
+                            });
+                            if (response.ok) {
+                              const data = await response.json();
+                              if (data.imageUrl) {
+                                e.currentTarget.src = data.imageUrl;
+                                return;
+                              }
+                            }
+                          } catch (error) {
+                            console.log('Auto-repair failed for detail page');
+                          }
+                        }
+                      }}
                     />
                     
                     {/* Navigation buttons for multiple images */}
@@ -248,7 +268,7 @@ export default function ItemDetail() {
                         
                         {/* Dot indicators */}
                         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
-                          {images.map((_, index) => (
+                          {images.map((_, index: number) => (
                             <button
                               key={index}
                               className={`w-2 h-2 rounded-full transition-colors ${
