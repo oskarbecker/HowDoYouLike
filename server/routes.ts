@@ -1232,6 +1232,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!currentUser) {
         return res.status(404).json({ message: "User not found" });
       }
+      
+      // Check if user recently reset progress to prevent caching
+      const progressResetAt = currentUser.progressResetAt;
+      const recentlyReset = progressResetAt && (Date.now() - new Date(progressResetAt).getTime()) < 60000; // 1 minute
+      
+      // Prevent caching for recently reset users
+      if (recentlyReset) {
+        res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.set('Pragma', 'no-cache');
+        res.set('Expires', '0');
+      }
 
       // Get all users except current user
       const allUsers = await storage.getAllUsers();
@@ -1352,12 +1363,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const ratedItemsCount = currentUserRatings.length;
       const availableMatches = Math.floor(ratedItemsCount / 25) * 5;
       
-      if (availableMatches === 0) {
+      // Check if user recently reset their progress (within last minute)
+      // (recentlyReset already declared earlier in function)
+      
+      // If user recently reset and has 0 ratings, still provide matches from stored data
+      if (availableMatches === 0 && !recentlyReset) {
         return res.json([]);
       }
       
-      // Always provide exactly 5 matches when user has earned them
-      const targetMatches = 5;
+      // If user recently reset, provide 5 matches regardless of current rating count
+      const targetMatches = recentlyReset ? 5 : Math.min(availableMatches, 5);
 
       // Calculate compatibility with each user - using stored matches for stability
       const userCompatibilities = [];
