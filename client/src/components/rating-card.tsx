@@ -333,30 +333,36 @@ export function RatingCard({ item }: RatingCardProps) {
                       alt={item.name}
                       className="w-full h-full object-cover"
                       onError={async (e) => {
-                        // Try to fetch a working image from Wikipedia
-                        try {
-                          const response = await fetch(`/api/repair-image/${item.id}`, {
-                            method: 'POST'
-                          });
-                          if (response.ok) {
-                            const data = await response.json();
-                            if (data.imageUrl) {
-                              e.currentTarget.src = data.imageUrl;
-                              return;
+                        // Try to fetch a working image from Wikipedia once
+                        if (!e.currentTarget.dataset.repairAttempted) {
+                          e.currentTarget.dataset.repairAttempted = 'true';
+                          try {
+                            const response = await fetch(`/api/repair-image/${item.id}`, {
+                              method: 'POST'
+                            });
+                            if (response.ok) {
+                              const data = await response.json();
+                              if (data.imageUrl) {
+                                e.currentTarget.src = data.imageUrl;
+                                return;
+                              }
                             }
+                          } catch (error) {
+                            console.log('Auto-repair failed');
                           }
-                        } catch (error) {
-                          console.log('Auto-repair failed');
                         }
                         
                         // Fallback to placeholder
                         const placeholder = e.currentTarget.parentElement;
                         if (placeholder) {
                           e.currentTarget.style.display = 'none';
-                          const placeholderText = document.createElement('div');
-                          placeholderText.className = 'text-gray-400 text-xs text-center px-1';
-                          placeholderText.textContent = 'No pic';
-                          placeholder.appendChild(placeholderText);
+                          const existingPlaceholder = placeholder.querySelector('.placeholder-text');
+                          if (!existingPlaceholder) {
+                            const placeholderText = document.createElement('div');
+                            placeholderText.className = 'text-gray-400 text-xs text-center px-1 placeholder-text';
+                            placeholderText.textContent = 'No pic';
+                            placeholder.appendChild(placeholderText);
+                          }
                         }
                       }}
                     />
