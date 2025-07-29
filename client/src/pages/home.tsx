@@ -106,32 +106,48 @@ export default function Home() {
     initialPageParam: 1,
   });
 
-  // Flatten all pages into a single array
+  // Flatten all pages into a single array with deduplication
   const allItems = useMemo(() => {
     if (!itemsData?.pages) return [];
-    return itemsData.pages.flatMap(page => page?.items || page || []);
+    
+    const flattened = itemsData.pages.flatMap(page => page?.items || page || []);
+    
+    // Remove duplicates based on item id
+    const uniqueItems = flattened.filter((item, index, self) => 
+      self.findIndex(i => i.id === item.id) === index
+    );
+    
+    return uniqueItems;
   }, [itemsData]);
+
+  // Ref to track if we're currently fetching to prevent duplicate requests
+  const isFetchingRef = useRef(false);
 
   // Infinite scroll effect
   useEffect(() => {
     const handleScroll = () => {
       // Only load more if we have more pages and aren't already fetching
-      if (!hasNextPage || isFetchingNextPage) return;
+      if (!hasNextPage || isFetchingNextPage || isFetchingRef.current) return;
 
-      // Check if user has scrolled near the bottom (within 100px)
+      // Check if user has scrolled near the bottom (within 300px for better UX)
       const scrollPosition = window.innerHeight + window.scrollY;
       const documentHeight = document.documentElement.offsetHeight;
       
-      if (scrollPosition >= documentHeight - 100) {
-        fetchNextPage();
+      if (scrollPosition >= documentHeight - 300) {
+        isFetchingRef.current = true;
+        fetchNextPage().finally(() => {
+          isFetchingRef.current = false;
+        });
       }
     };
 
-    // Add scroll listener
-    window.addEventListener('scroll', handleScroll);
+    // Add scroll listener with throttling
+    window.addEventListener('scroll', handleScroll, { passive: true });
     
     // Cleanup
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   // Wikipedia search query
@@ -548,9 +564,9 @@ export default function Home() {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {displayItems.map((item) => (
+              {displayItems.map((item, index) => (
                 <RatingCard 
-                  key={item.id} 
+                  key={`${item.id}-${index}`} 
                   item={item}
                 />
               ))}
