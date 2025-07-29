@@ -181,7 +181,7 @@ export default function Home() {
           .map((wikiItem: any, index: any) => ({
             id: `wiki_${wikiItem.title?.replace(/[^a-zA-Z0-9]/g, '_')}_${index}`,
             name: wikiItem.title || "",
-            description: wikiItem.snippet?.replace(/<[^>]*>/g, '').replace(/&#039;/g, "'") || "Wikipedia article",
+            description: wikiItem.description || wikiItem.snippet?.replace(/<[^>]*>/g, '').replace(/&#039;/g, "'") || "Wikipedia article",
             imageUrl: wikiItem.imageUrl || wikiItem.thumbnail?.source || null,
             wikipediaUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(wikiItem.title)}`,
             createdAt: new Date(),
@@ -190,6 +190,7 @@ export default function Home() {
             hasRated: false,
             averageRating: null,
             totalRatings: 0,
+            isUser: false, // Ensure Wikipedia items are never marked as users
             _isWikipediaItem: true,
             _wikipediaPageId: wikiItem.pageid,
           } as any));
