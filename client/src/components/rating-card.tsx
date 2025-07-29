@@ -352,17 +352,22 @@ export function RatingCard({ item }: RatingCardProps) {
                           }
                         }
                         
-                        // Fallback to placeholder
-                        const placeholder = e.currentTarget.parentElement;
-                        if (placeholder) {
-                          e.currentTarget.style.display = 'none';
-                          const existingPlaceholder = placeholder.querySelector('.placeholder-text');
-                          if (!existingPlaceholder) {
-                            const placeholderText = document.createElement('div');
-                            placeholderText.className = 'text-gray-400 text-xs text-center px-1 placeholder-text';
-                            placeholderText.textContent = 'No pic';
-                            placeholder.appendChild(placeholderText);
+                        // Fallback to placeholder - use safer DOM manipulation
+                        try {
+                          const imgElement = e.currentTarget;
+                          const placeholder = imgElement?.parentElement;
+                          if (placeholder && imgElement && placeholder.contains(imgElement)) {
+                            imgElement.style.display = 'none';
+                            const existingPlaceholder = placeholder.querySelector('.placeholder-text');
+                            if (!existingPlaceholder) {
+                              const placeholderText = document.createElement('div');
+                              placeholderText.className = 'text-gray-400 text-xs text-center px-1 placeholder-text';
+                              placeholderText.textContent = 'No pic';
+                              placeholder.appendChild(placeholderText);
+                            }
                           }
+                        } catch (domError) {
+                          console.log('DOM manipulation failed:', domError);
                         }
                       }}
                     />
