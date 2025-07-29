@@ -12,30 +12,46 @@ export class WikipediaService {
   static async getPageInfo(title: string): Promise<WikipediaPageInfo | null> {
     try {
       const encodedTitle = encodeURIComponent(title);
-      const response = await fetch(
-        `https://en.wikipedia.org/w/api.php?action=query&format=json&titles=${encodedTitle}&prop=extracts|pageimages&exintro&explaintext&piprop=thumbnail&pithumbsize=500&origin=*`
-      );
       
-      if (!response.ok) return null;
+      // Try multiple image sizes to get the best available image
+      const imageSizes = [500, 300, 250, 200];
+      let bestImage = null;
       
-      const data = await response.json();
+      for (const size of imageSizes) {
+        const response = await fetch(
+          `https://en.wikipedia.org/w/api.php?action=query&format=json&titles=${encodedTitle}&prop=extracts|pageimages&exintro&explaintext&piprop=thumbnail&pithumbsize=${size}&origin=*`
+        );
+        
+        if (!response.ok) continue;
+        
+        const data = await response.json();
+        if (!data.query || !data.query.pages) continue;
+        
+        const pages = Object.values(data.query.pages) as any[];
+        const page = pages[0];
+        
+        if (!page || page.missing) continue;
+        
+        // If we found an image, save it and try to get extract info
+        if (page.thumbnail?.source && !bestImage) {
+          bestImage = {
+            source: page.thumbnail.source,
+            width: page.thumbnail.width,
+            height: page.thumbnail.height
+          };
+        }
+        
+        // Return page info with the best image found
+        if (page.extract || bestImage) {
+          return {
+            title: page.title,
+            extract: page.extract || '',
+            thumbnail: bestImage
+          };
+        }
+      }
       
-      if (!data.query || !data.query.pages) return null;
-      
-      const pages = Object.values(data.query.pages) as any[];
-      const page = pages[0];
-      
-      if (!page || page.missing) return null;
-      
-      return {
-        title: page.title,
-        extract: page.extract || '',
-        thumbnail: page.thumbnail ? {
-          source: page.thumbnail.source,
-          width: page.thumbnail.width,
-          height: page.thumbnail.height
-        } : undefined
-      };
+      return null;
     } catch (error) {
       console.error('Wikipedia API error:', error);
       return null;

@@ -229,6 +229,8 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Unified Auto-Repair System**: Extended auto-repair functionality to both desktop and mobile rating card views for consistent image recovery across all interfaces
 ✓ **Superman (2025) Poster Fix**: Corrected Superman (2025 film) image from generic flying image to official theatrical release poster with proper movie artwork
 ✓ **Immediate Placeholder Display**: Modified image error handling to show "No picture available" instantly while running background repair for future loads
+✓ **Miss Universe Image Fix (July 2025)**: Updated Miss Universe item with correct Wikipedia Commons logo image URL, demonstrating working image system
+✓ **Enhanced Wikipedia Image Extraction**: Improved Wikipedia service to try multiple image sizes for better image coverage and quality
 
 ## Image Discovery and Repair System
 
