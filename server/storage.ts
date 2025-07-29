@@ -544,6 +544,16 @@ export class DatabaseStorage implements IStorage {
     const itemsWithRatings: ItemWithRating[] = [];
 
     for (const item of allItems) {
+      // Debug logging for first item
+      if (item.name === 'Paul Simon') {
+        console.log('Paul Simon debug in storage:', {
+          id: item.id,
+          name: item.name,
+          isUser: item.isUser,
+          isUserType: typeof item.isUser,
+          description: item.description ? item.description.substring(0, 50) + '...' : 'NO_DESC'
+        });
+      }
       let userRating: UserRating | undefined = undefined;
       let averageRating: number | undefined = undefined;
       let totalRatings = 0;
