@@ -106,6 +106,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Persistent Chat Preservation**: All existing chats and matches are permanently preserved during heart resets unless manually deleted by users
 ✓ **Cumulative Match Collection**: Each heart reset expands the user's total match pool, creating a growing collection of connections over time
 ✓ **Fresh Matches Display Order (July 2025)**: Modified backend sorting to display matches by creation date (newest first) ensuring fresh matches appear on the left side, pushing older matches to the right
+✓ **AI User Cleanup (July 2025)**: Removed duplicate AI users and associated data from previous iterations, maintaining only the current 5-user pool (Luna, Nina, Mila, Elena, Zara)
 ✓ **Comprehensive Chat System (July 2025)**: Implemented full chat functionality with database schema for chats and messages tables
 ✓ **AI-Generated Conversation Starters**: Added intelligent conversation starter generation based on rating similarities and differences between matched users
 ✓ **Click-to-Chat Functionality**: Implemented seamless chat creation when clicking on matches - automatically creates chat with personalized starter and opens chat page
