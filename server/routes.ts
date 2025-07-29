@@ -1507,9 +1507,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
 
 
-      // Sort by compatibility percentage and take exactly the target number of matches
+      // Sort by match creation date (newest first) so fresh matches appear on the left
+      // Get match creation dates and add them to the compatibility data
+      for (const compatibility of userCompatibilities) {
+        const match = await storage.getMatchBetweenUsers(userId, compatibility.id);
+        compatibility.matchCreatedAt = match?.createdAt || new Date();
+      }
+      
       const topMatches = userCompatibilities
-        .sort((a, b) => b.compatibilityPercentage - a.compatibilityPercentage)
+        .sort((a, b) => new Date(b.matchCreatedAt).getTime() - new Date(a.matchCreatedAt).getTime())
         .slice(0, targetMatches);
       
       console.log(`Returning ${topMatches.length} matches out of ${userCompatibilities.length} calculated (target: ${targetMatches})`);

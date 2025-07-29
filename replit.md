@@ -105,6 +105,7 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Additive Match System (July 2025)**: Modified reset logic to add new matches to existing collection rather than replacing them
 ✓ **Persistent Chat Preservation**: All existing chats and matches are permanently preserved during heart resets unless manually deleted by users
 ✓ **Cumulative Match Collection**: Each heart reset expands the user's total match pool, creating a growing collection of connections over time
+✓ **Fresh Matches Display Order (July 2025)**: Modified backend sorting to display matches by creation date (newest first) ensuring fresh matches appear on the left side, pushing older matches to the right
 ✓ **Comprehensive Chat System (July 2025)**: Implemented full chat functionality with database schema for chats and messages tables
 ✓ **AI-Generated Conversation Starters**: Added intelligent conversation starter generation based on rating similarities and differences between matched users
 ✓ **Click-to-Chat Functionality**: Implemented seamless chat creation when clicking on matches - automatically creates chat with personalized starter and opens chat page
