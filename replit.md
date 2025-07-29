@@ -102,6 +102,9 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Fresh Match System Optimization (July 2025)**: Simplified AI user system to exactly 5 users matching user preferences for consistent fresh matches
 ✓ **Streamlined AI User Pool**: Replaced complex 21-user system with targeted 5-user pool (Luna, Nina, Mila, Elena, Zara) - all female, ages 24-29, Frankfurt area
 ✓ **Guaranteed Fresh Matches**: Heart reset now consistently provides 5 completely new matches without recycling previous users
+✓ **Additive Match System (July 2025)**: Modified reset logic to add new matches to existing collection rather than replacing them
+✓ **Persistent Chat Preservation**: All existing chats and matches are permanently preserved during heart resets unless manually deleted by users
+✓ **Cumulative Match Collection**: Each heart reset expands the user's total match pool, creating a growing collection of connections over time
 ✓ **Comprehensive Chat System (July 2025)**: Implemented full chat functionality with database schema for chats and messages tables
 ✓ **AI-Generated Conversation Starters**: Added intelligent conversation starter generation based on rating similarities and differences between matched users
 ✓ **Click-to-Chat Functionality**: Implemented seamless chat creation when clicking on matches - automatically creates chat with personalized starter and opens chat page

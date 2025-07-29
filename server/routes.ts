@@ -1000,17 +1000,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-  // Reset user progress (clear all ratings)
-  app.post("/api/user/reset-progress", isAuthenticated, async (req: any, res) => {
-    try {
-      const userId = getUserIdFromRequest(req);
-      const user = await storage.resetUserProgress(userId);
-      res.json(user);
-    } catch (error) {
-      console.error("Error resetting user progress:", error);
-      res.status(500).json({ message: "Failed to reset progress" });
-    }
-  });
+  // Note: Main reset-progress endpoint is below (line ~1810)
 
   // Follow/unfollow an item
   app.post("/api/items/:id/follow", isAuthenticated, async (req: any, res) => {
@@ -1818,10 +1808,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Reset all user ratings and user-to-user ratings
       const updatedUser = await storage.resetUserProgress(userId);
       
-      // If user was at max progress, delete their stored matches to force new match generation
-      if (isAtMaxProgress) {
-        await storage.deleteUserMatches(userId);
-      }
+      // Note: We preserve existing matches - new ones will be added to the collection
       
       // If user was at max progress, this indicates they're claiming their 5 new matches
       let message = "Progress reset successfully";
