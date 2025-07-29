@@ -233,6 +233,9 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Enhanced Wikipedia Image Extraction**: Improved Wikipedia service to try multiple image sizes for better image coverage and quality
 ✓ **Expanded AI User Pool (July 2025)**: Added 6 additional AI users (total 14) located near Frankfurt to ensure sufficient matches for all users
 ✓ **Improved Match Threshold**: Increased AI user activation threshold from 10 to 15 eligible users for better matching experience
+✓ **Stable Compatibility System (July 2025)**: Implemented database-backed matches table to permanently store compatibility percentages and prevent dynamic recalculation
+✓ **Persistent Match Percentages**: Compatibility percentages now remain stable and only change when users get new real matches based on updated ratings
+✓ **Enhanced Match Storage**: Added comprehensive match management with user pair ordering, common items storage, and conflict resolution for duplicate prevention
 
 ## Image Discovery and Repair System
 

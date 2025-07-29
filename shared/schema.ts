@@ -116,6 +116,27 @@ export const blockedUsers = pgTable("blocked_users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Stable matches table to store compatibility percentages
+export const matches = pgTable("matches", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  user1Id: varchar("user1_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  user2Id: varchar("user2_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  compatibilityPercentage: integer("compatibility_percentage").notNull(),
+  sharedRatings: integer("shared_ratings").notNull(),
+  commonItems: jsonb("common_items").notNull().$type<Array<{
+    id: number;
+    name: string;
+    userRating: number;
+    matchRating: number;
+  }>>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("matches_user1_idx").on(table.user1Id),
+  index("matches_user2_idx").on(table.user2Id),
+  index("matches_users_idx").on(table.user1Id, table.user2Id),
+]);
+
 export const insertItemSchema = createInsertSchema(items).omit({
   id: true,
   createdAt: true,
@@ -276,6 +297,8 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
 
 export type Feedback = typeof feedback.$inferSelect;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type Match = typeof matches.$inferSelect;
+export type InsertMatch = typeof matches.$inferInsert;
 
 // Combined type for items with user ratings and average rating
 export type ItemWithRating = Item & {

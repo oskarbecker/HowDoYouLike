@@ -8,6 +8,7 @@ import {
   chats,
   chatMessages,
   blockedUsers,
+  matches,
   type Item, 
   type UserRating, 
   type User,
@@ -17,6 +18,7 @@ import {
   type Chat,
   type ChatMessage,
   type BlockedUser,
+  type Match,
   type InsertItem, 
   type InsertUserRating, 
   type UpdateUserRating,
@@ -29,6 +31,7 @@ import {
   type InsertChat,
   type InsertChatMessage,
   type InsertBlockedUser,
+  type InsertMatch,
   type ItemWithRating,
   type UserWithRating,
   type ChatWithUsers
@@ -126,6 +129,12 @@ export interface IStorage {
   cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }>;
   cleanupUserData(userId: string): Promise<boolean>;
   getUnverifiedUsers(olderThanHours?: number): Promise<User[]>;
+  
+  // Matches management for stable compatibility percentages
+  getStoredMatches(userId: string): Promise<Match[]>;
+  createOrUpdateMatch(user1Id: string, user2Id: string, compatibilityPercentage: number, sharedRatings: number, commonItems: Array<{id: number; name: string; userRating: number; matchRating: number}>): Promise<Match>;
+  getMatchBetweenUsers(user1Id: string, user2Id: string): Promise<Match | undefined>;
+  deleteMatch(user1Id: string, user2Id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -150,7 +159,7 @@ export class DatabaseStorage implements IStorage {
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: updateData,
+        set: updateData as any,
       })
       .returning();
     
@@ -1208,6 +1217,69 @@ export class DatabaseStorage implements IStorage {
         eq(users.emailVerified, false),
         sql`${users.createdAt} < ${cutoffTime}`
       ));
+  }
+
+  // Matches management for stable compatibility percentages
+  async getStoredMatches(userId: string): Promise<Match[]> {
+    return await db
+      .select()
+      .from(matches)
+      .where(or(eq(matches.user1Id, userId), eq(matches.user2Id, userId)));
+  }
+
+  async createOrUpdateMatch(
+    user1Id: string, 
+    user2Id: string, 
+    compatibilityPercentage: number, 
+    sharedRatings: number, 
+    commonItems: Array<{id: number; name: string; userRating: number; matchRating: number}>
+  ): Promise<Match> {
+    // Always order user IDs consistently to avoid duplicates
+    const [orderedUser1Id, orderedUser2Id] = [user1Id, user2Id].sort();
+    
+    const [match] = await db
+      .insert(matches)
+      .values({
+        user1Id: orderedUser1Id,
+        user2Id: orderedUser2Id,
+        compatibilityPercentage,
+        sharedRatings,
+        commonItems
+      })
+      .onConflictDoUpdate({
+        target: [matches.user1Id, matches.user2Id],
+        set: {
+          compatibilityPercentage,
+          sharedRatings,
+          commonItems,
+          updatedAt: new Date()
+        }
+      })
+      .returning();
+    
+    return match;
+  }
+
+  async getMatchBetweenUsers(user1Id: string, user2Id: string): Promise<Match | undefined> {
+    const [orderedUser1Id, orderedUser2Id] = [user1Id, user2Id].sort();
+    
+    const [match] = await db
+      .select()
+      .from(matches)
+      .where(and(eq(matches.user1Id, orderedUser1Id), eq(matches.user2Id, orderedUser2Id)))
+      .limit(1);
+    
+    return match;
+  }
+
+  async deleteMatch(user1Id: string, user2Id: string): Promise<boolean> {
+    const [orderedUser1Id, orderedUser2Id] = [user1Id, user2Id].sort();
+    
+    const result = await db
+      .delete(matches)
+      .where(and(eq(matches.user1Id, orderedUser1Id), eq(matches.user2Id, orderedUser2Id)));
+    
+    return (result.rowCount || 0) > 0;
   }
 
   // Image repair methods

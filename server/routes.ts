@@ -1359,33 +1359,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Always provide exactly 5 matches when user has earned them
       const targetMatches = 5;
 
-      // Calculate compatibility with each user
+      // Calculate compatibility with each user - using stored matches for stability
       const userCompatibilities = [];
       
       for (const otherUser of eligibleUsers) {
+        // First, check if we have a stored match for this user pair
+        const existingMatch = await storage.getMatchBetweenUsers(userId, otherUser.id);
+        
+        if (existingMatch) {
+          // Use stored compatibility percentage - this ensures stability
+          const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
+          let averageRating = null;
+          if (allUserRatings.length > 0) {
+            const sum = allUserRatings.reduce((acc, rating) => acc + rating.rating, 0);
+            averageRating = sum / allUserRatings.length;
+          }
+          
+          userCompatibilities.push({
+            id: otherUser.id,
+            firstName: otherUser.firstName,
+            lastName: otherUser.lastName,
+            profileImageUrl: otherUser.profileImageUrl,
+            compatibilityPercentage: existingMatch.compatibilityPercentage,
+            sharedRatings: existingMatch.sharedRatings,
+            averageRating,
+            totalRatings: allUserRatings.length,
+            isAI: otherUser.isAI || false,
+            commonItems: existingMatch.commonItems
+          });
+          continue;
+        }
+        
+        // If no stored match exists, calculate compatibility and store it
         let otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
         
         // For AI users without ratings, generate some random ratings for compatibility calculation
         if (otherUserRatings.length === 0 && otherUser.isAI) {
-          // Generate 5-10 random ratings for AI users to enable compatibility matching
-          const randomRatingCount = Math.floor(Math.random() * 6) + 5; // 5-10 ratings
-          const availableItems = await storage.getRandomItems(randomRatingCount);
-          
-          for (const item of availableItems) {
-            // Generate realistic rating (higher chance of 6-9, lower chance of extremes)
-            const randomRating = Math.random() < 0.1 ? 
-              (Math.random() < 0.5 ? Math.floor(Math.random() * 3) + 1 : 10) : // 10% chance for 1-3 or 10
-              Math.floor(Math.random() * 4) + 6; // 90% chance for 6-9
-            
-            otherUserRatings.push({
-              id: Math.random(), // temporary ID
-              itemId: item.id,
-              rating: randomRating,
-              userId: otherUser.id,
-              createdAt: new Date(),
-              updatedAt: new Date()
-            });
-          }
+          // Ensure AI users have ratings for conversation starters
+          await aiUsersService.generateAIUserRatings(otherUser.id);
+          otherUserRatings = await storage.getUserRatingsForUser(otherUser.id);
         }
         
         if (otherUserRatings.length === 0) continue;
@@ -1421,6 +1433,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const averageDifference = totalDifference / sharedRatings;
           const compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
           
+          // Store this match for future stability
+          await storage.createOrUpdateMatch(
+            userId, 
+            otherUser.id, 
+            compatibilityPercentage, 
+            sharedRatings, 
+            commonItems.sort((a, b) => 
+              Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
+            ).slice(0, 5)
+          );
+          
           // Get user's average rating and total ratings
           const allUserRatings = await storage.getUserRatingsReceived(otherUser.id);
           let averageRating = null;
@@ -1438,10 +1461,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             sharedRatings,
             averageRating,
             totalRatings: allUserRatings.length,
-            isAI: otherUser.isAI || false, // Mark AI users
+            isAI: otherUser.isAI || false,
             commonItems: commonItems.sort((a, b) => 
               Math.abs(a.userRating - a.matchRating) - Math.abs(b.userRating - b.matchRating)
-            ).slice(0, 5) // Show top 5 most similar ratings
+            ).slice(0, 5)
           });
         }
       }
