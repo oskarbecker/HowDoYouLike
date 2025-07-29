@@ -42,6 +42,8 @@ export function AppHeader({ searchQuery = '', onClearSearch }: AppHeaderProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/items"] });
+      // Force fresh matches data by removing all matches cache
+      queryClient.removeQueries({ queryKey: ["/api/matches"] });
       queryClient.invalidateQueries({ queryKey: ["/api/matches"] });
       // Navigate to matches page after reset
       setLocation("/matches");
