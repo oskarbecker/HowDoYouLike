@@ -219,56 +219,19 @@ export default function ItemDetail() {
                       className="w-full rounded-t-lg"
                       style={{ maxHeight: "500px", objectFit: "cover" }}
                       onError={(e) => {
-                        // Use synchronous error handling to avoid frame issues
-                        if (!e.currentTarget.dataset.repairAttempted) {
-                          e.currentTarget.dataset.repairAttempted = 'true';
-                          // Schedule async repair without blocking the event
-                          setTimeout(async () => {
-                            try {
-                              const response = await fetch(`/api/repair-image/${item.id}`, {
-                                method: 'POST'
-                              });
-                              if (response.ok) {
-                                const data = await response.json();
-                                if (data.imageUrl && e.currentTarget) {
-                                  e.currentTarget.src = data.imageUrl;
-                                  return;
-                                }
-                              }
-                            } catch (error) {
-                              console.log('Auto-repair failed for detail page');
-                            }
-                            
-                            // If repair fails, show placeholder
-                            try {
-                              const imgElement = e.currentTarget;
-                              const container = imgElement?.parentElement;
-                              if (container && imgElement && container.contains(imgElement)) {
-                                container.innerHTML = `
-                                  <div class="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
-                                    <span class="text-gray-500">No picture available</span>
-                                  </div>
-                                `;
-                              }
-                            } catch (domError) {
-                              console.log('DOM manipulation failed:', domError);
-                            }
-                          }, 100);
-                        } else {
-                          // Immediate fallback if repair already attempted
-                          try {
-                            const imgElement = e.currentTarget;
-                            const container = imgElement?.parentElement;
-                            if (container && imgElement && container.contains(imgElement)) {
-                              container.innerHTML = `
-                                <div class="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
-                                  <span class="text-gray-500">No picture available</span>
-                                </div>
-                              `;
-                            }
-                          } catch (domError) {
-                            console.log('DOM manipulation failed:', domError);
+                        // Show placeholder immediately when image fails to load
+                        try {
+                          const imgElement = e.currentTarget;
+                          const container = imgElement?.parentElement;
+                          if (container && imgElement && container.contains(imgElement)) {
+                            container.innerHTML = `
+                              <div class="w-full h-64 bg-gray-100 rounded-t-lg flex items-center justify-center">
+                                <span class="text-gray-500">No picture available</span>
+                              </div>
+                            `;
                           }
+                        } catch (domError) {
+                          console.log('DOM manipulation failed:', domError);
                         }
                       }}
                     />
