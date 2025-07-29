@@ -218,24 +218,26 @@ export default function ItemDetail() {
                       alt={`${item.name} ${hasMultipleImages ? `- Image ${currentImageIndex + 1}` : ''}`}
                       className="w-full rounded-t-lg"
                       style={{ maxHeight: "500px", objectFit: "cover" }}
-                      onError={async (e) => {
-                        // Try to repair the image if it fails to load
+                      onError={(e) => {
+                        // Use synchronous error handling to avoid frame issues
                         if (!e.currentTarget.dataset.repairAttempted) {
                           e.currentTarget.dataset.repairAttempted = 'true';
-                          try {
-                            const response = await fetch(`/api/repair-image/${item.id}`, {
-                              method: 'POST'
-                            });
-                            if (response.ok) {
-                              const data = await response.json();
-                              if (data.imageUrl) {
-                                e.currentTarget.src = data.imageUrl;
-                                return;
+                          // Schedule async repair without blocking the event
+                          setTimeout(async () => {
+                            try {
+                              const response = await fetch(`/api/repair-image/${item.id}`, {
+                                method: 'POST'
+                              });
+                              if (response.ok) {
+                                const data = await response.json();
+                                if (data.imageUrl && e.currentTarget) {
+                                  e.currentTarget.src = data.imageUrl;
+                                }
                               }
+                            } catch (error) {
+                              console.log('Auto-repair failed for detail page');
                             }
-                          } catch (error) {
-                            console.log('Auto-repair failed for detail page');
-                          }
+                          }, 100);
                         }
                       }}
                     />
@@ -268,7 +270,7 @@ export default function ItemDetail() {
                         
                         {/* Dot indicators */}
                         <div className="absolute bottom-2 left-1/2 transform -translate-x-1/2 flex space-x-1">
-                          {images.map((_, index: number) => (
+                          {images.map((_: string, index: number) => (
                             <button
                               key={index}
                               className={`w-2 h-2 rounded-full transition-colors ${

@@ -332,27 +332,30 @@ export function RatingCard({ item }: RatingCardProps) {
                       src={item.imageUrl}
                       alt={item.name}
                       className="w-full h-full object-cover"
-                      onError={async (e) => {
-                        // Try to fetch a working image from Wikipedia once
+                      onError={(e) => {
+                        // Use synchronous error handling to avoid frame issues
                         if (!e.currentTarget.dataset.repairAttempted) {
                           e.currentTarget.dataset.repairAttempted = 'true';
-                          try {
-                            const response = await fetch(`/api/repair-image/${item.id}`, {
-                              method: 'POST'
-                            });
-                            if (response.ok) {
-                              const data = await response.json();
-                              if (data.imageUrl) {
-                                e.currentTarget.src = data.imageUrl;
-                                return;
+                          // Schedule async repair without blocking the event
+                          setTimeout(async () => {
+                            try {
+                              const response = await fetch(`/api/repair-image/${item.id}`, {
+                                method: 'POST'
+                              });
+                              if (response.ok) {
+                                const data = await response.json();
+                                if (data.imageUrl && e.currentTarget) {
+                                  e.currentTarget.src = data.imageUrl;
+                                  return;
+                                }
                               }
+                            } catch (error) {
+                              console.log('Auto-repair failed');
                             }
-                          } catch (error) {
-                            console.log('Auto-repair failed');
-                          }
+                          }, 100);
                         }
                         
-                        // Fallback to placeholder - use safer DOM manipulation
+                        // Immediate fallback to placeholder
                         try {
                           const imgElement = e.currentTarget;
                           const placeholder = imgElement?.parentElement;
