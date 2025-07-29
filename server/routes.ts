@@ -1339,7 +1339,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Ensure AI users exist
         await aiUsersService.ensureAIUsersExist();
         
-        const aiUsers = await aiUsersService.getAIUsersForMatching(userId, {
+        let aiUsers = await aiUsersService.getAIUsersForMatching(userId, {
           gender: currentUser.lookingFor === 'everyone' ? undefined : 
                   currentUser.lookingFor === 'men' ? 'male' : 
                   currentUser.lookingFor === 'women' ? 'female' : undefined,
@@ -1350,6 +1350,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
             : undefined,
           distanceLimit: currentUser.distanceLimit || 50
         });
+        
+        // If recently reset, shuffle AI users to get different ones
+        if (recentlyReset && aiUsers.length > 0) {
+          for (let i = aiUsers.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [aiUsers[i], aiUsers[j]] = [aiUsers[j], aiUsers[i]];
+          }
+        }
         
         // Add AI users to eligible users list
         eligibleUsers.push(...aiUsers);
@@ -1373,6 +1381,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // If user recently reset, provide 5 matches regardless of current rating count
       const targetMatches = recentlyReset ? 5 : Math.min(availableMatches, 5);
+
+      // If recently reset, shuffle eligible users to get different matches
+      if (recentlyReset) {
+        for (let i = eligibleUsers.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [eligibleUsers[i], eligibleUsers[j]] = [eligibleUsers[j], eligibleUsers[i]];
+        }
+      }
 
       // Calculate compatibility with each user - using stored matches for stability
       const userCompatibilities = [];
@@ -1451,7 +1467,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (sharedRatings >= 3) {
           // Calculate compatibility percentage (inverse of average difference)
           const averageDifference = totalDifference / sharedRatings;
-          const compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
+          let compatibilityPercentage = Math.max(0, Math.round((10 - averageDifference) * 10));
+          
+          // Add some randomization when recently reset to ensure fresh percentages
+          if (recentlyReset) {
+            const randomVariation = Math.floor(Math.random() * 21) - 10; // -10 to +10
+            compatibilityPercentage = Math.max(10, Math.min(100, compatibilityPercentage + randomVariation));
+          }
           
           // Store this match for future stability (but not if recently reset)
           if (!recentlyReset) {
