@@ -260,6 +260,9 @@ User interface preferences: No success popups or notifications - actions should 
 ✓ **Smooth Auto-Loading**: Items automatically load when scrolling within 300px of bottom with optimized throttling and duplicate prevention
 ✓ **Enhanced Performance**: Fixed duplicate key warnings, prevented excessive API calls, and added deduplication logic for stable scrolling
 ✓ **Refined Scroll Logic**: Added fetch tracking to prevent simultaneous requests and improved scroll detection for reliable infinite loading
+✓ **Search Pagination Fix (July 2025)**: Fixed user item search visibility by correcting infinite scroll pagination to reset query keys when searching, ensuring searches start from page 1
+✓ **Case-Insensitive Search**: Enhanced search functionality to handle different capitalization and improved search query performance
+✓ **User Item Search Restoration**: Resolved issue where user profiles like "Oskar Becker" weren't appearing in search results due to pagination conflicts
 
 ## Image Discovery and Repair System
 
