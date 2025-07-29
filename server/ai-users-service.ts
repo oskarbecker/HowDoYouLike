@@ -155,6 +155,52 @@ const AI_USER_PROFILES = [
     location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
     bio: "Business consultant and traveler",
     profileImageUrl: "https://randomuser.me/api/portraits/men/7.jpg"
+  },
+  // Fresh match users - only used for new matches after reset
+  {
+    firstName: "Luna",
+    lastName: "Meyer",
+    gender: "female",
+    age: 24,
+    location: { lat: 50.1109, lng: 8.6821 }, // Frankfurt am Main
+    bio: "Environmental scientist and dancer",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/10.jpg"
+  },
+  {
+    firstName: "Nina",
+    lastName: "Koller",
+    gender: "female",
+    age: 26,
+    location: { lat: 50.0833, lng: 8.2400 }, // Wiesbaden (nearby)
+    bio: "Teacher and book lover",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/11.jpg"
+  },
+  {
+    firstName: "Mila",
+    lastName: "Neumann",
+    gender: "female",
+    age: 28,
+    location: { lat: 50.0755, lng: 8.2394 }, // Mainz (nearby Frankfurt)
+    bio: "Veterinarian and animal lover",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/12.jpg"
+  },
+  {
+    firstName: "Elena",
+    lastName: "Kraft",
+    gender: "female",
+    age: 29,
+    location: { lat: 50.1213, lng: 8.6654 }, // Frankfurt am Main
+    bio: "Journalist and traveler",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/13.jpg"
+  },
+  {
+    firstName: "Zara",
+    lastName: "Jung",
+    gender: "female",
+    age: 27,
+    location: { lat: 50.0379, lng: 8.5622 }, // Offenbach (nearby)
+    bio: "Graphic designer and coffee enthusiast",
+    profileImageUrl: "https://randomuser.me/api/portraits/women/14.jpg"
   }
 ];
 
