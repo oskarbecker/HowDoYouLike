@@ -20,11 +20,12 @@ import type { ItemWithRating } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/freigestellt_1753263735519.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { useSearch } from "@/contexts/search-context";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
-  const [searchQuery, setSearchQuery] = useState("");
+  const { searchQuery, setSearchQuery } = useSearch();
   const [filterRating, setFilterRating] = useState("all");
   const [sortBy, setSortBy] = useState("recent");
   const [combinedFilter, setCombinedFilter] = useState("all-recent");

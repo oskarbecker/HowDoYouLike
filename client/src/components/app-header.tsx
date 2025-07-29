@@ -5,12 +5,23 @@ import { useCurrentUser } from '@/hooks/use-current-user';
 import { useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 
-export function AppHeader() {
+interface AppHeaderProps {
+  searchQuery?: string;
+  onClearSearch?: () => void;
+}
+
+export function AppHeader({ searchQuery = '', onClearSearch }: AppHeaderProps) {
   const { user: currentUser, isLoading: userLoading } = useCurrentUser();
   const [location, setLocation] = useLocation();
 
   // Logo click for navigation to home and refresh
   const handleLogoClick = () => {
+    // If there's text in the search bar and we have a clear function, clear search first
+    if (searchQuery && onClearSearch) {
+      onClearSearch();
+      return;
+    }
+    
     if (location === '/') {
       // Already on home page - refresh data
       queryClient.clear();
