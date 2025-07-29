@@ -132,13 +132,12 @@ export function AppHeader({ searchQuery = '', onClearSearch }: AppHeaderProps) {
             {userLoading ? (
               <div className="w-6 h-6 bg-gray-200 rounded animate-pulse" />
             ) : currentUser ? (
-              <Link href="/matches">
+              <div 
+                className="relative cursor-pointer hover:scale-105 transition-transform"
+                onClick={handleHeartClick}
+              >
+                <Heart className="w-10 h-10 text-red-500" />
                 <div 
-                  className="relative cursor-pointer hover:scale-105 transition-transform"
-                  onClick={handleHeartClick}
-                >
-                  <Heart className="w-10 h-10 text-red-500" />
-                  <div 
                     className="absolute inset-0 overflow-hidden transition-all duration-300"
                     style={{
                       height: `${(() => {
@@ -169,30 +168,29 @@ export function AppHeader({ searchQuery = '', onClearSearch }: AppHeaderProps) {
                         return 100 - (progressInCycle / 25) * 100;
                       })()}%)` 
                     }} />
-                  </div>
-                  {/* Percentage display inside heart */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
-                      {(() => {
-                        const currentCount = currentUser.ratedItemsCount || 0;
-                        const progressInCycle = currentCount % 25;
-                        // If at exactly 25, 50, 75... show 100%
-                        if (progressInCycle === 0 && currentCount >= 25) return '100%';
-                        // Otherwise show progress within current cycle
-                        return Math.round((progressInCycle / 25) * 100) + '%';
-                      })()}
-                    </span>
-                  </div>
-                  
-                  {/* "5" Badge - appears when heart reaches 100% */}
-                  {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) >= 25 && (
-                    <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
-                      <span className="text-xs font-bold text-white">5</span>
-                    </div>
-                  )}
-
                 </div>
-              </Link>
+                {/* Percentage display inside heart */}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="text-xs font-bold text-black leading-none" style={{ marginTop: '-4px' }}>
+                    {(() => {
+                      const currentCount = currentUser.ratedItemsCount || 0;
+                      const progressInCycle = currentCount % 25;
+                      // If at exactly 25, 50, 75... show 100%
+                      if (progressInCycle === 0 && currentCount >= 25) return '100%';
+                      // Otherwise show progress within current cycle
+                      return Math.round((progressInCycle / 25) * 100) + '%';
+                    })()}
+                  </span>
+                </div>
+                
+                {/* "5" Badge - appears when heart reaches 100% */}
+                {((currentUser.ratedItemsCount || 0) % 25) === 0 && (currentUser.ratedItemsCount || 0) >= 25 && (
+                  <div className="absolute -top-1 -right-1 w-6 h-6 bg-yellow-500 rounded-full flex items-center justify-center border-2 border-white shadow-lg">
+                    <span className="text-xs font-bold text-white">5</span>
+                  </div>
+                )}
+
+              </div>
             ) : null}
           </div>
         </div>
