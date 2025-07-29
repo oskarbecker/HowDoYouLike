@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useCallback } from "react";
+import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { ChevronDown, X, Scan, User, Heart, MoreVertical, Settings, MessageSquarePlus, Shield, Share, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -111,6 +111,28 @@ export default function Home() {
     if (!itemsData?.pages) return [];
     return itemsData.pages.flatMap(page => page?.items || page || []);
   }, [itemsData]);
+
+  // Infinite scroll effect
+  useEffect(() => {
+    const handleScroll = () => {
+      // Only load more if we have more pages and aren't already fetching
+      if (!hasNextPage || isFetchingNextPage) return;
+
+      // Check if user has scrolled near the bottom (within 100px)
+      const scrollPosition = window.innerHeight + window.scrollY;
+      const documentHeight = document.documentElement.offsetHeight;
+      
+      if (scrollPosition >= documentHeight - 100) {
+        fetchNextPage();
+      }
+    };
+
+    // Add scroll listener
+    window.addEventListener('scroll', handleScroll);
+    
+    // Cleanup
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   // Wikipedia search query
   const wikipediaSearchQuery = useQuery({
@@ -534,16 +556,10 @@ export default function Home() {
               ))}
             </div>
             
-            {/* Load More Button */}
-            {hasNextPage && (
+            {/* Loading indicator for infinite scroll */}
+            {isFetchingNextPage && (
               <div className="flex justify-center mt-8">
-                <Button
-                  onClick={() => fetchNextPage()}
-                  disabled={isFetchingNextPage}
-                  className="px-8 py-2"
-                >
-                  {isFetchingNextPage ? "Loading..." : "Load More"}
-                </Button>
+                <div className="text-slate-500">Loading more items...</div>
               </div>
             )}
           </>
