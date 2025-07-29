@@ -634,27 +634,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let items;
       
       if (random) {
-        // Get random items
-        items = await storage.getRandomItems(15);
-        // Convert to ItemWithRating format by checking user ratings
-        items = await Promise.all(
-          items.map(async (item) => {
-            const itemsWithRatings = await storage.getItemsWithRatings(userId);
-            const itemWithRating = itemsWithRatings.find(i => i.id === item.id);
-            return itemWithRating || { ...item, hasRated: false };
-          })
-        );
+        // Get random items - get all items with ratings once, then filter
+        const allItemsWithRatings = await storage.getItemsWithRatings(userId);
+        const randomResults = await storage.getRandomItems(15);
+        
+        // Create a map for efficient lookup
+        const ratingsMap = new Map(allItemsWithRatings.map(item => [item.id, item]));
+        
+        // Convert random results to ItemWithRating format
+        items = randomResults.map(item => {
+          const itemWithRating = ratingsMap.get(item.id);
+          return itemWithRating || { 
+            ...item, 
+            userRating: null,
+            hasRated: false,
+            averageRating: null,
+            totalRatings: 0
+          };
+        });
       } else if (search) {
-        // Search items
-        items = await storage.searchItems(search);
-        // Convert to ItemWithRating format
-        items = await Promise.all(
-          items.map(async (item) => {
-            const itemsWithRatings = await storage.getItemsWithRatings(userId);
-            const itemWithRating = itemsWithRatings.find(i => i.id === item.id);
-            return itemWithRating || { ...item, hasRated: false };
-          })
-        );
+        // Search items - get all items with ratings once, then filter
+        const allItemsWithRatings = await storage.getItemsWithRatings(userId);
+        const searchResults = await storage.searchItems(search);
+        
+        // Create a map for efficient lookup
+        const ratingsMap = new Map(allItemsWithRatings.map(item => [item.id, item]));
+        
+        // Convert search results to ItemWithRating format
+        items = searchResults.map(item => {
+          const itemWithRating = ratingsMap.get(item.id);
+          return itemWithRating || { 
+            ...item, 
+            userRating: null,
+            hasRated: false,
+            averageRating: null,
+            totalRatings: 0
+          };
+        });
       } else {
         // Get items with ratings based on filter
         if (filter === 'rated') {
