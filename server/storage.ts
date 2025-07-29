@@ -37,7 +37,7 @@ import {
   type ChatWithUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, asc, and, or, sql, like, ilike, gt, isNull } from "drizzle-orm";
+import { eq, desc, asc, and, or, sql, like, ilike, gt, isNull, unique } from "drizzle-orm";
 import crypto from "crypto";
 
 export interface IStorage {

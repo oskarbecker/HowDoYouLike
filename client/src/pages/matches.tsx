@@ -155,7 +155,8 @@ export default function Matches() {
           <div className="mb-4 text-center">
             <h1 className="text-3xl font-bold text-slate-900 mb-2 flex items-center justify-center gap-3">
               <Heart className="w-8 h-8 text-red-500 fill-current" />
-              Your Matches
+              New Matches
+              <Info className="w-6 h-6 text-slate-400" />
             </h1>
             <p className="text-slate-600">Rate 25 items and get 5 new matches based on your interests.</p>
           </div>

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, real, timestamp, boolean, integer, varchar, jsonb, index } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, real, timestamp, boolean, integer, varchar, jsonb, index, unique } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -135,6 +135,8 @@ export const matches = pgTable("matches", {
   index("matches_user1_idx").on(table.user1Id),
   index("matches_user2_idx").on(table.user2Id),
   index("matches_users_idx").on(table.user1Id, table.user2Id),
+  // Add unique constraint for user pairs to prevent duplicates
+  unique("unique_user_pair").on(table.user1Id, table.user2Id),
 ]);
 
 export const insertItemSchema = createInsertSchema(items).omit({
