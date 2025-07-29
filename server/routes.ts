@@ -1351,16 +1351,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           distanceLimit: currentUser.distanceLimit || 50
         });
         
-        // If recently reset, prioritize fresh AI users (Luna, Nina, Mila, Elena, Zara)
-        if (recentlyReset && aiUsers.length > 0) {
-          const freshUserNames = ['Luna', 'Nina', 'Mila', 'Elena', 'Zara'];
-          const freshUsers = aiUsers.filter(user => freshUserNames.includes(user.firstName || ''));
-          const otherUsers = aiUsers.filter(user => !freshUserNames.includes(user.firstName || ''));
-          
-          // Prioritize fresh users first, then add others if needed
-          aiUsers = [...freshUsers, ...otherUsers];
-          
-          // Shuffle to get different order each time
+        // Shuffle AI users to get different order each time  
+        if (aiUsers.length > 0) {
           for (let i = aiUsers.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [aiUsers[i], aiUsers[j]] = [aiUsers[j], aiUsers[i]];
