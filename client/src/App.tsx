@@ -17,6 +17,7 @@ import Report from "@/pages/report";
 import Legal from "@/pages/legal";
 import Matches from "@/pages/matches";
 import Chat from "@/pages/chat";
+import Admin from "@/pages/admin";
 // Email auth pages temporarily removed
 import NotFound from "@/pages/not-found";
 import { ProfileCompletionCheck } from "@/components/profile-completion-check";
@@ -47,6 +48,7 @@ function AuthenticatedApp() {
         <Route path="/legal" component={Legal} />
         <Route path="/matches" component={Matches} />
         <Route path="/chat/:chatId" component={Chat} />
+        <Route path="/admin" component={Admin} />
         <Route path="/logout" component={Logout} />
         <Route component={NotFound} />
       </Switch>

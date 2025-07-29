@@ -1000,6 +1000,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // Generate bulk AI users
+  app.post("/api/admin/generate-ai-users", isAuthenticated, async (req: any, res) => {
+    try {
+      const { maleCount = 200, femaleCount = 200 } = req.body;
+      
+      console.log(`Starting bulk AI user generation: ${maleCount} males, ${femaleCount} females`);
+      const result = await aiUsersService.generateBulkAIUsers(maleCount, femaleCount);
+      
+      res.json({
+        message: `Bulk AI user generation completed`,
+        created: result.created,
+        existing: result.existing,
+        total: result.created + result.existing
+      });
+    } catch (error) {
+      console.error("Error generating bulk AI users:", error);
+      res.status(500).json({ message: "Failed to generate AI users" });
+    }
+  });
+
   // Note: Main reset-progress endpoint is below (line ~1810)
 
   // Follow/unfollow an item

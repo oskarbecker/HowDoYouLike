@@ -9,7 +9,67 @@ interface MatchingPreferences {
   distanceLimit: number;
 }
 
-// Exactly 5 AI users that match user settings (female, age 18-32, near Frankfurt)
+// Common German first names and last names for realistic AI users
+const GERMAN_FIRST_NAMES = {
+  male: [
+    "Alexander", "Andreas", "Christian", "Daniel", "David", "Dennis", "Florian", "Jan", "Jonas", "Julian",
+    "Kevin", "Lars", "Lukas", "Marcel", "Marco", "Mario", "Markus", "Martin", "Matthias", "Max",
+    "Michael", "Nico", "Oliver", "Patrick", "Paul", "Peter", "Philipp", "Rafael", "Robert", "Sebastian",
+    "Stefan", "Thomas", "Tim", "Tobias", "Tom", "Benjamin", "Felix", "Leon", "Luca", "Noah",
+    "Finn", "Elias", "Henry", "Emil", "Anton", "Moritz", "Jakob", "Samuel", "Leo", "Johannes",
+    "Gabriel", "Raphael", "Carl", "Vincent", "Aaron", "Adrian", "Erik", "Fabian", "Jannik", "Kai",
+    "Liam", "Marius", "Nils", "Oscar", "Simon", "Timo", "Yannik", "Dominik", "Frederick", "Georg",
+    "Hendrik", "Ivan", "Jens", "Klaus", "Ludwig", "Maximilian", "Nicolas", "Otto", "Pascal", "Quentin",
+    "Richard", "Sven", "Theo", "Ulrich", "Viktor", "Wilhelm", "Xavier", "Yannick", "Zacharias", "Bruno",
+    "Constantin", "Damian", "Edmund", "Franz", "Gustav", "Hans", "Ingo", "Joachim", "Konstantin", "Lorenz"
+  ],
+  female: [
+    "Anna", "Emma", "Hannah", "Lea", "Leonie", "Lina", "Marie", "Mia", "Sarah", "Sophia",
+    "Laura", "Lisa", "Julia", "Lena", "Nina", "Jana", "Katharina", "Michelle", "Nadine", "Sandra",
+    "Stefanie", "Vanessa", "Andrea", "Christina", "Diana", "Eva", "Franziska", "Gina", "Isabel", "Jasmin",
+    "Karin", "Linda", "Manuela", "Nicole", "Petra", "Regina", "Sabine", "Tanja", "Ute", "Vera",
+    "Clara", "Elena", "Frieda", "Greta", "Hanna", "Ida", "Johanna", "Klara", "Luna", "Maja",
+    "Nele", "Olivia", "Paula", "Rosa", "Stella", "Thea", "Uma", "Victoria", "Wilma", "Zara",
+    "Amelie", "Ava", "Charlotte", "Emilia", "Fiona", "Grace", "Helen", "Iris", "Joy", "Kate",
+    "Lara", "Mila", "Nora", "Ophelia", "Penelope", "Quinn", "Ruby", "Selma", "Tina", "Ursula",
+    "Valerie", "Wanda", "Xenia", "Yvonne", "Zoe", "Bianca", "Celina", "Delia", "Elsa", "Felicia",
+    "Gloria", "Hilda", "Inga", "Jule", "Kim", "Lotte", "Marlene", "Nia", "Olga", "Pia"
+  ]
+};
+
+const GERMAN_LAST_NAMES = [
+  "Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann",
+  "Schäfer", "Koch", "Bauer", "Richter", "Klein", "Wolf", "Schröder", "Neumann", "Schwarz", "Zimmermann",
+  "Braun", "Krüger", "Hofmann", "Hartmann", "Lange", "Schmitt", "Werner", "Schmitz", "Krause", "Meier",
+  "Lehmann", "Schmid", "Schulze", "Maier", "Köhler", "Herrmann", "König", "Walter", "Mayer", "Huber",
+  "Kaiser", "Fuchs", "Peters", "Lang", "Scholz", "Möller", "Weiß", "Jung", "Hahn", "Schubert",
+  "Winkel", "Berger", "Winkler", "Roth", "Beck", "Lorenz", "Baumann", "Franke", "Albrecht", "Ludwig",
+  "Decker", "Kuhn", "Kraus", "Henkel", "Engel", "Ullrich", "Sommer", "Sauer", "Russ", "Vogel",
+  "Stein", "Jäger", "Otto", "Seidel", "Groß", "Brandt", "Hauser", "Kraft", "Koller", "Weiss",
+  "Hansen", "Richter", "Huber", "Frey", "Lenz", "Stark", "Pfeiffer", "Vogt", "Sauer", "Arnold",
+  "Busch", "Blum", "Förster", "Ernst", "Wolf", "Berg", "Thomas", "Berger", "Graf", "Homann"
+];
+
+// Frankfurt area locations (within 50km radius)
+const FRANKFURT_AREA_LOCATIONS = [
+  { lat: 50.1109, lng: 8.6821, name: "Frankfurt am Main" },
+  { lat: 50.0833, lng: 8.2400, name: "Wiesbaden" },
+  { lat: 50.0755, lng: 8.2394, name: "Mainz" },
+  { lat: 50.0379, lng: 8.5622, name: "Offenbach am Main" },
+  { lat: 49.8728, lng: 8.6512, name: "Darmstadt" },
+  { lat: 50.2794, lng: 8.5472, name: "Bad Homburg" },
+  { lat: 50.3569, lng: 8.7558, name: "Friedberg" },
+  { lat: 50.0840, lng: 8.9429, name: "Hanau" },
+  { lat: 50.1155, lng: 8.4866, name: "Hofheim am Taunus" },
+  { lat: 50.2026, lng: 8.5218, name: "Oberursel" },
+  { lat: 50.1697, lng: 8.5335, name: "Bad Vilbel" },
+  { lat: 50.0415, lng: 8.7791, name: "Rodgau" },
+  { lat: 49.9917, lng: 8.4756, name: "Rüsselsheim" },
+  { lat: 50.1264, lng: 8.9044, name: "Gelnhausen" },
+  { lat: 50.2167, lng: 8.7833, name: "Büdingen" }
+];
+
+// Exactly 5 AI users that match user settings (female, age 18-32, near Frankfurt) - kept for backward compatibility
 const AI_USER_PROFILES = [
   {
     firstName: "Luna",
@@ -129,19 +189,156 @@ class AIUsersService {
   }
 
   private getLocationName(location: { lat: number; lng: number }): string {
-    const locations: { [key: string]: string } = {
-      '40.7128,-74.0060': 'New York, NY',
-      '34.0522,-118.2437': 'Los Angeles, CA',
-      '41.8781,-87.6298': 'Chicago, IL',
-      '37.7749,-122.4194': 'San Francisco, CA',
-      '25.7617,-80.1918': 'Miami, FL',
-      '47.6062,-122.3321': 'Seattle, WA',
-      '42.3601,-71.0589': 'Boston, MA',
-      '39.7392,-104.9903': 'Denver, CO'
-    };
+    // Find closest Frankfurt area location
+    const closest = FRANKFURT_AREA_LOCATIONS.find(loc => 
+      Math.abs(loc.lat - location.lat) < 0.01 && Math.abs(loc.lng - location.lng) < 0.01
+    );
+    return closest?.name || 'Frankfurt area';
+  }
+
+  // Generate large number of AI users
+  async generateBulkAIUsers(maleCount: number = 200, femaleCount: number = 200): Promise<{ created: number; existing: number }> {
+    console.log(`Starting bulk AI user generation: ${maleCount} males, ${femaleCount} females`);
     
-    const key = `${location.lat},${location.lng}`;
-    return locations[key] || 'Unknown Location';
+    const existingAIUsers = await storage.getAIUsers();
+    const existingUsernames = new Set(
+      existingAIUsers
+        .filter(u => u.firstName && u.lastName)
+        .map(u => `${u.firstName!.toLowerCase()}-${u.lastName!.toLowerCase()}`)
+    );
+
+    let created = 0;
+    let existing = 0;
+
+    // Generate male AI users
+    for (let i = 0; i < maleCount; i++) {
+      const profile = this.generateRandomProfile('male');
+      const profileKey = `${profile.firstName.toLowerCase()}-${profile.lastName.toLowerCase()}`;
+      
+      if (!existingUsernames.has(profileKey)) {
+        try {
+          await this.createBulkAIUser(profile);
+          existingUsernames.add(profileKey);
+          created++;
+          
+          if (created % 20 === 0) {
+            console.log(`Created ${created} AI users so far...`);
+          }
+        } catch (error) {
+          console.error(`Failed to create AI user ${profile.firstName} ${profile.lastName}:`, error);
+        }
+      } else {
+        existing++;
+      }
+    }
+
+    // Generate female AI users
+    for (let i = 0; i < femaleCount; i++) {
+      const profile = this.generateRandomProfile('female');
+      const profileKey = `${profile.firstName.toLowerCase()}-${profile.lastName.toLowerCase()}`;
+      
+      if (!existingUsernames.has(profileKey)) {
+        try {
+          await this.createBulkAIUser(profile);
+          existingUsernames.add(profileKey);
+          created++;
+          
+          if (created % 20 === 0) {
+            console.log(`Created ${created} AI users so far...`);
+          }
+        } catch (error) {
+          console.error(`Failed to create AI user ${profile.firstName} ${profile.lastName}:`, error);
+        }
+      } else {
+        existing++;
+      }
+    }
+
+    console.log(`Bulk AI user generation completed: ${created} created, ${existing} already existed`);
+    return { created, existing };
+  }
+
+  private generateRandomProfile(gender: 'male' | 'female') {
+    const firstNames = GERMAN_FIRST_NAMES[gender];
+    const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+    const lastName = GERMAN_LAST_NAMES[Math.floor(Math.random() * GERMAN_LAST_NAMES.length)];
+    const location = FRANKFURT_AREA_LOCATIONS[Math.floor(Math.random() * FRANKFURT_AREA_LOCATIONS.length)];
+    const age = Math.floor(Math.random() * 37) + 18; // Ages 18-54
+    
+    // Generate profile image URL
+    const imageGender = gender === 'male' ? 'men' : 'women';
+    const imageNumber = Math.floor(Math.random() * 95) + 1; // RandomUser has 0-99
+    const profileImageUrl = `https://randomuser.me/api/portraits/${imageGender}/${imageNumber}.jpg`;
+
+    return {
+      firstName,
+      lastName,
+      gender,
+      age,
+      location,
+      profileImageUrl
+    };
+  }
+
+  private async createBulkAIUser(profile: any): Promise<User> {
+    const dateOfBirth = this.calculateDateOfBirth(profile.age);
+    
+    const userData = {
+      id: `ai-${profile.firstName.toLowerCase()}-${profile.lastName.toLowerCase()}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      gender: profile.gender,
+      dateOfBirth,
+      profileImageUrl: profile.profileImageUrl,
+      profileImages: [profile.profileImageUrl],
+      latitude: profile.location.lat,
+      longitude: profile.location.lng,
+      location: profile.location.name,
+      lookingFor: 'everyone',
+      minAge: Math.max(18, profile.age - 15),
+      maxAge: Math.min(100, profile.age + 15),
+      distanceLimit: 50,
+      showLocation: true,
+      isAI: true,
+      authProvider: 'ai' as any,
+      emailVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    // Create the AI user
+    const user = await storage.upsertUser(userData);
+    
+    // Generate some ratings for the AI user (fewer than the original AI users to speed up)
+    await this.generateLimitedAIUserRatings(user.id);
+
+    return user;
+  }
+
+  async generateLimitedAIUserRatings(userId: string): Promise<void> {
+    try {
+      // Get some existing items to rate
+      const allItems = await storage.getItems();
+      const regularItems = allItems.filter((item: any) => !item.isUser);
+      
+      if (regularItems.length === 0) return;
+
+      // Create fewer ratings for bulk AI users (3-6 ratings to speed up generation)
+      const numRatings = Math.floor(Math.random() * 4) + 3; // 3-6 ratings
+      const selectedItems = this.shuffleArray([...regularItems]).slice(0, numRatings);
+      
+      for (const item of selectedItems) {
+        const rating = this.generateRealisticRating();
+        
+        await storage.createUserRating({
+          userId,
+          itemId: item.id,
+          rating
+        });
+      }
+    } catch (error) {
+      console.error(`Error generating ratings for AI user ${userId}:`, error);
+    }
   }
 
   async getAIUsersForMatching(
