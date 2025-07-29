@@ -219,7 +219,7 @@ export default function ItemDetail() {
                       className="w-full rounded-t-lg"
                       style={{ maxHeight: "500px", objectFit: "cover" }}
                       onError={(e) => {
-                        // Show placeholder immediately when image fails to load
+                        // Show placeholder immediately
                         try {
                           const imgElement = e.currentTarget;
                           const container = imgElement?.parentElement;
@@ -232,6 +232,27 @@ export default function ItemDetail() {
                           }
                         } catch (domError) {
                           console.log('DOM manipulation failed:', domError);
+                        }
+                        
+                        // Attempt background repair without blocking UI
+                        if (!e.currentTarget.dataset.repairAttempted) {
+                          e.currentTarget.dataset.repairAttempted = 'true';
+                          setTimeout(async () => {
+                            try {
+                              const response = await fetch(`/api/repair-image/${item.id}`, {
+                                method: 'POST'
+                              });
+                              if (response.ok) {
+                                const data = await response.json();
+                                if (data.imageUrl) {
+                                  // Silently update for future loads - don't change current view
+                                  console.log(`Image repaired for ${item.name}: ${data.imageUrl}`);
+                                }
+                              }
+                            } catch (error) {
+                              console.log('Background repair failed');
+                            }
+                          }, 100);
                         }
                       }}
                     />
