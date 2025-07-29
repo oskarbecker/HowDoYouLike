@@ -141,14 +141,16 @@ export class DatabaseStorage implements IStorage {
       ...userData,
       updatedAt: new Date(),
     };
-    delete updateData.id; // Remove id from update data to avoid conflicts
+    if ('id' in updateData) {
+      delete (updateData as any).id; // Remove id from update data to avoid conflicts
+    }
     
     const [user] = await db
       .insert(users)
       .values(userData)
       .onConflictDoUpdate({
         target: users.id,
-        set: updateData,
+        set: updateData as any,
       })
       .returning();
     
@@ -197,7 +199,7 @@ export class DatabaseStorage implements IStorage {
     
     const [updatedUser] = await db
       .update(users)
-      .set(updateData)
+      .set(updateData as any)
       .where(eq(users.id, id))
       .returning();
       
@@ -447,6 +449,143 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userToUserRatings.raterId, userId));
   }
 
+  // Optimized rating method that combines all operations in a single transaction
+  async rateItemOptimized(userId: string, itemId: number, rating: number): Promise<any> {
+    return await db.transaction(async (tx) => {
+      // 1. Get item info
+      const [item] = await tx.select().from(items).where(eq(items.id, itemId));
+      if (!item) {
+        return null;
+      }
+
+      let userRatingResult;
+
+      if (item.isUser && item.userId) {
+        // Handle user-to-user rating with upsert
+        const [existingRating] = await tx
+          .select()
+          .from(userToUserRatings)
+          .where(and(
+            eq(userToUserRatings.raterId, userId),
+            eq(userToUserRatings.ratedUserId, item.userId)
+          ));
+
+        if (existingRating) {
+          [userRatingResult] = await tx
+            .update(userToUserRatings)
+            .set({ rating, updatedAt: new Date() })
+            .where(and(
+              eq(userToUserRatings.raterId, userId),
+              eq(userToUserRatings.ratedUserId, item.userId)
+            ))
+            .returning();
+        } else {
+          [userRatingResult] = await tx
+            .insert(userToUserRatings)
+            .values({
+              raterId: userId,
+              ratedUserId: item.userId,
+              rating
+            })
+            .returning();
+        }
+
+        // Calculate new average using SQL aggregation for user ratings
+        const [avgResult] = await tx
+          .select({
+            avgRating: sql<number>`ROUND(AVG(${userToUserRatings.rating}), 2)`,
+            totalRatings: sql<number>`COUNT(*)`
+          })
+          .from(userToUserRatings)
+          .where(eq(userToUserRatings.ratedUserId, item.userId));
+
+        // Get additional user data in parallel
+        const [isFollowing, followerCount, userProfile] = await Promise.all([
+          tx.select().from(follows).where(and(
+            eq(follows.followerId, userId),
+            eq(follows.followedItemId, itemId)
+          )).then(result => result.length > 0),
+          tx.select({ count: sql<number>`count(*)` }).from(follows).where(eq(follows.followedItemId, itemId)).then(result => result[0]?.count || 0),
+          tx.select().from(users).where(eq(users.id, item.userId)).then(result => result[0])
+        ]);
+
+        return {
+          ...item,
+          userRating: userRatingResult,
+          hasRated: true,
+          averageRating: avgResult.avgRating || undefined,
+          totalRatings: Number(avgResult.totalRatings) || 0,
+          isFollowing,
+          followerCount,
+          userLocation: (userProfile?.showLocation !== false && userProfile?.location) ? userProfile.location : undefined,
+          showLocation: userProfile?.showLocation !== false,
+          isAI: userProfile?.isAI || false
+        };
+
+      } else {
+        // Handle regular item rating with upsert
+        const [existingRating] = await tx
+          .select()
+          .from(userRatings)
+          .where(and(
+            eq(userRatings.userId, userId),
+            eq(userRatings.itemId, itemId)
+          ));
+
+        if (existingRating) {
+          [userRatingResult] = await tx
+            .update(userRatings)
+            .set({ rating, updatedAt: new Date() })
+            .where(and(
+              eq(userRatings.userId, userId),
+              eq(userRatings.itemId, itemId)
+            ))
+            .returning();
+        } else {
+          [userRatingResult] = await tx
+            .insert(userRatings)
+            .values({
+              userId,
+              itemId,
+              rating
+            })
+            .returning();
+        }
+
+        // Calculate new average using SQL aggregation for item ratings
+        const [avgResult] = await tx
+          .select({
+            avgRating: sql<number>`ROUND(AVG(${userRatings.rating}), 2)`,
+            totalRatings: sql<number>`COUNT(*)`
+          })
+          .from(userRatings)
+          .where(eq(userRatings.itemId, itemId));
+
+        // Get following data in parallel
+        const [isFollowing, followerCount] = await Promise.all([
+          tx.select().from(follows).where(and(
+            eq(follows.followerId, userId),
+            eq(follows.followedItemId, itemId)
+          )).then(result => result.length > 0),
+          tx.select({ count: sql<number>`count(*)` }).from(follows).where(eq(follows.followedItemId, itemId)).then(result => result[0]?.count || 0)
+        ]);
+
+        return {
+          ...item,
+          userRating: userRatingResult,
+          hasRated: true,
+          averageRating: avgResult.avgRating || undefined,
+          totalRatings: Number(avgResult.totalRatings) || 0,
+          isFollowing,
+          followerCount,
+          userLocation: undefined,
+          showLocation: undefined,
+          isAI: undefined
+        };
+      }
+    });
+  }
+
   // Follow management
   async isUserFollowing(followerId: string, itemId: number): Promise<boolean> {
     const [follow] = await db
@@ -517,7 +656,7 @@ export class DatabaseStorage implements IStorage {
       if (!allRatingsMap.has(rating.itemId)) {
         allRatingsMap.set(rating.itemId, []);
       }
-      allRatingsMap.get(rating.itemId).push(rating);
+      allRatingsMap.get(rating.itemId)!.push(rating);
     });
 
     allUserToUserRatings.forEach(rating => {
@@ -527,7 +666,7 @@ export class DatabaseStorage implements IStorage {
       if (!userToUserAllRatingsMap.has(rating.ratedUserId)) {
         userToUserAllRatingsMap.set(rating.ratedUserId, []);
       }
-      userToUserAllRatingsMap.get(rating.ratedUserId).push(rating);
+      userToUserAllRatingsMap.get(rating.ratedUserId)!.push(rating);
     });
 
     // Build follows and users maps
@@ -706,6 +845,7 @@ export class DatabaseStorage implements IStorage {
         // Convert user-to-user rating to item rating format
         const itemRating = {
           id: userRating.id,
+          userId: userId,
           itemId: userItem.id,
           rating: userRating.rating,
           createdAt: userRating.createdAt,
@@ -975,14 +1115,7 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.isAI, true));
   }
 
-  async getRandomItems(count: number): Promise<Item[]> {
-    return await db
-      .select()
-      .from(items)
-      .where(eq(items.isUser, false))
-      .orderBy(sql`RANDOM()`)
-      .limit(count);
-  }
+
 
   // User cleanup management
   async cleanupUnverifiedUsers(): Promise<{ deletedCount: number; userIds: string[] }> {

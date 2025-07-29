@@ -811,7 +811,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Rate an item
+  // Rate an item (optimized for speed)
   app.post("/api/items/:id/rate", isAuthenticated, async (req: any, res) => {
     try {
       const userId = getUserIdFromRequest(req);
@@ -827,100 +827,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Rating must be between 0 and 10" });
       }
 
-      const item = await storage.getItem(itemId);
-      if (!item) {
+      // Use optimized rating method for faster processing
+      const result = await storage.rateItemOptimized(userId, itemId, rating);
+      
+      if (!result) {
         return res.status(404).json({ message: "Item not found" });
       }
 
-      let userRatingResult;
-
-      if (item.isUser && item.userId) {
-        // Handle user-to-user rating
-        const existingRating = await storage.getUserToUserRating(userId, item.userId);
-        
-        if (existingRating) {
-          userRatingResult = await storage.updateUserToUserRating(userId, item.userId, { rating });
-        } else {
-          userRatingResult = await storage.createUserToUserRating({
-            raterId: userId,
-            ratedUserId: item.userId,
-            rating
-          });
-        }
-      } else {
-        // Handle regular item rating
-        const existingRating = await storage.getUserRating(userId, itemId);
-        
-        if (existingRating) {
-          userRatingResult = await storage.updateUserRating(userId, itemId, { rating });
-        } else {
-          userRatingResult = await storage.createUserRating({
-            userId,
-            itemId,
-            rating
-          });
-        }
-      }
-
-      // Return the complete item with rating information
-      const updatedItem = await storage.getItem(itemId);
-      if (!updatedItem) {
-        return res.status(404).json({ message: "Item not found" });
-      }
-
-      // Calculate new average rating
-      let averageRating: number | undefined = undefined;
-      let totalRatings = 0;
-
-      if (item.isUser && item.userId) {
-        const allUserRatings = await storage.getUserRatingsReceived(item.userId);
-        if (allUserRatings.length > 0) {
-          const sum = allUserRatings.reduce((acc, r) => acc + r.rating, 0);
-          averageRating = sum / allUserRatings.length;
-          totalRatings = allUserRatings.length;
-        }
-      } else {
-        const allRatings = await storage.getUserRatings();
-        const itemRatings = allRatings.filter(r => r.itemId === itemId);
-        if (itemRatings.length > 0) {
-          const sum = itemRatings.reduce((acc, r) => acc + r.rating, 0);
-          averageRating = sum / itemRatings.length;
-          totalRatings = itemRatings.length;
-        }
-      }
-
-      const isFollowing = await storage.isUserFollowing(userId, itemId);
-      const followerCount = await storage.getFollowerCount(itemId);
-
-      // Get user location data for user items (if privacy allows)
-      let userLocation: string | undefined = undefined;
-      let showLocation: boolean | undefined = undefined;
-      let isAI: boolean | undefined = undefined;
-      if (updatedItem.isUser && updatedItem.userId) {
-        const userProfile = await storage.getUser(updatedItem.userId);
-        if (userProfile) {
-          showLocation = userProfile.showLocation !== false; // Default to true if undefined
-          if (showLocation && userProfile.location) {
-            userLocation = userProfile.location;
-          }
-          isAI = userProfile.isAI || false;
-        }
-      }
-
-      const response = {
-        ...updatedItem,
-        userRating: userRatingResult,
-        hasRated: true,
-        averageRating,
-        totalRatings,
-        isFollowing,
-        followerCount,
-        userLocation,
-        showLocation,
-        isAI
-      };
-
-      res.json(response);
+      res.json(result);
     } catch (error) {
       console.error("Error rating item:", error);
       res.status(500).json({ message: "Failed to rate item" });
